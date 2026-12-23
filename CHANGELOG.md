@@ -4,6 +4,7 @@
 
 ### Added (M9)
 - Skew Play (`skew-play`, D-029): gaming mode is Steam's gaming UI inside gamescope, through ChimeraOS's gamescope-session files. Gaming Mode in the system menu switches to it and Steam's "Switch to Desktop" comes back, in the same login. Each login starts in the last mode used, and a gaming mode that fails at start-up falls back to the desktop. Tested with stand-ins for Steam and gamescope (`scripts/session-switch-test.sh`); not yet with real Steam on a GPU.
+- `skew-apt-config` (pulled in by skew-session): enables Debian 13 backports, as D-001 always intended, and takes gamescope from there; other backports packages are only installed when asked for.
 
 ### Added (M8)
 - Skew Studio (`skew-studio`, in skew-shell), the graphical front end of the `skew` command (D-027): recent projects, open or create a project, review a project's services before trusting it, install missing toolchains, start and stop services, open a terminal, export and restore.

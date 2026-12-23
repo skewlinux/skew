@@ -1,0 +1,8 @@
+# Debian 13 backports, enabled on every Skew system (D-001, D-029).
+# Packages are only taken from here when pinned (skew-backports.pref) or
+# asked for with `apt install -t trixie-backports`.
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie-backports
+Components: main contrib non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

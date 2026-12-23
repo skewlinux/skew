@@ -484,7 +484,9 @@ through greetd (D-021), which runs one command per login.
   the user. OS updates stay in Skew Control (D-025).
 
 **Consequences and risks.** Valve can change the flags and hooks Steam
-expects; track ChimeraOS and Bazzite and recopy the files. gamescope has to
-be allowed from backports in Skew's APT setup. Gaming mode has not yet run
+expects; track ChimeraOS and Bazzite and recopy the files. gamescope comes
+from backports through package skew-apt-config (a dependency of
+skew-session): it enables trixie-backports, as D-001 requires, and pins only
+gamescope there at 500. Debian's own gamescope 3.11 would win otherwise. Gaming mode has not yet run
 with real Steam on a GPU. Switching ends every app of the mode being left,
 as on SteamOS.

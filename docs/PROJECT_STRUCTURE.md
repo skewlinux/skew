@@ -89,6 +89,7 @@ distro/installer/          Calamares settings + branding (loaded with `calamares
 distro/rootfs/             Files overlaid on the image (os-release, issue)
 distro/snapshots/          skew-snapshots-setup (snapper on Btrfs), skew-rollback (swap @, undo, clean),
                            GRUB snapshot menu (skew-grub-snapshots + path unit, D-028)
+distro/apt/                Skew APT config: trixie-backports source + pins (package skew-apt-config)
 distro/play/               Skew Play (gaming mode, D-029): os-session-select hook, non-root
                            steamos-polkit-helpers, ChimeraOS gamescope-session files (upstream/)
 distro/session/            skew-session launcher, wayland-session entry, app defaults (xdg/),

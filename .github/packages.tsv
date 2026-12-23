@@ -13,6 +13,7 @@ skew-compositor       any           distro/packages/skew-compositor/build-deb.sh
 skew-shell            any           distro/packages/skew-shell/build-deb.sh
 skew-themed           any           distro/packages/skew-themed/build-deb.sh
 skew-settingsd        any           distro/packages/skew-settingsd/build-deb.sh
+skew-apt-config       all           distro/packages/skew-apt-config/build-deb.sh
 skew-session          all           distro/packages/skew-session/build-deb.sh
 skew-plymouth-theme   all           distro/plymouth/build-deb.sh
 skew-wallpapers       all           distro/wallpapers/build-deb.sh

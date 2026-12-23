@@ -1,0 +1,7 @@
+# Backports packages Skew follows (D-001). Backports default to priority 100,
+# so without this Debian's own gamescope 3.11 would win over 3.16, which
+# Steam's gaming UI needs (D-008, D-029). 500 = like a normal release: the
+# newer version wins, and updates follow backports.
+Package: gamescope
+Pin: release n=trixie-backports
+Pin-Priority: 500
