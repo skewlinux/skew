@@ -6,7 +6,7 @@ Depends: plymouth (>= 22), plymouth-label
 Recommends: fonts-dejavu-core
 Section: x11
 Priority: optional
-Homepage: https://github.com/mateimmo14/VeyraOS
+Homepage: https://github.com/skewlinux/skew
 Description: Skew Linux boot splash
  Plymouth script theme: the amber Skew bird assembles, the wordmark
  appears, then a loading indicator loops until boot completes. Supports

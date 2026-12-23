@@ -4,8 +4,8 @@ _Last updated: 2026-12-23_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Use Skew terminology
 everywhere: Skew Desktop, Skew Shell, Skew Forma, Skew Control, Skew Studio,
-Skew Bridge, Skew Play, `skew` CLI, D-Bus `org.skewlinux.*`. The GitHub repo is
-still named VeyraOS (renaming it is the owner's call).
+Skew Bridge, Skew Play, `skew` CLI, D-Bus `org.skewlinux.*`. The repo now lives at
+github.com/skewlinux/skew (branch `main`); mateimmo14/VeyraOS is the old home.
 
 ## Current milestone
 M2 compositor foundations: **in progress** (docs/ROADMAP.md).

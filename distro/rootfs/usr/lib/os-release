@@ -6,5 +6,5 @@ VERSION_ID="0.1"
 VERSION_CODENAME=trixie
 LOGO=skew-linux
 ANSI_COLOR="38;2;255;181;71"
-HOME_URL="https://github.com/mateimmo14/VeyraOS"
-BUG_REPORT_URL="https://github.com/mateimmo14/VeyraOS/issues"
+HOME_URL="https://github.com/skewlinux/skew"
+BUG_REPORT_URL="https://github.com/skewlinux/skew/issues"
