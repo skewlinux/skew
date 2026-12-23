@@ -70,6 +70,19 @@ sudo distro/image/build-vm-image.sh                  # Debian 13 test system -> 
 distro/image/run-vm.sh                               # boot it in QEMU (add skew.test-prompt for a password prompt)
 ```
 
+Real session (DRM backend) in the VM: build the compositor, pass it to the image
+builder, and boot with `skew.session`. It runs on tty1 through seatd
+(`skew-session.service`, log in `/var/log/skew-session.log`):
+
+```bash
+cargo build --release
+sudo SKEW_VM_COMPOSITOR=$PWD/target/release/skew-compositor distro/image/build-vm-image.sh
+distro/image/run-vm.sh target/vm skew.session
+```
+
+Build dependencies for the DRM backend: `libseat-dev libinput-dev libudev-dev
+libgbm-dev libdrm-dev libegl-dev`.
+
 None of these touch the build host's boot configuration: package scripts run in
 the target chroot, and the X11 test stages the theme in `/run/plymouth/themes`.
 `distro/plymouth/source/` regenerates the 2x frames from the canonical SVGs.

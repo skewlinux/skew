@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- DRM/KMS backend (`--backend drm`): real session with libseat, libinput, VT switching and monitor hotplug; VM test mode in the image builder.
 - Headless backend (`--backend headless`, repeatable `--output WxH`) for CI and multi-output tests; IPC lists outputs and layer surfaces.
 - `skew-compositor`: nested Smithay compositor with per-workspace floating and
   tiling layouts, floating exceptions, 9 workspaces, key bindings and a debug IPC socket.

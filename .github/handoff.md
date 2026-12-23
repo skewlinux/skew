@@ -71,7 +71,12 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. M2 is complete. Next: M3 (real DRM session) — ask the owner before starting.
+1. M3 in progress. Done: `drm.rs` (`--backend drm`): libseat session, primary GPU, all
+   connected monitors (preferred mode, left to right), libinput (relative pointer clamped
+   to outputs), Ctrl+Alt+Fn VT switch, udev hotplug rescan. VERIFIED in the Debian 13 VM
+   (QEMU TCG, virtio-vga 1280x800, seatd): foot shown, keyboard typing, mouse, Super+Enter,
+   VT switch to tty2 and back with redraw. Untested: real GPUs/NVIDIA, multi-monitor,
+   hotplug, HiDPI. Next: per-output workspaces + multi-monitor layout, then greetd session.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to a `deploy` branch
 builds amd64 + arm64 ISOs and publishes the release. Tell the owner BEFORE the first v1
 deploy so they can set up the Vercel mirror; Skew APT repo on Vercel (separate repo, owner's domain; pending).
