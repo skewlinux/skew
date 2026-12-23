@@ -1,0 +1,407 @@
+use std::{ffi::OsString, sync::Arc, time::Instant};
+
+use smithay::{
+    desktop::{PopupManager, Space, Window, WindowSurfaceType},
+    input::{keyboard::XkbConfig, Seat, SeatState},
+    reexports::{
+        calloop::{generic::Generic, EventLoop, Interest, LoopSignal, Mode, PostAction},
+        wayland_protocols::xdg::shell::server::xdg_toplevel,
+        wayland_server::{
+            backend::{ClientData, ClientId, DisconnectReason},
+            protocol::wl_surface::WlSurface,
+            Display, DisplayHandle,
+        },
+    },
+    utils::{Logical, Point, Rectangle, SERIAL_COUNTER},
+    wayland::{
+        compositor::{with_states, CompositorClientState, CompositorState},
+        output::OutputManagerState,
+        selection::data_device::DataDeviceState,
+        shell::xdg::{XdgShellState, XdgToplevelSurfaceData},
+        shm::ShmState,
+        socket::ListeningSocketSource,
+    },
+};
+
+use crate::{
+    config::Config,
+    layout::{LayoutKind, Rect},
+    workspace::{Placement, Workspace},
+};
+
+pub const WORKSPACE_COUNT: usize = 9;
+
+/// Something the user asked the compositor to do, from a key binding or IPC.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Action {
+    Spawn(String),
+    /// `None` toggles between floating and tiling.
+    SetLayout(Option<LayoutKind>),
+    ToggleFloating,
+    FocusStep(isize),
+    SwapStep(isize),
+    MasterRatio(f32),
+    Workspace(usize),
+    MoveToWorkspace(usize),
+    Close,
+    Quit,
+}
+
+pub struct Veyra {
+    pub start_time: Instant,
+    pub socket_name: OsString,
+    pub display_handle: DisplayHandle,
+    pub loop_signal: LoopSignal,
+    pub config: Config,
+
+    pub space: Space<Window>,
+    pub popups: PopupManager,
+    pub workspaces: Vec<Workspace<Window>>,
+    pub active: usize,
+    /// Target geometry from the last arrange (reported over IPC).
+    pub targets: Vec<(Window, Rect)>,
+
+    pub compositor_state: CompositorState,
+    pub xdg_shell_state: XdgShellState,
+    pub shm_state: ShmState,
+    /// Held to keep the wl_output/xdg-output globals alive.
+    #[allow(dead_code)]
+    pub output_manager_state: OutputManagerState,
+    pub seat_state: SeatState<Veyra>,
+    pub data_device_state: DataDeviceState,
+    pub seat: Seat<Self>,
+}
+
+impl Veyra {
+    pub fn new(event_loop: &mut EventLoop<Self>, display: Display<Self>, config: Config) -> Self {
+        let dh = display.handle();
+        let compositor_state = CompositorState::new::<Self>(&dh);
+        let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let shm_state = ShmState::new::<Self>(&dh, vec![]);
+        let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
+        let data_device_state = DataDeviceState::new::<Self>(&dh);
+        let mut seat_state = SeatState::new();
+        let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
+        seat.add_keyboard(XkbConfig::default(), 200, 25)
+            .expect("default xkb keymap must compile");
+        seat.add_pointer();
+
+        let socket_name = Self::init_wayland_listener(display, event_loop);
+
+        Self {
+            start_time: Instant::now(),
+            socket_name,
+            display_handle: dh,
+            loop_signal: event_loop.get_signal(),
+            config,
+            space: Space::default(),
+            popups: PopupManager::default(),
+            workspaces: (0..WORKSPACE_COUNT).map(|_| Workspace::default()).collect(),
+            active: 0,
+            targets: Vec::new(),
+            compositor_state,
+            xdg_shell_state,
+            shm_state,
+            output_manager_state,
+            seat_state,
+            data_device_state,
+            seat,
+        }
+    }
+
+    fn init_wayland_listener(display: Display<Self>, event_loop: &mut EventLoop<Self>) -> OsString {
+        let listening_socket =
+            ListeningSocketSource::new_auto().expect("no free wayland socket name");
+        let socket_name = listening_socket.socket_name().to_os_string();
+        let handle = event_loop.handle();
+        handle
+            .insert_source(listening_socket, |stream, _, state| {
+                if let Err(err) = state
+                    .display_handle
+                    .insert_client(stream, Arc::new(ClientState::default()))
+                {
+                    tracing::warn!(?err, "failed to insert client");
+                }
+            })
+            .expect("failed to init wayland listener");
+        handle
+            .insert_source(
+                Generic::new(display, Interest::READ, Mode::Level),
+                |_, display, state| {
+                    // SAFETY: the display is owned by this source and never dropped while dispatching.
+                    unsafe {
+                        display
+                            .get_mut()
+                            .dispatch_clients(state)
+                            .expect("wayland dispatch failed");
+                    }
+                    Ok(PostAction::Continue)
+                },
+            )
+            .expect("failed to insert display source");
+        socket_name
+    }
+
+    pub fn ws(&self) -> &Workspace<Window> {
+        &self.workspaces[self.active]
+    }
+
+    pub fn ws_mut(&mut self) -> &mut Workspace<Window> {
+        &mut self.workspaces[self.active]
+    }
+
+    pub fn workspace_of_surface(&self, surface: &WlSurface) -> Option<(usize, Window)> {
+        self.workspaces.iter().enumerate().find_map(|(i, ws)| {
+            ws.windows()
+                .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == surface))
+                .map(|w| (i, w.clone()))
+        })
+    }
+
+    /// Usable area of the (single, for now) output.
+    pub fn work_area(&self) -> Option<Rect> {
+        let output = self.space.outputs().next()?;
+        let g = self.space.output_geometry(output)?;
+        Some(Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h))
+    }
+
+    /// Re-arrange the active workspace and push the result to clients and the space.
+    pub fn apply_layout(&mut self) {
+        let Some(area) = self.work_area() else { return };
+        let mut placements = self.workspaces[self.active].arrange(area);
+
+        // Keep the user's stacking order among floating windows: map them in
+        // their current bottom-to-top order, unmapped ones last.
+        let stack: Vec<Window> = self.space.elements().cloned().collect();
+        let stack_pos = |p: &Placement<Window>| {
+            stack
+                .iter()
+                .position(|w| w == &p.window)
+                .unwrap_or(usize::MAX)
+        };
+        placements.sort_by_key(|p| (!p.tiled, if p.tiled { 0 } else { stack_pos(p) }));
+
+        self.targets.clear();
+        for p in placements {
+            configure_toplevel(&p.window, p.rect, p.tiled);
+            // Space locations are in window-geometry coordinates: Smithay
+            // subtracts the client's CSD/shadow offset itself when rendering.
+            self.space
+                .map_element(p.window.clone(), (p.rect.x, p.rect.y), false);
+            self.targets.push((p.window, p.rect));
+        }
+        self.update_focus();
+    }
+
+    /// Sync keyboard focus and activated state with the active workspace.
+    pub fn update_focus(&mut self) {
+        let focused = self.ws().focused().cloned();
+        for w in self.ws().windows() {
+            w.set_activated(Some(w) == focused.as_ref());
+            if let Some(t) = w.toplevel() {
+                if t.is_initial_configure_sent() {
+                    t.send_pending_configure();
+                }
+            }
+        }
+        if let Some(f) = &focused {
+            if self.ws().is_floating(f) {
+                self.space.raise_element(f, true);
+            }
+        }
+        // Never send keyboard focus before the first configure: clients may
+        // not be ready for it (foot 1.16 crashes on wl_keyboard.enter then).
+        let surface = focused
+            .and_then(|w| w.toplevel().cloned())
+            .filter(|t| t.is_initial_configure_sent())
+            .map(|t| t.wl_surface().clone());
+        let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
+        keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
+    }
+
+    /// Record the current on-screen geometry of a floating window.
+    pub fn remember_floating_geometry(&mut self, window: &Window) {
+        let Some(g) = self.space.element_geometry(window) else {
+            return;
+        };
+        let rect = Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
+        if let Some(t) = self.targets.iter_mut().find(|(w, _)| w == window) {
+            t.1 = rect;
+        }
+        self.ws_mut().set_floating_rect(window, rect);
+    }
+
+    pub fn add_window(&mut self, window: Window) {
+        self.ws_mut().add(window);
+        self.apply_layout();
+    }
+
+    pub fn remove_surface(&mut self, surface: &WlSurface) {
+        let Some((idx, window)) = self.workspace_of_surface(surface) else {
+            return;
+        };
+        self.workspaces[idx].remove(&window);
+        self.space.unmap_elem(&window);
+        self.targets.retain(|(w, _)| w != &window);
+        if idx == self.active {
+            self.apply_layout();
+        }
+    }
+
+    pub fn switch_workspace(&mut self, idx: usize) {
+        if idx == self.active || idx >= WORKSPACE_COUNT {
+            return;
+        }
+        let old: Vec<Window> = self.ws().windows().cloned().collect();
+        for w in &old {
+            self.space.unmap_elem(w);
+        }
+        self.active = idx;
+        self.apply_layout();
+    }
+
+    pub fn move_focused_to_workspace(&mut self, idx: usize) {
+        if idx == self.active || idx >= WORKSPACE_COUNT {
+            return;
+        }
+        let Some(w) = self.ws().focused().cloned() else {
+            return;
+        };
+        self.ws_mut().remove(&w);
+        self.space.unmap_elem(&w);
+        self.workspaces[idx].add(w);
+        self.apply_layout();
+    }
+
+    pub fn run(&mut self, action: Action) -> Result<(), String> {
+        tracing::debug!(?action, "action");
+        match action {
+            Action::Spawn(cmd) => self.spawn(&cmd)?,
+            Action::SetLayout(kind) => {
+                let ws = self.ws_mut();
+                ws.layout = kind.unwrap_or(ws.layout.toggled());
+                self.apply_layout();
+            }
+            Action::ToggleFloating => {
+                if let Some(w) = self.ws().focused().cloned() {
+                    self.ws_mut().toggle_force_floating(&w);
+                    self.apply_layout();
+                }
+            }
+            Action::FocusStep(d) => {
+                self.ws_mut().focus_step(d);
+                self.update_focus();
+            }
+            Action::SwapStep(d) => {
+                self.ws_mut().swap_step(d);
+                self.apply_layout();
+            }
+            Action::MasterRatio(d) => {
+                self.ws_mut().adjust_master_ratio(d);
+                self.apply_layout();
+            }
+            Action::Workspace(i) => self.switch_workspace(check_ws(i)?),
+            Action::MoveToWorkspace(i) => self.move_focused_to_workspace(check_ws(i)?),
+            Action::Close => {
+                if let Some(t) = self.ws().focused().and_then(|w| w.toplevel()) {
+                    t.send_close();
+                }
+            }
+            Action::Quit => self.loop_signal.stop(),
+        }
+        Ok(())
+    }
+
+    pub fn spawn(&self, cmd: &str) -> Result<(), String> {
+        let mut parts = cmd.split_whitespace();
+        let prog = parts.next().ok_or("empty command")?;
+        std::process::Command::new(prog)
+            .args(parts)
+            .env("WAYLAND_DISPLAY", &self.socket_name)
+            .env("GDK_BACKEND", "wayland")
+            .env("QT_QPA_PLATFORM", "wayland")
+            .env_remove("DISPLAY")
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("failed to spawn {prog}: {e}"))
+    }
+
+    pub fn surface_under(
+        &self,
+        pos: Point<f64, Logical>,
+    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+        self.space
+            .element_under(pos)
+            .and_then(|(window, location)| {
+                window
+                    .surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)
+                    .map(|(s, p)| (s, (p + location).to_f64()))
+            })
+    }
+}
+
+fn check_ws(i: usize) -> Result<usize, String> {
+    (1..=WORKSPACE_COUNT)
+        .contains(&i)
+        .then(|| i - 1)
+        .ok_or_else(|| format!("workspace must be 1..={WORKSPACE_COUNT}"))
+}
+
+fn configure_toplevel(window: &Window, rect: Rect, tiled: bool) {
+    let Some(toplevel) = window.toplevel() else {
+        return;
+    };
+    toplevel.with_pending_state(|s| {
+        s.size = Some((rect.w, rect.h).into());
+        for st in [
+            xdg_toplevel::State::TiledLeft,
+            xdg_toplevel::State::TiledRight,
+            xdg_toplevel::State::TiledTop,
+            xdg_toplevel::State::TiledBottom,
+        ] {
+            if tiled {
+                s.states.set(st);
+            } else {
+                s.states.unset(st);
+            }
+        }
+    });
+    if toplevel.is_initial_configure_sent() {
+        toplevel.send_pending_configure();
+    }
+}
+
+pub fn toplevel_info(window: &Window) -> (String, String) {
+    window
+        .toplevel()
+        .map(|t| {
+            with_states(t.wl_surface(), |states| {
+                states
+                    .data_map
+                    .get::<XdgToplevelSurfaceData>()
+                    .map(|d| {
+                        let d = d.lock().unwrap();
+                        (
+                            d.app_id.clone().unwrap_or_default(),
+                            d.title.clone().unwrap_or_default(),
+                        )
+                    })
+                    .unwrap_or_default()
+            })
+        })
+        .unwrap_or_default()
+}
+
+pub fn rect_of(r: Rectangle<i32, Logical>) -> Rect {
+    Rect::new(r.loc.x, r.loc.y, r.size.w, r.size.h)
+}
+
+#[derive(Default)]
+pub struct ClientState {
+    pub compositor_state: CompositorClientState,
+}
+
+impl ClientData for ClientState {
+    fn initialized(&self, _client_id: ClientId) {}
+    fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}

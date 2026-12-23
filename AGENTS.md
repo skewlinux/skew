@@ -1,0 +1,121 @@
+# Veyra OS — Agent Instructions
+
+## Project
+
+Veyra is a developer-focused Linux distribution with
+a custom adaptive Wayland desktop environment.
+
+## Before starting
+
+1. Read .github/handoff.md.
+2. Inspect git status.
+3. Read relevant architecture documentation.
+4. Identify the current milestone.
+5. Inspect only the files relevant to the task.
+
+Existing source code is authoritative when documentation
+is outdated. Correct discrepancies when encountered.
+
+## Development rules
+
+- Preserve existing working functionality.
+- Respect architectural boundaries.
+- Prefer maintainable solutions.
+- Reuse established libraries.
+- Avoid unnecessary dependencies.
+- Avoid unrelated refactoring.
+- Never revert user changes.
+- Never fabricate test results.
+- Never mark unfinished functionality as complete.
+- Never commit secrets, credentials or private keys.
+- Do not modify the host operating system unnecessarily.
+- Test operating system changes in isolated environments.
+- Do not push commits or publish releases without permission.
+
+## Code quality
+
+- Follow existing formatting conventions.
+- Use descriptive identifiers.
+- Handle errors explicitly.
+- Document non-obvious engineering decisions.
+- Add regression tests for fixed bugs where practical.
+- Keep public interfaces stable.
+- Validate configuration and external input.
+
+## Architecture
+
+Read docs/ARCHITECTURE.md before making architectural
+changes.
+
+Record significant decisions in docs/DECISIONS.md.
+
+Update docs/PROJECT_STRUCTURE.md whenever component
+boundaries or important directories change.
+
+## Usage efficiency
+
+- Read relevant files only.
+- Use targeted searches.
+- Avoid repeatedly reading unchanged files.
+- Keep reasoning summaries concise.
+- Do not generate unnecessary documentation.
+- Do not spawn subagents by default.
+- Avoid rewriting working components.
+- Do not repeatedly retry identical failing approaches.
+- Prefer focused tests during development.
+
+## Verification
+
+Run the relevant formatter, compiler, static analysis
+and tests whenever available.
+
+Clearly distinguish:
+
+- Verified working
+- Compiles but untested
+- Partially implemented
+- Blocked
+- Planned
+
+## Handoff
+
+Update .github/handoff.md after each significant
+completed unit of work.
+
+Include:
+
+- Current milestone
+- Implemented functionality
+- Changed files
+- Verification results
+- Known issues
+- Remaining tasks
+- Exact next action
+- Relevant commands
+
+Keep the handoff concise and replace obsolete
+information instead of appending endless session logs.
+
+Update the handoff incrementally so an unexpected
+session termination does not destroy project context.
+
+## Completion
+
+Finish with a short summary of changes, verification
+results and remaining blockers.
+
+Do not repeat information already documented unless
+important to the user.
+
+## Quick reference
+
+- Base distribution: Debian 13 stable + backports (docs/DECISIONS.md D-001).
+- Gaming mode: the SteamOS gaming-mode stack (Steam `-gamepadui` inside a
+  gamescope session), not a custom UI (docs/DECISIONS.md D-008).
+- Build and test:
+
+  ```bash
+  cargo fmt --all --check && cargo clippy --workspace -- -D warnings
+  cargo test --workspace
+  ./scripts/nested-smoke-test.sh   # runtime test, needs Xvfb + weston clients
+  ```

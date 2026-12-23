@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Runtime smoke test for milestone M1.
+#
+# Starts veyra-compositor nested inside a headless X server (Xvfb), launches
+# real Wayland clients, then drives layout switches over the IPC socket and
+# checks that (1) clients are arranged as requested, (2) floating geometry is
+# restored after a tiling round trip, and (3) the client processes survive
+# every switch. Requires: Xvfb, foot, weston-terminal, python3, Mesa (llvmpipe).
+#
+# Usage: scripts/nested-smoke-test.sh [path/to/veyra-compositor]
+set -euo pipefail
+
+if [ -z "${1:-}" ]; then cargo build -p veyra-compositor --quiet; fi
+BIN=${1:-target/debug/veyra-compositor}
+DISP=${VEYRA_TEST_DISPLAY:-:97}
+WORK=$(mktemp -d)
+export XDG_RUNTIME_DIR=$WORK
+chmod 700 "$WORK"
+
+cleanup() {
+  kill "${COMP_PID:-}" "${XVFB_PID:-}" 2>/dev/null || true
+  wait 2>/dev/null || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+Xvfb "$DISP" -screen 0 1280x800x24 -nolisten tcp >"$WORK/xvfb.log" 2>&1 &
+XVFB_PID=$!
+sleep 1
+
+DISPLAY=$DISP LIBGL_ALWAYS_SOFTWARE=1 RUST_LOG=${RUST_LOG:-info} \
+  "$BIN" --terminal foot -c foot -c foot -c weston-terminal >"$WORK/comp.log" 2>&1 &
+COMP_PID=$!
+
+for _ in $(seq 50); do
+  SOCK=$(ls "$WORK"/veyra-*.sock 2>/dev/null || true)
+  [ -n "$SOCK" ] && break
+  sleep 0.2
+done
+[ -n "${SOCK:-}" ] || { echo "FAIL: compositor did not start"; cat "$WORK/comp.log"; exit 1; }
+export VEYRA_SOCKET=$SOCK
+
+python3 - "$BIN" "$WORK/comp.log" <<'PY'
+import json, subprocess, sys, time
+BIN, LOG = sys.argv[1], sys.argv[2]
+
+def msg(cmd):
+    out = subprocess.run([BIN, "msg", *cmd.split()], capture_output=True, text=True, timeout=5)
+    reply = json.loads(out.stdout)
+    assert reply.get("ok"), f"{cmd}: {reply}"
+    return reply
+
+def windows():
+    s = msg("state")
+    ws = next(w for w in s["workspaces"] if w["index"] == s["active_workspace"])
+    return s, ws
+
+def pids():
+    out = subprocess.run(["pgrep", "-x", "-d", " ", "foot|weston-terminal"], capture_output=True, text=True)
+    return set(out.stdout.split())
+
+def settle(pred, what, timeout=10):
+    end = time.time() + timeout
+    while time.time() < end:
+        s, ws = windows()
+        if pred(ws):
+            return ws
+        time.sleep(0.2)
+    print(open(LOG).read()[-3000:])
+    raise SystemExit(f"FAIL: timed out waiting for {what}: {json.dumps(ws, indent=1)}")
+
+def overlap(a, b):
+    return a["x"] < b["x"]+b["w"] and b["x"] < a["x"]+a["w"] and a["y"] < b["y"]+b["h"] and b["y"] < a["y"]+a["h"]
+
+def matches(w, tol=0):
+    a, t = w["actual"], w["target"]
+    return a and t and all(abs(a[k]-t[k]) <= tol for k in "xywh")
+
+ws = settle(lambda ws: len(ws["windows"]) == 3 and all(w["actual"] for w in ws["windows"]), "3 mapped windows")
+assert ws["layout"] == "floating"
+start_pids = pids()
+assert len(start_pids) == 3, start_pids
+float_before = [w["actual"] for w in ws["windows"]]
+print("ok   3 clients mapped in floating layout")
+
+msg("layout tiling")
+# Terminals may round their size to the character grid, so allow a cell of slack.
+ws = settle(lambda ws: ws["layout"] == "tiling" and all(w["tiled"] if "tiled" in w else not w["floating"] for w in ws["windows"])
+            and all(matches(w, tol=24) for w in ws["windows"]), "tiled arrangement")
+acts = [w["actual"] for w in ws["windows"]]
+assert not any(overlap(a, b) for i, a in enumerate(acts) for b in acts[i+1:]), acts
+assert pids() == start_pids, "clients died during floating->tiling"
+print("ok   switched to tiling: no overlaps, clients resized to targets, same PIDs")
+
+msg("layout floating")
+ws = settle(lambda ws: [w["actual"]["x"] for w in ws["windows"]] == [r["x"] for r in float_before]
+            and all(matches(w, tol=24) for w in ws["windows"]), "floating restore")
+assert pids() == start_pids, "clients died during tiling->floating"
+print("ok   switched back to floating: original positions restored, same PIDs")
+
+msg("toggle-floating")  # no-op under the floating layout
+msg("layout tiling")
+msg("toggle-floating")
+ws = settle(lambda ws: sum(w["floating"] for w in ws["windows"]) == 1, "floating exception")
+print("ok   floating exception inside tiling layout")
+
+msg("move-to-workspace 2")
+msg("workspace 2")
+s, ws = windows()
+assert len(ws["windows"]) == 1 and ws["layout"] == "floating", ws
+msg("workspace 1")
+ws = settle(lambda ws: len(ws["windows"]) == 2 and ws["layout"] == "tiling", "workspace 1 restored")
+assert pids() == start_pids, "clients died during workspace switches"
+print("ok   per-workspace layouts; windows survive workspace switches")
+print("PASS")
+PY

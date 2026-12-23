@@ -1,0 +1,220 @@
+//! Line-based control socket (development / scripting interface).
+//!
+//! One request per connection: the client writes a single command line and
+//! reads one JSON line back. This is what the nested smoke test drives.
+//! The long-term desktop IPC is D-Bus (docs/ARCHITECTURE.md); this socket
+//! stays as a low-level debug channel, similar to swaymsg/niri msg.
+
+use std::{
+    io::{BufRead, BufReader, Write},
+    os::unix::net::{UnixListener, UnixStream},
+    path::PathBuf,
+    time::Duration,
+};
+
+use serde::Serialize;
+use serde_json::json;
+use smithay::reexports::calloop::{generic::Generic, EventLoop, Interest, Mode, PostAction};
+
+use crate::{
+    layout::{LayoutKind, Rect},
+    state::{rect_of, toplevel_info, Action, Veyra},
+};
+
+pub fn socket_path(wayland_socket: &str) -> PathBuf {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    dir.join(format!("veyra-{wayland_socket}.sock"))
+}
+
+pub fn init(event_loop: &mut EventLoop<Veyra>, path: &PathBuf) -> std::io::Result<()> {
+    let _ = std::fs::remove_file(path);
+    let listener = UnixListener::bind(path)?;
+    listener.set_nonblocking(true)?;
+    event_loop
+        .handle()
+        .insert_source(
+            Generic::new(listener, Interest::READ, Mode::Level),
+            |_, listener, state| {
+                while let Ok((stream, _)) = listener.accept() {
+                    if let Err(err) = handle_client(state, stream) {
+                        tracing::warn!(%err, "ipc client error");
+                    }
+                }
+                Ok(PostAction::Continue)
+            },
+        )
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    Ok(())
+}
+
+fn handle_client(state: &mut Veyra, stream: UnixStream) -> std::io::Result<()> {
+    // Bounded blocking read: a stuck client cannot stall the compositor for long.
+    stream.set_nonblocking(false)?;
+    stream.set_read_timeout(Some(Duration::from_millis(500)))?;
+    let mut line = String::new();
+    BufReader::new(&stream).read_line(&mut line)?;
+    let reply = match parse_command(line.trim()) {
+        Ok(Command::State) => serde_json::to_value(snapshot(state)).expect("serializable"),
+        Ok(Command::Action(a)) => match state.run(a) {
+            Ok(()) => json!({ "ok": true }),
+            Err(e) => json!({ "ok": false, "error": e }),
+        },
+        Err(e) => json!({ "ok": false, "error": e }),
+    };
+    let mut w = &stream;
+    writeln!(w, "{reply}")
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Command {
+    State,
+    Action(Action),
+}
+
+pub fn parse_command(line: &str) -> Result<Command, String> {
+    let (cmd, arg) = line
+        .split_once(' ')
+        .map(|(c, a)| (c, a.trim()))
+        .unwrap_or((line, ""));
+    let num = || {
+        arg.parse::<usize>()
+            .map_err(|_| format!("'{cmd}' needs a number"))
+    };
+    Ok(Command::Action(match cmd {
+        "state" => return Ok(Command::State),
+        "layout" => match arg {
+            "toggle" => Action::SetLayout(None),
+            other => Action::SetLayout(Some(
+                LayoutKind::parse(other).ok_or("layout must be floating|tiling|toggle")?,
+            )),
+        },
+        "workspace" => Action::Workspace(num()?),
+        "move-to-workspace" => Action::MoveToWorkspace(num()?),
+        "focus" => match arg {
+            "next" => Action::FocusStep(1),
+            "prev" => Action::FocusStep(-1),
+            _ => return Err("focus must be next|prev".into()),
+        },
+        "swap" => match arg {
+            "next" => Action::SwapStep(1),
+            "prev" => Action::SwapStep(-1),
+            _ => return Err("swap must be next|prev".into()),
+        },
+        "toggle-floating" => Action::ToggleFloating,
+        "close" => Action::Close,
+        "spawn" if !arg.is_empty() => Action::Spawn(arg.to_string()),
+        "quit" => Action::Quit,
+        _ => return Err(format!("unknown command '{line}'")),
+    }))
+}
+
+#[derive(Serialize)]
+struct WindowInfo {
+    app_id: String,
+    title: String,
+    focused: bool,
+    floating: bool,
+    /// Rect the layout asked for (active workspace only).
+    target: Option<Rect>,
+    /// Geometry the client actually committed, as mapped (active workspace only).
+    actual: Option<Rect>,
+}
+
+#[derive(Serialize)]
+struct WorkspaceInfo {
+    index: usize,
+    layout: LayoutKind,
+    windows: Vec<WindowInfo>,
+}
+
+#[derive(Serialize)]
+struct Snapshot {
+    ok: bool,
+    active_workspace: usize,
+    output: Option<Rect>,
+    workspaces: Vec<WorkspaceInfo>,
+}
+
+fn snapshot(state: &Veyra) -> Snapshot {
+    let workspaces = state
+        .workspaces
+        .iter()
+        .enumerate()
+        .filter(|(i, ws)| !ws.is_empty() || *i == state.active)
+        .map(|(i, ws)| WorkspaceInfo {
+            index: i + 1,
+            layout: ws.layout,
+            windows: ws
+                .windows()
+                .map(|w| {
+                    let (app_id, title) = toplevel_info(w);
+                    let active = i == state.active;
+                    WindowInfo {
+                        app_id,
+                        title,
+                        focused: ws.focused() == Some(w),
+                        floating: ws.is_floating(w),
+                        target: active
+                            .then(|| state.targets.iter().find(|(t, _)| t == w).map(|t| t.1))
+                            .flatten(),
+                        actual: active
+                            .then(|| state.space.element_geometry(w).map(rect_of))
+                            .flatten(),
+                    }
+                })
+                .collect(),
+        })
+        .collect();
+    Snapshot {
+        ok: true,
+        active_workspace: state.active + 1,
+        output: state.work_area(),
+        workspaces,
+    }
+}
+
+/// Client side: send one command and print the reply.
+pub fn send(path: &PathBuf, command: &str) -> std::io::Result<String> {
+    let stream = UnixStream::connect(path)?;
+    let mut w = &stream;
+    writeln!(w, "{command}")?;
+    let mut reply = String::new();
+    BufReader::new(&stream).read_line(&mut reply)?;
+    Ok(reply)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_commands() {
+        assert_eq!(parse_command("state"), Ok(Command::State));
+        assert_eq!(
+            parse_command("layout tiling"),
+            Ok(Command::Action(Action::SetLayout(Some(LayoutKind::Tiling))))
+        );
+        assert_eq!(
+            parse_command("layout toggle"),
+            Ok(Command::Action(Action::SetLayout(None)))
+        );
+        assert_eq!(
+            parse_command("workspace 2"),
+            Ok(Command::Action(Action::Workspace(2)))
+        );
+        assert_eq!(
+            parse_command("spawn foot -e sh"),
+            Ok(Command::Action(Action::Spawn("foot -e sh".into())))
+        );
+    }
+
+    #[test]
+    fn rejects_invalid() {
+        assert!(parse_command("layout spiral").is_err());
+        assert!(parse_command("workspace x").is_err());
+        assert!(parse_command("spawn").is_err());
+        assert!(parse_command("").is_err());
+    }
+}
