@@ -136,9 +136,6 @@ impl<W: Clone + PartialEq> Workspace<W> {
         self.focused = Some(other);
     }
 
-    /// Toggle a floating exception. Only meaningful under a tiling policy;
-    /// under floating every window already floats, so this is a no-op
-    /// rather than a hidden flag that surprises the user later.
     /// Focus the window nearest in `dir`, using the on-screen `placed` rects.
     pub fn focus_direction(&mut self, placed: &[(W, Rect)], dir: Direction) {
         if let Some(target) = self.directional_target(placed, dir) {
@@ -164,6 +161,19 @@ impl<W: Clone + PartialEq> Workspace<W> {
         neighbor(&rects, from, dir).map(|i| placed[i].0.clone())
     }
 
+    /// Swap the positions of `a` and `b` in the layout order (drag-and-drop
+    /// in tiling); focus stays on `a`, now in `b`'s old slot.
+    pub fn swap_windows(&mut self, a: &W, b: &W) {
+        let (Some(i), Some(j)) = (self.index_of(a), self.index_of(b)) else {
+            return;
+        };
+        self.entries.swap(i, j);
+        self.focused = Some(j);
+    }
+
+    /// Toggle a floating exception. Only meaningful under a tiling policy;
+    /// under floating every window already floats, so this is a no-op
+    /// rather than a hidden flag that surprises the user later.
     pub fn toggle_force_floating(&mut self, w: &W) {
         if self.layout != LayoutKind::Tiling {
             return;
@@ -236,6 +246,23 @@ mod tests {
     use super::*;
 
     const AREA: Rect = Rect::new(0, 0, 1280, 800);
+
+    #[test]
+    fn swap_windows_exchanges_slots_and_keeps_focus_on_dragged() {
+        let mut w = ws(3);
+        w.layout = LayoutKind::Tiling;
+        let before: Vec<Rect> = w.arrange(AREA).iter().map(|p| p.rect).collect();
+        w.swap_windows(&3, &1);
+        assert_eq!(w.windows().copied().collect::<Vec<_>>(), vec![3, 2, 1]);
+        assert_eq!(w.focused(), Some(&3));
+        let after = w.arrange(AREA);
+        assert_eq!(
+            after.iter().find(|p| p.window == 3).unwrap().rect,
+            before[0]
+        );
+        w.swap_windows(&3, &99); // unknown window: no change
+        assert_eq!(w.windows().copied().collect::<Vec<_>>(), vec![3, 2, 1]);
+    }
 
     fn ws(n: u32) -> Workspace<u32> {
         let mut w = Workspace::default();

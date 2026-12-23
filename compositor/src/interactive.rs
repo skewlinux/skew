@@ -72,11 +72,14 @@ impl Skew {
             return;
         };
         let pointer = self.seat.get_pointer().expect("seat has pointer");
+        let last = start_data.location;
         let grab = MoveGrab {
             start_data,
             window,
             initial,
             button,
+            tile: false,
+            last,
         };
         pointer.set_grab(self, grab, serial, Focus::Clear);
     }
@@ -160,6 +163,28 @@ impl Skew {
         }
     }
 
+    /// End of a tile drag: swap with the tiled window whose layout slot
+    /// holds the pointer (if any), then snap everything back into the layout.
+    pub fn drop_tile(&mut self, window: &Window, pos: Point<f64, Logical>) {
+        let p = pos.to_i32_round::<i32>();
+        let target = self
+            .targets
+            .iter()
+            .find(|(w, r)| {
+                w != window
+                    && !self.ws().is_floating(w)
+                    && p.x >= r.x
+                    && p.x < r.x + r.w
+                    && p.y >= r.y
+                    && p.y < r.y + r.h
+            })
+            .map(|(w, _)| w.clone());
+        if let Some(target) = target {
+            self.ws_mut().swap_windows(window, &target);
+        }
+        self.apply_layout();
+    }
+
     /// Mod + button pressed at `pos`: start a move (left) or resize (right)
     /// of the floating window under the pointer. Returns whether a grab began,
     /// in which case the click is not sent to the client.
@@ -167,7 +192,7 @@ impl Skew {
         let Some(window) = self.space.element_under(pos).map(|(w, _)| w.clone()) else {
             return false;
         };
-        if !self.can_drag(&window) || (button != BTN_LEFT && button != BTN_RIGHT) {
+        if !self.ws().contains(&window) {
             return false;
         }
         self.ws_mut().focus(&window);
@@ -177,6 +202,27 @@ impl Skew {
             button,
             location: pos,
         };
+        if button == BTN_LEFT && !self.ws().is_floating(&window) {
+            // Tiled: drag the window over another tile to swap them.
+            let Some(initial) = self.space.element_location(&window) else {
+                return false;
+            };
+            self.space.raise_element(&window, true);
+            let pointer = self.seat.get_pointer().expect("seat has pointer");
+            let grab = MoveGrab {
+                start_data,
+                window,
+                initial,
+                button,
+                tile: true,
+                last: pos,
+            };
+            pointer.set_grab(self, grab, serial, Focus::Clear);
+            return true;
+        }
+        if !self.can_drag(&window) || (button != BTN_LEFT && button != BTN_RIGHT) {
+            return false;
+        }
         if button == BTN_LEFT {
             self.start_move(window, start_data, button, serial);
         } else {

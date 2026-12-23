@@ -21,6 +21,13 @@ Every Omarchy binding below, plus these on keys Omarchy leaves free:
 | Super+L | layout toggle (floating ↔ tiling for this workspace) |
 | Super+Ctrl+Alt+T / F | layout tiling / floating |
 
+## Mouse (all presets)
+
+- Tiling layout: focus follows the mouse.
+- Floating layout: clicks go straight to the app and raise + focus the clicked window;
+  hovering never changes focus.
+- Super+drag works in every desktop mode (gaming mode is a separate gamescope session).
+
 ## Omarchy
 Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindings.conf` (checked 2026-12-23).
 
@@ -37,10 +44,15 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Super+Tab / Super+Shift+Tab | next / previous workspace |
 | Super+Ctrl+Tab | former workspace |
 | Alt+Tab / Alt+Shift+Tab | cycle windows |
-| Super+Left-drag / Super+Right-drag | move / resize a floating window (nearest corner) |
+| Super+Left-drag | move a floating window; in tiling, drop a tile on another to swap them |
+| Super+Right-drag | resize a floating window from the nearest corner |
 | Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
 
-Not yet bound: Super+Escape system menu, Super+K key help,
+Planned (M5, Skew Shell): Super+Escape system menu with power options, Skew Control,
+desktop modes and "Switch to Gaming Mode"; the same entries are found by Super+Space
+search. Gaming mode deliberately has no direct shortcut (owner decision).
+
+Not yet bound: Super+K key help,
 Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
 Super+scroll workspaces, Super+Shift+B browser,
 Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/menu keys.

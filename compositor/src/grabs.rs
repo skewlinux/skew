@@ -105,6 +105,10 @@ pub struct MoveGrab {
     pub window: Window,
     pub initial: Point<i32, Logical>,
     pub button: u32,
+    /// Dragging a tiled window: it follows the pointer and, on release,
+    /// swaps places with the tile under the pointer.
+    pub tile: bool,
+    pub last: Point<f64, Logical>,
 }
 
 type Handle<'a> = PointerInnerHandle<'a, Skew>;
@@ -121,6 +125,7 @@ impl PointerGrab<Skew> for MoveGrab {
         let delta = event.location - self.start_data.location;
         let loc = (self.initial.to_f64() + delta).to_i32_round();
         data.space.map_element(self.window.clone(), loc, true);
+        self.last = event.location;
     }
 
     fn button(&mut self, data: &mut Skew, handle: &mut Handle<'_>, event: &ButtonEvent) {
@@ -137,7 +142,11 @@ impl PointerGrab<Skew> for MoveGrab {
     }
 
     fn unset(&mut self, data: &mut Skew) {
-        data.remember_floating_geometry(&self.window);
+        if self.tile {
+            data.drop_tile(&self.window, self.last);
+        } else {
+            data.remember_floating_geometry(&self.window);
+        }
     }
 }
 

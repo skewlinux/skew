@@ -232,6 +232,44 @@ if shutil.which("xdotool"):
         msg("close")
         settle(lambda ws: not ws["windows"], "xterm closed")
     print("ok   pointer: Super+drag move/resize, client move + resize requests, geometry remembered")
+
+    # Floating: a plain click on a covered window raises and focuses it.
+    msg("spawn foot --app-id=skew-low"); settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["actual"], "low")
+    msg("spawn foot --app-id=skew-high"); ws = settle(lambda ws: len(ws["windows"]) == 2 and all(w["actual"] for w in ws["windows"]), "high")
+    byid = lambda ws, i: next(w for w in ws["windows"] if w["app_id"] == i)
+    low, high = byid(ws, "skew-low"), byid(ws, "skew-high")
+    assert high["stack"] > low["stack"] and high["focused"]
+    # A point inside `low` but outside `high` (cascade offsets them by 32 px).
+    cx, cy = low["actual"]["x"] + 10, low["actual"]["y"] + low["actual"]["h"] // 2
+    assert not (high["actual"]["x"] <= cx < high["actual"]["x"] + high["actual"]["w"]), "test windows don't overlap as expected"
+    xdo("mousemove", "--window", win, str(cx), str(cy)); time.sleep(0.15); xdo("click", "1")
+    settle(lambda ws: byid(ws, "skew-low")["focused"] and byid(ws, "skew-low")["stack"] > byid(ws, "skew-high")["stack"],
+           "click raises and focuses the covered floating window")
+    # Moving over the other window does not change focus in floating.
+    xdo("mousemove", "--window", win, str(high["actual"]["x"] + high["actual"]["w"] - 20), str(cy)); time.sleep(0.4)
+    assert byid(windows()[1], "skew-low")["focused"], "floating layouts are click-to-focus"
+    print("ok   floating: click raises + focuses, hover does not steal focus")
+
+    # Tiling: focus follows the mouse; Super+drag swaps tiles.
+    msg("layout tiling")
+    ws = settle(lambda ws: all(matches(w) for w in ws["windows"]), "tiled")
+    def centre(w): return w["target"]["x"] + w["target"]["w"] // 2, w["target"]["y"] + w["target"]["h"] // 2
+    for app in ("skew-low", "skew-high", "skew-low"):
+        x, y = centre(byid(ws, app))
+        xdo("mousemove", "--window", win, str(x), str(y)); time.sleep(0.1)
+        xdo("mousemove", "--window", win, str(x + 5), str(y + 5))
+        settle(lambda ws: byid(ws, app)["focused"], f"hover focuses {app} in tiling")
+    order = [w["app_id"] for w in windows()[1]["windows"]]
+    first, second = byid(ws, order[0]), byid(ws, order[1])
+    x0, y0 = centre(first); x1, y1 = centre(second)
+    drag(1, x0, y0, x1, y1, mod="super")
+    ws = settle(lambda ws: [w["app_id"] for w in ws["windows"]] == order[::-1] and all(matches(w) for w in ws["windows"]),
+                "Super+drag swaps tiles")
+    assert byid(ws, order[0])["target"] == second["target"], "dragged window took the drop slot"
+    msg("close"); settle(lambda ws: len(ws["windows"]) == 1, "one closed")
+    msg("close"); settle(lambda ws: not ws["windows"], "closed")
+    subprocess.run(["pkill", "-f", "app-id=skew-"])
+    print("ok   tiling: focus follows mouse; Super+drag swaps tiles")
 else:
     print("skip pointer checks (xdotool not installed)")
 

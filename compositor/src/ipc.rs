@@ -142,6 +142,8 @@ struct WindowInfo {
     target: Option<Rect>,
     /// Geometry the client actually committed, as mapped (active workspace only).
     actual: Option<Rect>,
+    /// Stacking position, 0 = bottom (active workspace only).
+    stack: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -189,6 +191,9 @@ fn snapshot(state: &Skew) -> Snapshot {
                             .flatten(),
                         actual: active
                             .then(|| state.space.element_geometry(w).map(rect_of))
+                            .flatten(),
+                        stack: active
+                            .then(|| state.space.elements().position(|e| e == w))
                             .flatten(),
                     }
                 })

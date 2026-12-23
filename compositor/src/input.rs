@@ -7,12 +7,14 @@ use smithay::{
         keyboard::FilterResult,
         pointer::{AxisFrame, ButtonEvent, MotionEvent},
     },
-    utils::SERIAL_COUNTER,
+    utils::{Logical, Point, SERIAL_COUNTER},
+    wayland::shell::wlr_layer::Layer,
 };
 
 use crate::{
     config::Modifier,
     keymap::{lower_latin, Mods},
+    layout::LayoutKind,
     state::{Action, Skew},
 };
 
@@ -25,6 +27,28 @@ impl Skew {
             Modifier::Super => m.logo,
             Modifier::Alt => m.alt,
             Modifier::Ctrl => m.ctrl,
+        }
+    }
+
+    /// Tiling layout: the window under the pointer gets keyboard focus.
+    /// Floating layouts keep click-to-focus (clicks also raise), so moving
+    /// the mouse across overlapping windows doesn't reshuffle them.
+    fn focus_follows_mouse(&mut self, pos: Point<f64, Logical>) {
+        if self.ws().layout != LayoutKind::Tiling || self.layer_focus.is_some() {
+            return;
+        }
+        if self
+            .layer_surface_under(pos, &[Layer::Overlay, Layer::Top])
+            .is_some()
+        {
+            return;
+        }
+        let Some(window) = self.space.element_under(pos).map(|(w, _)| w.clone()) else {
+            return;
+        };
+        if self.ws().contains(&window) && self.ws().focused() != Some(&window) {
+            self.ws_mut().focus(&window);
+            self.update_focus();
         }
     }
 
@@ -81,6 +105,9 @@ impl Skew {
                     },
                 );
                 pointer.frame(self);
+                if !pointer.is_grabbed() {
+                    self.focus_follows_mouse(pos);
+                }
             }
             InputEvent::PointerButton { event, .. } => {
                 let pointer = self.seat.get_pointer().expect("seat has pointer");

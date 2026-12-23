@@ -21,6 +21,8 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - TOML config `~/.config/skew/compositor.toml`, validation, live reload (1 s mtime poll);
   legacy `~/.config/veyra/`, `preset = "veyra"` and `VEYRA_SOCKET` still accepted.
 - Xwayland + X11 WM (`window.rs` WindowExt, `focus.rs`), clipboard bridging.
+- Mouse: focus follows mouse in tiling; click raises + focuses in floating (click is
+  delivered too); Super+left-drag on a tile swaps it with the tile it's dropped on.
 - Interactive move/resize of floating windows (`interactive.rs`): client requests
   (xdg + X11) and Super+left/right-drag; resize keeps the opposite edges anchored
   to whatever size the client commits; geometry is remembered.
@@ -32,11 +34,12 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   Caps Lock hint; images from `source/make-prompt-assets.py`); test VM builder `distro/image/`.
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe, QEMU TCG)
-- fmt, clippy `-D warnings`: clean. `cargo test`: 33 passed.
+- fmt, clippy `-D warnings`: clean. `cargo test`: 34 passed.
 - `scripts/nested-smoke-test.sh`: PASS (layouts, PIDs, workspaces, real keys incl.
   Super+Space/Super+Shift+Return/Super+W, Xwayland xterm, pointer drags: Super+drag
   move/resize incl. top-left anchoring and X11, foot title-bar move and border resize,
-  waybar exclusive zone, config reload).
+  floating click-raise, tiling focus-follows-mouse and tile swap, waybar exclusive zone,
+  config reload).
 - SVGs: xmllint-valid, copied byte-identical from the kit; 1x splash frames byte-identical.
 - Plymouth, X11 renderer (`distro/plymouth/test-x11.sh`, Ubuntu plymouth 24.004.60):
   intro → loop, centred at 1920×1080 and 3840×2160 (2x set), messages, password and
@@ -52,7 +55,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   (device scale 2), multi-monitor, display-manager handover (no DM in the image), UEFI/GRUB boot.
 
 ## Known issues / gaps
-- Super+drag on tiled windows does nothing (Hyprland floats them); cursor rendering, fractional scale,
+- Cursor rendering, fractional scale,
   headless multi-output backend: not done (M2).
 - Compositor background colour is a constant; theme engine (D-015) is spec only.
 - Clipboard bridge untested (xwm only grants the focused X11 client).
@@ -63,7 +66,8 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 1. Cursor rendering (client cursor surfaces + default xcursor).
 2. Headless backend for multi-output tests; fractional-scale protocol.
 3. Then M3 (real DRM session) — ask the owner before starting.
-Queued owner requests: theme engine with three personalisation modes (D-015, M4/M6);
+Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (no direct
+shortcut; M5, optional interim launcher menu if the owner wants it); theme engine with three personalisation modes (D-015, M4/M6);
 installer browser choice Chromium/Chrome (M7).
 
 ## Commands
