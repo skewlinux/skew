@@ -22,9 +22,12 @@ Pinned to 0.7.x; Smithay has breaking releases, so upgrades are deliberate.
 Modes are layout policy + shell profile, not separate compositors. M1 proves the
 policy switch keeps clients alive (scripts/nested-smoke-test.sh).
 
-## D-004 Shell as Qt6/QML layer-shell clients — Proposed
+## D-004 Shell as Qt6/QML layer-shell clients — Accepted
 Shell UI runs out of process (crash isolation, fast iteration with QML). Uses
-LayerShellQt (in Debian). Compositor exposes standard protocols plus `skew-shell-v1`.
+`LayerShellQt >= 6.0` where packaged (Debian 13), with a bundled
+`Qt6::WaylandClientPrivate` shell-integration plugin (`libskew-layer-shell.so`)
+as fallback when Qt6 LayerShellQt is absent (such as Ubuntu 24.04 / Qt 6.4.2).
+Compositor exposes standard protocols plus `skew-shell-v1`.
 
 ## D-005 Go for services and tooling, D-Bus via godbus — Accepted
 Except theming, which shares the Forma colour code with the compositor (D-011).

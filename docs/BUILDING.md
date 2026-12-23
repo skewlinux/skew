@@ -57,6 +57,34 @@ missing) to test the default bindings end to end, an Xwayland client (xterm), a
 layer-shell panel (waybar) and live config reload. Uses Mesa's software renderer,
 so it runs in CI containers.
 
+## Skew Shell (Qt6/QML)
+
+Build dependencies (Debian 13 / Ubuntu 24.04):
+
+```bash
+sudo apt install cmake g++ pkg-config wayland-protocols libwayland-dev \
+  qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev \
+  qt6-wayland-dev qt6-wayland-private-dev qml6-module-qtquick-controls
+```
+
+On Debian 13 (`trixie`), install `liblayershellqt6-dev` if available; when
+`LayerShellQt >= 6.0` is absent (e.g. Ubuntu 24.04 / Qt 6.4.2), CMake
+automatically builds the bundled `Qt6::WaylandClientPrivate` fallback plugin
+(`shell/build/wayland-shell-integration/libskew-layer-shell.so`).
+
+Configure, build, and run the shell smoke test:
+
+```bash
+cmake -S shell -B shell/build
+cmake --build shell/build -j"$(nproc)"
+./scripts/shell-smoke-test.sh
+```
+
+Set `SKEW_SAVE_SCREENSHOTS=/tmp/skew-m5-shots` to keep the Xvfb PNG captures
+from all 10 checks (Classic, `Super+Esc` system menu, Gaming Mode feedback,
+Modern, Tiling, `Super+Space` search, live theme reload, and Gallery dark /
+light-compact).
+
 ## Releasing a package
 
 `.github/workflows/packages.yml` releases one Debian package per tag. The .deb
