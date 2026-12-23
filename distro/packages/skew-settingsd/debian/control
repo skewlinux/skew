@@ -1,0 +1,12 @@
+Package: skew-settingsd
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: @DEPENDS@
+Section: misc
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew desktop settings service (org.skewlinux.Settings1)
+ skew-settingsd gives Skew Control typed, validated access to the desktop
+ settings in ~/.config/skew/compositor.toml. It is started by D-Bus
+ activation and exits with the session bus.

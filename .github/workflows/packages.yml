@@ -83,11 +83,33 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
+    # Compiled packages must link against Debian 13's libraries, not the
+    # runner's Ubuntu ones (their build scripts refuse to build elsewhere).
+    container: debian:trixie
     steps:
+      - name: Install git (checkout needs it inside the container)
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends git ca-certificates
+
       - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
+
+      - name: Install package build dependencies
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+            $(sed 's/#.*//' distro/packages/build-deps.txt)
+          # Optional: LayerShellQt; without it skew-shell builds its bundled plugin.
+          if apt-cache show liblayershellqt6-dev >/dev/null 2>&1; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends liblayershellqt6-dev
+          fi
+
+      - name: Install Rust (pinned in rust-toolchain.toml)
+        run: |
+          distro/packages/install-rust.sh
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Build
         env:

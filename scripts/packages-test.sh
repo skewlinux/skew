@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Structure test for every package in .github/packages.tsv.
+#
+# Builds each package with SKEW_PKG_ALLOW_HOST=1 into a temp dir, then checks the
+# .deb fields, file list, modes and owners, and runs scripts/check-package-deb.sh.
+# This runs on any host, but compiled packages then link against the host's
+# libraries: the result proves structure only and must never be published.
+# Usage: scripts/packages-test.sh
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+export SKEW_PKG_ALLOW_HOST=1
+HOST_ARCH=$(dpkg --print-architecture)
+fails=0
+fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
+
+# Files each package must ship (paths relative to the package root).
+expected_files() {
+  case "$1" in
+    skew-compositor) echo usr/bin/skew-compositor ;;
+    skew-shell) printf '%s\n' usr/bin/skew-shell usr/bin/skew-control \
+      usr/share/applications/org.skewlinux.Control.desktop ;;
+    skew-themed) printf '%s\n' usr/bin/skew-themed \
+      usr/share/dbus-1/services/org.skewlinux.Theme1.service \
+      usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.skew.service \
+      usr/share/xdg-desktop-portal/portals/skew.portal \
+      usr/share/xdg-desktop-portal/skew-portals.conf ;;
+    skew-settingsd) printf '%s\n' usr/bin/skew-settingsd \
+      usr/share/dbus-1/services/org.skewlinux.Settings1.service ;;
+    skew-session) printf '%s\n' usr/bin/skew-session usr/share/wayland-sessions/skew.desktop \
+      etc/xdg/foot/foot.ini ;;
+    skew-plymouth-theme) echo usr/share/plymouth/themes/skew/skew.plymouth ;;
+    skew-wallpapers) echo usr/share/backgrounds/skew/amber-horizon-bird.jpg ;;
+    *) echo "no expectations for $1" >&2; return 1 ;;
+  esac
+}
+
+# Depends that must be present, beyond "non-empty" (compiled and meta packages).
+required_depends() {
+  case "$1" in
+    skew-shell) echo "qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window" ;;
+    skew-compositor) echo "libgl1-mesa-dri xkb-data" ;;
+    skew-session) echo "skew-compositor skew-shell skew-themed skew-settingsd" ;;
+    *) echo "" ;;
+  esac
+}
+
+# Packages whose Depends must come from shlibdeps (non-empty).
+compiled_packages="skew-compositor skew-shell skew-themed skew-settingsd skew-session"
+
+while read -r name arch script; do
+  dir="$ROOT/$(dirname "$script")"
+  version=$(cat "$dir/VERSION")
+  want_arch=$arch
+  [ "$arch" = any ] && want_arch=$HOST_ARCH
+  outdir="$WORK/out/$name"
+  echo "== $name ($arch) $script"
+  "$ROOT/$script" "$outdir" >/dev/null </dev/null
+  deb=$(ls "$outdir"/*.deb)
+  "$ROOT/scripts/check-package-deb.sh" "$outdir" "$name" "$version" "$want_arch" \
+    || fail "$name: check-package-deb.sh"
+
+  got_pkg=$(dpkg-deb -f "$deb" Package); got_ver=$(dpkg-deb -f "$deb" Version)
+  got_arch=$(dpkg-deb -f "$deb" Architecture)
+  [ "$got_pkg" = "$name" ] || fail "$name: Package is $got_pkg"
+  [ "$got_ver" = "$version" ] || fail "$name: Version is $got_ver, VERSION says $version"
+  [ "$got_arch" = "$want_arch" ] || fail "$name: Architecture is $got_arch, want $want_arch"
+
+  listing=$(dpkg-deb -c "$deb")
+  # Column 1 mode, 2 owner, 6 path (dpkg-deb -c prints ./-prefixed paths).
+  owners_bad=$(awk '$2 != "root/root"' <<< "$listing")
+  [ -z "$owners_bad" ] || fail "$name: entries not owned by root:
+$owners_bad"
+  paths=$(awk '{ print $6 }' <<< "$listing")
+  while IFS= read -r rel; do
+    grep -qxF "./$rel" <<< "$paths" || fail "$name: missing $rel"
+  done < <(expected_files "$name")
+  # Modes: directories 755; /usr/bin 755; everything else 644.
+  while read -r mode _owner _size _date _time path; do
+    case "$mode" in
+      d*) [ "$mode" = drwxr-xr-x ] || fail "$name: $path is $mode" ;;
+      -*)
+        case "$path" in
+          ./usr/bin/*) want=-rwxr-xr-x ;;
+          *) want=-rw-r--r-- ;;
+        esac
+        [ "$mode" = "$want" ] || fail "$name: $path is $mode, want $want" ;;
+      *) fail "$name: unexpected entry type in $path ($mode)" ;;
+    esac
+  done <<< "$listing"
+
+  depends=$(dpkg-deb -f "$deb" Depends || true)
+  if [[ " $compiled_packages " == *" $name "* ]]; then
+    [ -n "$depends" ] || fail "$name: Depends is empty"
+  fi
+  for dep in $(required_depends "$name"); do
+    grep -qw -- "$dep" <<< "$depends" || fail "$name: Depends lacks $dep"
+  done
+  if [ "$name" = skew-shell ]; then
+    # Either LayerShellQt is linked (Depends) or the bundled plugin is installed.
+    if ! grep -q 'liblayershellqt6' <<< "$depends" \
+       && ! grep -qE '^\./usr/lib/[^/]+/qt6/plugins/wayland-shell-integration/libskew-layer-shell\.so$' <<< "$paths"; then
+      fail "skew-shell: neither LayerShellQt nor the bundled layer-shell plugin"
+    fi
+  fi
+  echo "   Depends: ${depends:-(none)}"
+done < <(awk 'NF == 3 && $1 !~ /^#/' "$ROOT/.github/packages.tsv")
+
+if [ "$fails" -eq 0 ]; then
+  echo "PASS: all packages in .github/packages.tsv"
+else
+  echo "FAIL: $fails check(s) failed"
+  exit 1
+fi

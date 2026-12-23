@@ -5,9 +5,14 @@
 #   build script  run from the repository root as "<script> <outdir>"; it must
 #                 write exactly one .deb into <outdir>
 #
-# The .deb's Version comes from the package's own sources (for the Plymouth
-# theme: distro/plymouth/VERSION) and must match the tag.
+# The .deb's Version comes from the VERSION file next to the build script
+# (for the Plymouth theme: distro/plymouth/VERSION) and must match the tag.
 #
 # name                architecture  build script
+skew-compositor       any           distro/packages/skew-compositor/build-deb.sh
+skew-shell            any           distro/packages/skew-shell/build-deb.sh
+skew-themed           any           distro/packages/skew-themed/build-deb.sh
+skew-settingsd        any           distro/packages/skew-settingsd/build-deb.sh
+skew-session          all           distro/packages/skew-session/build-deb.sh
 skew-plymouth-theme   all           distro/plymouth/build-deb.sh
 skew-wallpapers       all           distro/wallpapers/build-deb.sh

@@ -1,0 +1,13 @@
+Package: skew-session
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: skew-compositor, skew-shell, skew-themed, skew-settingsd, skew-wallpapers, dbus-user-session, xdg-desktop-portal, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, foot, fonts-inter
+Recommends: skew-plymouth-theme
+Section: misc
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Desktop login session
+ skew-session starts Skew Desktop from a display manager (wayland-sessions
+ entry skew.desktop) or a text console: theme exports, the Skew Shell and
+ skew-compositor on the DRM backend, inside a D-Bus session bus.

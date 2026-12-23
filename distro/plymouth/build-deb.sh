@@ -24,5 +24,6 @@ done
 sed "s/@VERSION@/$VERSION/" "$HERE/debian/control" > "$PKG/DEBIAN/control"
 cp "$HERE/debian/postinst" "$HERE/debian/postrm" "$HERE/debian/triggers" "$PKG/DEBIAN/"
 find "$PKG/usr" -type d -exec chmod 755 {} + ; find "$PKG/usr" -type f -exec chmod 644 {} +
+chmod 755 "$PKG"  # mktemp -d makes it 0700; the archive records "./" with this mode
 dpkg-deb --root-owner-group --build "$PKG" "$OUT/skew-plymouth-theme_${VERSION}_all.deb" >/dev/null
 echo "$OUT/skew-plymouth-theme_${VERSION}_all.deb"

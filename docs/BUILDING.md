@@ -11,7 +11,7 @@ sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev \
   libgles2-mesa-dev libgl1-mesa-dri
 ```
 
-Rust stable ≥ 1.80 via rustup. For the runtime test and trying it out:
+Rust 1.97 via rustup (pinned in `rust-toolchain.toml`; Debian 13's rustc 1.85 is too old for the locked crates). For the runtime test and trying it out:
 
 ```bash
 sudo apt install xvfb foot weston xdotool imagemagick xwayland xterm waybar dbus
@@ -109,12 +109,35 @@ version `2.0.0~rc1` (the form to use in the package's version file).
 
 Packages are listed in `.github/packages.tsv` (name, `all` or `any`, build script
 run as `<script> <outdir>`). `any` packages are built natively for amd64 and
-arm64 (arm64 runners are free only once the repository is public). Currently only
-`skew-plymouth-theme` is listed.
+arm64 (arm64 runners are free only once the repository is public). Packages in the manifest:
 
-TODO: `skew-compositor` and `skew-session` have no .deb packaging yet. Compiled
-packages must be built against Debian 13 (e.g. in a `debian:trixie` container),
-not the runner's Ubuntu libraries.
+| Package | Arch | Contents |
+| --- | --- | --- |
+| `skew-compositor` | any | `skew-compositor` (Wayland compositor) |
+| `skew-shell` | any | `skew-shell`, `skew-control`, Skew Control's desktop entry, bundled layer-shell plugin if LayerShellQt is absent |
+| `skew-themed` | any | `skew-themed`, `org.skewlinux.Theme1` and portal activation, `skew.portal`, `skew-portals.conf` |
+| `skew-settingsd` | any | `skew-settingsd` (static Go binary), `org.skewlinux.Settings1` activation |
+| `skew-session` | all | `skew-session`, `skew.desktop`, `/etc/xdg/foot/foot.ini`; depends on the four components above and the portal and terminal packages |
+| `skew-plymouth-theme` | all | Boot splash |
+| `skew-wallpapers` | all | Official wallpapers |
+
+Compiled packages must be built on Debian 13 (trixie), not on the runner's
+Ubuntu libraries. Their `build-deb.sh` refuses to run anywhere else. Two ways to
+build them:
+
+```bash
+sudo distro/packages/build-in-trixie.sh          # every package, in a trixie chroot
+distro/packages/skew-shell/build-deb.sh          # one package, on a trixie host
+```
+
+`build-in-trixie.sh` creates `target/trixie-chroot` with debootstrap on first
+use, installs the build dependencies, and writes the .debs to
+`target/trixie-debs`. Crates and Go modules are fetched inside the chroot, so
+it needs network access. For a structure-only build on another host, set
+`SKEW_PKG_ALLOW_HOST=1`: the .deb then links against the host's libraries, is
+labelled with a warning, and must never be published.
+`scripts/packages-test.sh` runs that structure test for every package in the
+manifest and checks fields, file lists, modes and dependencies.
 
 `skew-code` (separate repository) uses the same workflow: copy
 `.github/workflows/packages.yml`, `scripts/parse-package-tag.sh` and

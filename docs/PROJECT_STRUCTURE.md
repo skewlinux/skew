@@ -57,10 +57,14 @@ data/compositor.toml       Annotated example config (validated by a unit test)
 scripts/nested-smoke-test.sh  Headless runtime test (compositor + Xwayland + waybar)
 scripts/shell-smoke-test.sh   Headless runtime test (`skew-shell` modes, menus, search, theme reload, gallery)
 scripts/*package*             Release tag parser (+ tests) and .deb checker
+scripts/packages-test.sh      Builds every package in packages.tsv (host, structure test) and checks the .debs
 .github/workflows/packages.yml  Tag-triggered release of one .deb to skewlinux/packages
 .github/packages.tsv          Releasable packages and their build scripts
 branding/                  Canonical SVGs (bird, wordmark, lockup), generated icons/PNGs, boot preview
 distro/plymouth/           Boot splash theme, .deb builder, X11 test, frame sources
+distro/packages/            .deb builders for Skew's components (one directory per package: VERSION,
+                           debian/control template, build-deb.sh); lib/deb.sh shared helpers;
+                           build-in-trixie.sh builds them all in a Debian 13 chroot
 distro/image/              Debian 13 test-VM image builder and QEMU runner
 distro/rootfs/             Files overlaid on the image (os-release, issue)
 distro/session/            skew-session launcher, wayland-session entry, app defaults (xdg/),

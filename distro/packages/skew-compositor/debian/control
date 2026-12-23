@@ -1,0 +1,12 @@
+Package: skew-compositor
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: @DEPENDS@
+Section: x11
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Desktop Wayland compositor
+ skew-compositor runs the Skew Desktop: tiling and floating layouts,
+ workspaces, layer-shell panels, XWayland, wlr-screencopy and the DRM
+ backend used by the skew-session login session.

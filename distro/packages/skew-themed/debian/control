@@ -1,0 +1,12 @@
+Package: skew-themed
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: @DEPENDS@
+Section: misc
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew theme service and portal Settings backend
+ skew-themed manages the Forma theme file, extracts palettes from wallpapers,
+ exports theme files for other applications, serves org.skewlinux.Theme1 and
+ the xdg-desktop-portal Settings backend (colour scheme, accent, motion).
