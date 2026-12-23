@@ -395,7 +395,7 @@ impl Skew {
                 self.anim
                     .place(&p.window, current, target, self.theme.theme.motion)
             } else {
-                self.anim.forget(&p.window);
+                self.anim.stop_moving(&p.window);
                 target
             };
             // The frame drawn around it follows the animated position.
@@ -476,6 +476,7 @@ impl Skew {
     }
 
     pub fn add_window(&mut self, window: Window) {
+        self.anim.appear(&window, self.theme.theme.motion);
         self.ws_mut().add(window);
         self.apply_layout();
     }

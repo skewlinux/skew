@@ -93,8 +93,10 @@ M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
    `tick_animations` runs per frame in render.rs and headless.rs, restores stacking).
    Verified: IPC trajectory under Xvfb after a live gap change (x 10→62 in ~200 ms;
    motion=off snaps), smoke tests pass.
-   Next: open/close animation (scale/opacity from forma springs; close needs a
-   snapshot of the last buffer), then workspace-switch slide.
+   Open fade done (Animator::appear from add_window; held at 0 until the first buffer;
+   frame colours fade too). Verified: xwd frame sequence under Xvfb shows a gradual fade.
+   Next: close animation (needs a snapshot of the last buffer before unmap), then
+   workspace-switch slide.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

@@ -1,6 +1,6 @@
 //! Window motion (M4): tiled windows glide to their new place with Forma
 //! springs when the layout changes (a window opens or closes, master ratio,
-//! swaps, gaps), instead of jumping.
+//! swaps, gaps), instead of jumping, and new windows fade in.
 //!
 //! Only the on-screen position animates. Clients are configured with their
 //! final size at once, so nothing waits on an animation and input follows what
@@ -20,6 +20,9 @@ use smithay::{desktop::Window, utils::Point};
 
 /// Layout moves are small and frequent: the snappy preset.
 const LAYOUT_SPRING: SpringParams = SpringParams::SNAPPY;
+/// Opening windows fade in on the same preset; opacity is clamped, so its
+/// slight overshoot never shows.
+const OPEN_SPRING: SpringParams = SpringParams::SNAPPY;
 
 /// Longest step taken at once; after a stall (VT switch, suspend) the
 /// animation resumes instead of jumping several seconds ahead in one frame.
@@ -33,13 +36,43 @@ struct Moving {
     mapped: Point<i32, smithay::utils::Logical>,
 }
 
+struct Fading {
+    window: Window,
+    opacity: Spring,
+}
+
 #[derive(Default)]
 pub struct Animator {
     moving: Vec<Moving>,
+    fading: Vec<Fading>,
     last_tick: Option<Instant>,
 }
 
 impl Animator {
+    /// Fade a newly opened window in.
+    pub fn appear(&mut self, window: &Window, motion: MotionLevel) {
+        let Some(params) = motion.apply(OPEN_SPRING) else {
+            return;
+        };
+        if !self.is_animating() {
+            self.last_tick = None;
+        }
+        let mut opacity = Spring::new(0.0, Some(params));
+        opacity.set_target(1.0);
+        self.fading.push(Fading {
+            window: window.clone(),
+            opacity,
+        });
+    }
+
+    /// Current opacity of a window, 0..=1.
+    pub fn opacity(&self, window: &Window) -> f32 {
+        self.fading
+            .iter()
+            .find(|f| &f.window == window)
+            .map_or(1.0, |f| f.opacity.value.clamp(0.0, 1.0) as f32)
+    }
+
     /// The position to map `window` at now, for a layout that puts it at
     /// `target`. `current` is where it is on screen now (`None` if it wasn't
     /// mapped, which starts it at the target).
@@ -65,7 +98,7 @@ impl Animator {
         let mut y = Spring::new(from.y as f64, params);
         x.set_target(target.x as f64);
         y.set_target(target.y as f64);
-        if self.moving.is_empty() {
+        if !self.is_animating() {
             // Don't count the idle time before this animation as a step.
             self.last_tick = None;
         }
@@ -78,13 +111,19 @@ impl Animator {
         from
     }
 
-    /// Stop animating a window (unmapped, or placed without a layout).
-    pub fn forget(&mut self, window: &Window) {
+    /// Stop moving a window (it is placed without a spring, e.g. floating).
+    pub fn stop_moving(&mut self, window: &Window) {
         self.moving.retain(|m| &m.window != window);
     }
 
+    /// Drop every animation of a window that was unmapped.
+    pub fn forget(&mut self, window: &Window) {
+        self.moving.retain(|m| &m.window != window);
+        self.fading.retain(|f| &f.window != window);
+    }
+
     pub fn is_animating(&self) -> bool {
-        !self.moving.is_empty()
+        !self.moving.is_empty() || !self.fading.is_empty()
     }
 
     /// Advance every animation to `now`. `location` reports where a window is
@@ -99,6 +138,14 @@ impl Animator {
             .map_or(0.0, |t| now.saturating_duration_since(t).as_secs_f64())
             .min(MAX_STEP);
         self.last_tick = Some(now);
+        // Windows are added before their first buffer arrives; hold the fade
+        // at 0 until there is something to show, or it would finish unseen.
+        self.fading.retain_mut(|f| {
+            if f.window.bbox().is_empty() {
+                return true;
+            }
+            f.opacity.step(dt)
+        });
         let mut moves = Vec::new();
         self.moving.retain_mut(|m| {
             if location(&m.window) != Some(m.mapped) {

@@ -134,6 +134,7 @@ impl Borders {
         scale: f64,
         focused: Option<&Window>,
         style: &Style,
+        opacity: impl Fn(&Window) -> f32,
     ) -> Vec<PixelShaderElement> {
         let bw = self.width.max(0);
         let shadow = TILED_ELEVATION.shadow();
@@ -163,13 +164,18 @@ impl Borders {
             } else {
                 style.inactive
             };
+            // Fades with the window (premultiplied, so scale all channels).
+            let fade = |c: [f32; 4]| {
+                let o = opacity(&frame.window);
+                c.map(|v| v * o)
+            };
             let params = Params {
                 area: Rectangle::new(area.loc - output.loc, area.size),
                 rect: [extent as f32, extent as f32, ow as f32, oh as f32],
                 radius: outer_radius(r, bw, style.roundness) as f32,
                 border: bw as f32,
-                border_color: color.to_f32_premultiplied(),
-                shadow_color: shadow_color.to_f32_premultiplied(),
+                border_color: fade(color.to_f32_premultiplied()),
+                shadow_color: fade(shadow_color.to_f32_premultiplied()),
                 shadow: shadow.map_or([0.0, 0.0], |s| [s.offset_y as f32, s.blur as f32]),
                 px: (1.0 / scale) as f32,
             };

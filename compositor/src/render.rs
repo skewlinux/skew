@@ -108,7 +108,8 @@ pub fn output_elements(
             );
             Some((s, to_physical(r, scale), radius * scale))
         });
-        let (popups, surface) = window_elements(renderer, window, render_loc, scale);
+        let alpha = state.anim.opacity(window);
+        let (popups, surface) = window_elements(renderer, window, render_loc, scale, alpha);
         elements.extend(popups.into_iter().map(OutputElement::Surface));
         match clip {
             Some((s, rect, radius)) => elements.extend(surface.into_iter().map(|e| {
@@ -134,7 +135,9 @@ pub fn output_elements(
         elements.extend(
             state
                 .borders
-                .elements(&s.frame, geo, scale, focused.as_ref(), &style)
+                .elements(&s.frame, geo, scale, focused.as_ref(), &style, |w| {
+                    state.anim.opacity(w)
+                })
                 .into_iter()
                 .map(OutputElement::Frame),
         );
@@ -151,6 +154,7 @@ fn window_elements(
     window: &Window,
     location: Point<i32, Physical>,
     scale: f64,
+    alpha: f32,
 ) -> (
     Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
     Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
@@ -172,7 +176,7 @@ fn window_elements(
                 popup.wl_surface(),
                 location + offset.to_physical_precise_round(scale),
                 scale,
-                1.0,
+                alpha,
                 Kind::Unspecified,
             ));
         }
@@ -182,7 +186,7 @@ fn window_elements(
         &surface,
         location,
         scale,
-        1.0,
+        alpha,
         Kind::Unspecified,
     );
     (popups, tree)
