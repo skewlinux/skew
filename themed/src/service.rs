@@ -10,7 +10,7 @@
 //! Started on demand by D-Bus activation
 //! (`distro/session/dbus/org.skewlinux.Theme1.service`).
 
-use crate::ops;
+use crate::{ops, portal};
 use forma::Theme;
 use std::{borrow::Cow, collections::HashMap, path::PathBuf, time::Duration};
 use zbus::{fdo, names::InterfaceName, object_server::SignalEmitter, zvariant::Value};
@@ -255,8 +255,26 @@ pub fn serve() -> Result<(), String> {
     let conn = zbus::blocking::connection::Builder::session()
         .and_then(|b| b.name(BUS_NAME))
         .and_then(|b| b.serve_at(OBJECT_PATH, ThemeService { path: path.clone() }))
+        .and_then(|b| {
+            b.serve_at(
+                portal::OBJECT_PATH,
+                portal::PortalSettings { path: path.clone() },
+            )
+        })
         .and_then(|b| b.build())
         .map_err(|e| format!("cannot own {BUS_NAME} on the session bus: {e}"))?;
+    // The portal backend name is secondary: without it the theme service still
+    // works (xdg-desktop-portal then falls back to the gtk backend's settings).
+    if let Err(e) = conn.request_name(portal::BUS_NAME) {
+        eprintln!("skew-themed: not serving {}: {e}", portal::BUS_NAME);
+    }
+    let portal_iface = conn
+        .object_server()
+        .interface::<_, portal::PortalSettings>(portal::OBJECT_PATH)
+        .map_err(|e| e.to_string())?;
+    let mut portal_last = ops::current(&path)
+        .map(|t| portal::appearance(&t))
+        .unwrap_or_default();
     let iface = conn
         .object_server()
         .interface::<_, ThemeService>(OBJECT_PATH)
@@ -282,6 +300,13 @@ pub fn serve() -> Result<(), String> {
                 if let Err(e) = zbus::block_on(announce(iface.signal_emitter(), &theme)) {
                     return Err(format!("bus connection lost: {e}"));
                 }
+                let now = portal::appearance(&theme);
+                let sent =
+                    portal::announce_changes(portal_iface.signal_emitter(), &portal_last, &now);
+                if let Err(e) = zbus::block_on(sent) {
+                    return Err(format!("bus connection lost: {e}"));
+                }
+                portal_last = now;
             }
             // A half-edited file: keep the last announcement until it parses.
             Err(e) => eprintln!("skew-themed: {e}"),

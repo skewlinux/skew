@@ -150,3 +150,17 @@ already owns the name, the shell leaves it alone. Bodies are shown as plain
 text (markup tags stripped), text is length-capped and at most five popups
 are kept. Planned: icons/images, a history list, do-not-disturb.
 
+## D-020 Portal backend: skew-themed serves Settings, upstream backends the rest — Accepted
+Apps (GTK/libadwaita, Qt, Firefox, Chromium, Flatpak) learn dark/light, accent
+colour and reduced motion from `org.freedesktop.portal.Settings`. skew-themed
+already owns the theme, so it also serves `org.freedesktop.impl.portal.Settings`
+(bus name `org.freedesktop.impl.portal.desktop.skew`, same process as Theme1,
+`themed/src/portal.rs`): `color-scheme` from the appearance, `accent-color` from
+the resolved primary role, `reduced-motion` from the motion level. Everything
+else uses maintained upstream backends, selected in
+`distro/session/portal/skew-portals.conf`: xdg-desktop-portal-gtk by default
+(file chooser, …), xdg-desktop-portal-wlr for Screenshot/ScreenCast. Writing our
+own file chooser or screen-cast backend would duplicate those for no gain.
+Screenshot/ScreenCast need wlr-screencopy (or ext-image-copy-capture) in the
+compositor, which is not implemented yet.
+

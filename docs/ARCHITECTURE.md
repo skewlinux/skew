@@ -55,6 +55,15 @@ Object `/org/skewlinux/Theme1` on the session bus, served by `skew-themed serve`
   theme untouched. Every change, including CLI/editor edits, emits one
   `PropertiesChanged` with all properties.
 
+### `org.freedesktop.impl.portal.Settings` **[impl]** (D-020)
+Bus name `org.freedesktop.impl.portal.desktop.skew`, object
+`/org/freedesktop/portal/desktop`, served by `skew-themed serve`. Namespace
+`org.freedesktop.appearance` only: `color-scheme` (u, 1 dark / 2 light),
+`accent-color` ((ddd), primary role), `contrast` (u, 0), `reduced-motion`
+(u). `SettingChanged` only for keys that changed. Portal routing:
+`distro/session/portal/skew-portals.conf` (gtk default, wlr for
+Screenshot/ScreenCast, **blocked**: compositor lacks screencopy).
+
 ### `org.skewlinux.Settings1` **[impl]** (D-018)
 Object `/org/skewlinux/Settings1` on the session bus, served by `skew-settingsd`
 (D-Bus activated, exits with its bus). Keys are dotted `compositor.toml` paths.

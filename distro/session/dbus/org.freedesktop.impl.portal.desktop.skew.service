@@ -1,0 +1,6 @@
+# Session D-Bus activation: the bus starts skew-themed the first time
+# xdg-desktop-portal asks for org.freedesktop.impl.portal.Settings (dark/light,
+# accent colour, reduced motion). The same process also serves org.skewlinux.Theme1.
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.skew
+Exec=/usr/bin/skew-themed serve

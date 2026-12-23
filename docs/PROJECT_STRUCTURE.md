@@ -12,6 +12,7 @@ themed/                    skew-themed: wallpaper seed extraction (image decodin
                            file writes (atomic), CLI: wallpaper/colors/show/reset (M6)
   src/ops.rs               Theme changes shared by the CLI and the D-Bus service
   src/service.rs           `serve`: org.skewlinux.Theme1 on the session bus (zbus)
+  src/portal.rs            org.freedesktop.impl.portal.Settings backend (D-020)
 settingsd/                 skew-settingsd (Go, godbus): org.skewlinux.Settings1 over
                            compositor.toml; schema.go, tomledit.go (comment-preserving edits)
 compositor/                skew-compositor (Rust, Smithay)
@@ -62,7 +63,8 @@ distro/plymouth/           Boot splash theme, .deb builder, X11 test, frame sour
 distro/image/              Debian 13 test-VM image builder and QEMU runner
 distro/rootfs/             Files overlaid on the image (os-release, issue)
 distro/session/            skew-session launcher, wayland-session entry, app defaults (xdg/),
-                           session D-Bus activation files (dbus/)
+                           session D-Bus activation files (dbus/), xdg-desktop-portal
+                           backend file + routing config (portal/)
 docs/                      Architecture, decisions, roadmap, design, building
   plans/                    Proposals for future milestones (not implemented)
 .github/handoff.md         Current state for the next session

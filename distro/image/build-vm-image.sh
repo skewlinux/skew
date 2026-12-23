@@ -76,7 +76,8 @@ chroot "$TARGET" systemctl enable skew-test-prompt.service
 if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
   chroot "$TARGET" apt-get install -y -q --no-install-recommends \
     seatd libseat1 libinput10 libgbm1 libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri \
-    libxkbcommon0 xkb-data foot adwaita-icon-theme fonts-inter
+    libxkbcommon0 xkb-data foot adwaita-icon-theme fonts-inter \
+    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
   install -m 755 "$SKEW_VM_COMPOSITOR" "$TARGET/usr/bin/skew-compositor"
   # skew-themed from the same cargo target dir, when built (theme exports at login).
   themed="$(dirname "$SKEW_VM_COMPOSITOR")/skew-themed"
@@ -85,6 +86,13 @@ if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
     # org.skewlinux.Theme1: started by the session bus on first use.
     install -D -m 644 "$ROOT/distro/session/dbus/org.skewlinux.Theme1.service" \
       "$TARGET/usr/share/dbus-1/services/org.skewlinux.Theme1.service"
+    # org.freedesktop.impl.portal.desktop.skew: portal Settings backend, same binary.
+    install -D -m 644 "$ROOT/distro/session/dbus/org.freedesktop.impl.portal.desktop.skew.service" \
+      "$TARGET/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.skew.service"
+    install -D -m 644 "$ROOT/distro/session/portal/skew.portal" \
+      "$TARGET/usr/share/xdg-desktop-portal/portals/skew.portal"
+    install -D -m 644 "$ROOT/distro/session/portal/skew-portals.conf" \
+      "$TARGET/usr/share/xdg-desktop-portal/skew-portals.conf"
   fi
   chroot "$TARGET" systemctl enable seatd.service
   cat > "$TARGET/etc/systemd/system/skew-session.service" <<'UNIT'
