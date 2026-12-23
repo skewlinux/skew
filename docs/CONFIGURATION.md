@@ -53,6 +53,9 @@ automatically. Wallpaper mode needs `skew-themed` (planned) to extract the seed.
 Tiled windows have rounded corners (the `md` corner token scaled by `roundness`;
 0 gives square corners) and a level-1 shadow in the scheme's `shadow` colour; the
 window content is clipped to match. Floating windows keep their own client
-decorations. Animations (the `motion` key) are not used by the compositor yet.
+decorations. When the layout changes, tiled windows glide to their new place on a spring
+(`motion`: `off` snaps, `reduced` is quicker and never overshoots, `playful` is
+bouncier). Only the position animates; clients get their final size at once.
+Open/close and workspace-switch animations are not implemented yet.
 
 Keyboard shortcuts: [KEYBINDINGS.md](KEYBINDINGS.md).

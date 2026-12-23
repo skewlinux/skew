@@ -1,3 +1,4 @@
+mod anim;
 mod border;
 mod config;
 mod cursor;

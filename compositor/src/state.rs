@@ -102,6 +102,8 @@ pub struct Skew {
     pub targets: Vec<(Window, Rect)>,
     /// Borders around tiled windows (drawn by the backends).
     pub borders: crate::border::Borders,
+    /// Springs moving tiled windows to their new place.
+    pub anim: crate::anim::Animator,
 
     pub compositor_state: CompositorState,
     pub xdg_shell_state: XdgShellState,
@@ -211,6 +213,7 @@ impl Skew {
             previous_active: 0,
             targets: Vec::new(),
             borders: Default::default(),
+            anim: Default::default(),
             compositor_state,
             xdg_shell_state,
             shm_state,
@@ -386,14 +389,52 @@ impl Skew {
                 framed.push((p.window.clone(), p.rect));
             }
             p.window.configure_rect(p.rect, p.tiled);
+            let target = Point::from((p.rect.x, p.rect.y));
+            let pos = if p.tiled {
+                let current = self.space.element_location(&p.window);
+                self.anim
+                    .place(&p.window, current, target, self.theme.theme.motion)
+            } else {
+                self.anim.forget(&p.window);
+                target
+            };
+            // The frame drawn around it follows the animated position.
+            if let Some(f) = framed.last_mut().filter(|f| f.0 == p.window) {
+                f.1.x = pos.x;
+                f.1.y = pos.y;
+            }
             // Space locations are in window-geometry coordinates: Smithay
             // subtracts the client's CSD/shadow offset itself when rendering.
-            self.space
-                .map_element(p.window.clone(), (p.rect.x, p.rect.y), false);
+            self.space.map_element(p.window.clone(), pos, false);
             self.targets.push((p.window, p.rect));
         }
         self.borders.set(bw, framed);
         self.update_focus();
+    }
+
+    /// Advance window animations; called once per frame before drawing.
+    pub fn tick_animations(&mut self) {
+        if !self.anim.is_animating() {
+            return;
+        }
+        let space = &self.space;
+        let moves = self
+            .anim
+            .tick(std::time::Instant::now(), |w| space.element_location(w));
+        if moves.is_empty() {
+            return;
+        }
+        // `map_element` raises what it moves; restore the stacking order by
+        // raising everything else above it again, bottom to top. Animated
+        // windows are tiled, which always sit below the rest.
+        let stack: Vec<Window> = self.space.elements().cloned().collect();
+        for (window, pos) in &moves {
+            self.space.map_element(window.clone(), *pos, false);
+            self.borders.move_to(window, *pos);
+        }
+        for w in stack.iter().filter(|w| !moves.iter().any(|(m, _)| m == *w)) {
+            self.space.raise_element(w, false);
+        }
     }
 
     /// Sync keyboard focus and activated state with the active workspace.
@@ -453,6 +494,7 @@ impl Skew {
         self.space.unmap_elem(window);
         self.targets.retain(|(w, _)| w != window);
         self.borders.forget(window);
+        self.anim.forget(window);
         if self.is_visible(idx) {
             self.apply_layout();
         }

@@ -101,6 +101,14 @@ impl Borders {
         }
     }
 
+    /// Follow a window moved by an animation.
+    pub fn move_to(&mut self, window: &Window, pos: Point<i32, Logical>) {
+        if let Some(f) = self.frames.iter_mut().find(|f| &f.window == window) {
+            f.rect.x = pos.x;
+            f.rect.y = pos.y;
+        }
+    }
+
     /// Stop framing a window that was unmapped.
     pub fn forget(&mut self, window: &Window) {
         self.frames.retain(|f| &f.window != window);

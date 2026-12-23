@@ -43,6 +43,7 @@ pub fn output_elements(
     renderer: &mut GlesRenderer,
     output: &Output,
 ) -> Vec<OutputElement> {
+    state.tick_animations();
     let mut elements = Vec::new();
     let Some(geo) = state.space.output_geometry(output) else {
         return elements;

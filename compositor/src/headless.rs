@@ -76,6 +76,7 @@ impl Skew {
     /// One "frame" without drawing: tell clients they may draw again, then
     /// do the per-frame bookkeeping the winit redraw also does.
     fn headless_frame(&mut self) {
+        self.tick_animations();
         let elapsed = self.start_time.elapsed();
         let outputs: Vec<Output> = self.space.outputs().cloned().collect();
         for output in &outputs {

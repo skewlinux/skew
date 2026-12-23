@@ -7,6 +7,7 @@ forma/                     Skew Forma crate: colour roles (Material 3 schemes, W
   palettes/                Built-in handcrafted palettes (default: skew-amber)
 compositor/                skew-compositor (Rust, Smithay)
   src/theme.rs             Active theme: loads/polls theme.forma.toml
+  src/anim.rs              Spring motion for tiled windows on layout changes
   src/render.rs            Render element list shared by winit and DRM backends
   src/border.rs            Rounded border + shadow around tiled windows
   src/shaders.rs           GLES shaders: frame (border/shadow), rounded content clip
