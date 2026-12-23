@@ -122,6 +122,19 @@ assert geo(s) == [("HEADLESS-1", {"x": 0, "y": 0, "w": 960, "h": 540}),
 s = settle(lambda s: all(w["actual"] == w["target"] for w in win(s)), "relayout at scale 2")
 assert win(s)[0]["target"]["w"] <= 960, win(s)
 print("ok   live scale change re-packs outputs and re-lays out windows")
+theme_file = os.path.join(os.path.dirname(CONF), "theme.forma.toml")
+s = msg("state")
+assert s["theme"]["name"] == "Skew Amber" and s["theme"]["colors"]["surface"] == "#0E0E10", s["theme"]
+open(theme_file, "w").write('name = "Blue"\nseed = "#3D7EFF"\nappearance = "light"\nroundness = 0.5\n')
+s = settle(lambda s: s["theme"]["name"] == "Blue", "theme reload")
+c = s["theme"]["colors"]
+assert c["surface"] != "#0E0E10" and s["theme"]["roundness"] == 0.5, s["theme"]
+open(theme_file, "w").write('mode = "neon"\n')
+s = settle(lambda s: s["theme"]["error"], "invalid theme reported")
+assert s["theme"]["name"] == "Blue" and s["theme"]["colors"] == c, "previous theme kept"
+os.remove(theme_file)
+s = settle(lambda s: s["theme"]["name"] == "Skew Amber" and not s["theme"]["error"], "default theme restored")
+print("ok   theme file live reload, invalid file keeps previous theme, removal restores default")
 msg("quit")
 print("PASS")
 PY

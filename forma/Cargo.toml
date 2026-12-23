@@ -1,0 +1,12 @@
+[package]
+name = "forma"
+version = "0.1.0"
+description = "Skew Forma design tokens, colour schemes and spring motion"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+material-colors = "0.5"
+serde = { version = "1", features = ["derive"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }

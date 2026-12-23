@@ -52,7 +52,6 @@ use smithay::{
 
 use crate::{cursor::CursorRenderElement, state::Skew};
 
-const BACKGROUND: [f32; 4] = [0.075, 0.08, 0.095, 1.0];
 /// Scanout formats, preferred first (8-bit; 10-bit comes with HDR work).
 const COLOR_FORMATS: [Fourcc; 2] = [Fourcc::Argb8888, Fourcc::Xrgb8888];
 
@@ -393,10 +392,11 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
         Err(err) => tracing::warn!(?err, "no space elements"),
     }
 
+    let background = state.theme.background();
     let queued =
         match head
             .surface
-            .render_frame(&mut b.renderer, &elements, BACKGROUND, FrameFlags::DEFAULT)
+            .render_frame(&mut b.renderer, &elements, background, FrameFlags::DEFAULT)
         {
             Ok(result) if !result.is_empty => match head.surface.queue_frame(()) {
                 Ok(()) => true,

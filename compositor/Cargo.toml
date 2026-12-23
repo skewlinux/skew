@@ -12,6 +12,7 @@ serde_json = "1"
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 tracing = "0.1"
 xcursor = "0.3"
+forma = { path = "../forma" }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [dependencies.smithay]

@@ -2,7 +2,11 @@
 
 ```
 Cargo.toml                 Rust workspace
+forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG
+                           contrast), .forma.toml themes, shape tokens, springs
+  palettes/                Built-in handcrafted palettes (default: skew-amber)
 compositor/                skew-compositor (Rust, Smithay)
+  src/theme.rs             Active theme: loads/polls theme.forma.toml
   src/main.rs              CLI, `msg` client, startup
   src/config.rs            TOML config + CLI flags, validation, legacy `veyra` path fallback
   src/focus.rs             Keyboard focus target (Wayland surface or X11 window)

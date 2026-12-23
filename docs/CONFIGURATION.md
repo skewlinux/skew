@@ -23,4 +23,29 @@ defaults is [data/compositor.toml](../data/compositor.toml).
 Polling was chosen over inotify: it costs one `stat` per second, needs no extra
 dependency, and also handles editors that replace the file and a file created later.
 
+## Theme
+
+Colours, roundness and motion come from one Skew Forma theme file shared by every
+Skew component: `$SKEW_THEME`, else `$XDG_CONFIG_HOME/skew/theme.forma.toml`. If it
+is missing, the built-in amber theme ([forma/palettes/skew-amber.forma.toml](../forma/palettes/skew-amber.forma.toml))
+applies. The file is polled with the config: changes apply live, an invalid file
+keeps the previous theme (reported as `theme.error` in `msg state`), and deleting
+it restores the default.
+
+```toml
+name = "My theme"
+mode = "colors"          # colors (seed) | palette (handcrafted roles) | wallpaper
+appearance = "dark"      # dark | light
+variant = "tonal-spot"   # tonal-spot | vibrant | expressive | monochrome | fidelity
+seed = "#FFB547"
+roundness = 1.0          # 0.0 ..= 1.5
+motion = "default"       # off | reduced | default | playful
+# [palette.dark] / [palette.light]: palette mode only, any subset of roles
+```
+
+Text colours that fail WCAG 4.5:1 against their background are adjusted
+automatically. Wallpaper mode needs `skew-themed` (planned) to extract the seed.
+Currently the compositor uses the theme for its background only. Borders,
+corners, shadows and animations follow in M4.
+
 Keyboard shortcuts: [KEYBINDINGS.md](KEYBINDINGS.md).

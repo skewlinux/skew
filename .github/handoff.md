@@ -8,7 +8,7 @@ Skew Bridge, Skew Play, `skew` CLI, D-Bus `org.skewlinux.*`. The repo now lives 
 github.com/skewlinux/skew (branch `main`); mateimmo14/VeyraOS is the old home.
 
 ## Current milestone
-M3 real session: **done**. Next: M4 Forma in the compositor (docs/ROADMAP.md).
+M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
 
 ## Implemented (verified)
 - `skew-compositor` (Rust, Smithay 0.7.1, winit nested backend): xdg-shell, popups,
@@ -77,9 +77,12 @@ M3 real session: **done**. Next: M4 Forma in the compositor (docs/ROADMAP.md).
    VERIFIED in the Debian 13 VM: root+seatd service, and greetd autologin as user
    `skew` through logind (foot shown as skew@skew-vm). Untested: real GPUs/NVIDIA,
    real multi-monitor, hotplug, HiDPI.
-2. Next: M4. Start with the `forma` token crate (docs/DESIGN.md) and wire the
-   compositor background/border colours to it, then rounded corners/borders/shadows,
-   then the spring animation engine with reduced motion.
+2. M4: `forma` crate done (scheme.rs/theme.rs/shape.rs/motion.rs/color.rs, 17 tests);
+   compositor `theme.rs` loads/polls theme.forma.toml, background follows it (verified:
+   headless IPC stage + Xvfb pixel check #0E0E10 → light surface). IPC `theme` field.
+   Next: compositor-drawn borders for tiled windows (primary / outline-variant), then
+   rounded corners + shadows (GLES shader elements), then springs for open/close,
+   tiling rearrange and workspace switch.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

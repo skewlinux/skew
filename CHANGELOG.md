@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `forma` crate: Skew Forma colour schemes (Material 3, WCAG contrast enforcement), `.forma.toml` themes, shape tokens and springs; the compositor background follows `~/.config/skew/theme.forma.toml` live.
 - `skew-session` launcher and wayland-sessions entry; greetd login path verified in the test VM (`SKEW_VM_GREETD=1`).
 - DRM/KMS backend (`--backend drm`): real session with libseat, libinput, VT switching and monitor hotplug; VM test mode in the image builder.
 - Headless backend (`--backend headless`, repeatable `--output WxH`) for CI and multi-output tests; IPC lists outputs and layer surfaces.

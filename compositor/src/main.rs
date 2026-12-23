@@ -13,6 +13,7 @@ mod layer_shell;
 mod layout;
 mod scale;
 mod state;
+mod theme;
 mod window;
 mod winit;
 mod workspace;
@@ -114,6 +115,7 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
         Timer::from_duration(Duration::from_secs(1)),
         |_, _, state| {
             state.poll_config();
+            state.poll_theme();
             TimeoutAction::ToDuration(Duration::from_secs(1))
         },
     )?;

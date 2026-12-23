@@ -171,6 +171,17 @@ struct Snapshot {
     /// Layer-shell surfaces (panels, launchers) per output name.
     layers: Vec<LayerInfo>,
     workspaces: Vec<WorkspaceInfo>,
+    theme: ThemeInfo,
+}
+
+#[derive(Serialize)]
+struct ThemeInfo {
+    name: Option<String>,
+    error: Option<String>,
+    roundness: f64,
+    motion: String,
+    /// Every colour role as token name → #RRGGBB.
+    colors: std::collections::BTreeMap<&'static str, String>,
 }
 
 #[derive(Serialize)]
@@ -232,6 +243,19 @@ fn snapshot(state: &Skew) -> Snapshot {
         bindings: state.keymap.len(),
         output: state.work_area(),
         output_scale: state.output_scale(),
+        theme: ThemeInfo {
+            name: state.theme.theme.name.clone(),
+            error: state.theme.error.clone(),
+            roundness: state.theme.theme.roundness,
+            motion: format!("{:?}", state.theme.theme.motion).to_lowercase(),
+            colors: state
+                .theme
+                .scheme
+                .roles()
+                .into_iter()
+                .map(|(n, c)| (n, c.to_string()))
+                .collect(),
+        },
         outputs: state
             .space
             .outputs()

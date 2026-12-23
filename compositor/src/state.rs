@@ -87,6 +87,8 @@ pub struct Skew {
     pub config_error: Option<String>,
     /// (path, mtime) of the loaded file, polled for live reload.
     pub config_stamp: Option<(std::path::PathBuf, std::time::SystemTime)>,
+    /// Active Forma theme (colours, roundness, motion).
+    pub theme: crate::theme::ThemeState,
 
     pub space: Space<Window>,
     pub popups: PopupManager,
@@ -194,6 +196,7 @@ impl Skew {
             loop_handle: event_loop.handle(),
             loop_signal: event_loop.get_signal(),
             config_stamp: config_stamp(&config),
+            theme: crate::theme::ThemeState::load(),
             config,
             cli,
             keymap,
