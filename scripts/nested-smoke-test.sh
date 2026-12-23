@@ -15,6 +15,8 @@ BIN=${1:-target/debug/veyra-compositor}
 DISP=${VEYRA_TEST_DISPLAY:-:97}
 WORK=$(mktemp -d)
 export XDG_RUNTIME_DIR=$WORK
+export XDG_CONFIG_HOME=$WORK/config
+mkdir -p "$XDG_CONFIG_HOME/veyra"
 chmod 700 "$WORK"
 
 cleanup() {
@@ -141,5 +143,24 @@ if shutil.which("xdotool"):
     print("ok   key bindings via real key events (Super+L, Super+Right, Super+2)")
 else:
     print("skip key-event checks (xdotool not installed)")
+# Live config reload: change gaps, add a binding, then break the file.
+cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "veyra", "compositor.toml")
+msg("workspace 1")
+with open(cfg, "w") as f:
+    f.write('[layout]\nouter_gap = 30\n[keybindings.bind]\n"Super+B" = "layout floating"\n')
+ws = settle(lambda ws: ws["layout"] == "tiling" and min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30,
+            "config reload applies new gaps")
+s, _ = windows()
+assert s["config_error"] is None and s["config_path"] == cfg, s
+with open(cfg, "w") as f:
+    f.write('[layout]\nouter_gap = -1\n')
+end = time.time() + 5
+while time.time() < end and windows()[0]["config_error"] is None:
+    time.sleep(0.2)
+s, ws = windows()
+assert s["config_error"] and "outer_gap" in s["config_error"], s
+assert min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30, "bad config must not apply"
+assert pids() == start_pids
+print("ok   live config reload; invalid file rejected, previous config kept")
 print("PASS")
 PY

@@ -1,8 +1,24 @@
-//! Command-line configuration. A TOML config file replaces this in M2
-//! (see docs/ROADMAP.md); until then flags keep the surface small.
+//! Compositor configuration.
+//!
+//! Precedence: built-in defaults < `compositor.toml` < command-line flags.
+//! The file is `$XDG_CONFIG_HOME/veyra/compositor.toml` (else
+//! `~/.config/veyra/compositor.toml`), falling back to `/etc/veyra/compositor.toml`.
+//! Unknown keys and invalid values are errors, so typos are reported instead
+//! of silently ignored. See docs/CONFIGURATION.md.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+
+use crate::{
+    keymap::{Keymap, Preset},
+    layout::{LayoutKind, TilingParams},
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Modifier {
+    #[serde(alias = "logo")]
     Super,
     Alt,
     Ctrl,
@@ -19,16 +35,45 @@ impl Modifier {
     }
 }
 
-use crate::keymap::Preset;
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyboardConfig {
+    pub layout: String,
+    pub variant: String,
+    pub options: Option<String>,
+    pub model: String,
+    pub repeat_rate: i32,
+    pub repeat_delay: i32,
+}
 
+impl Default for KeyboardConfig {
+    fn default() -> Self {
+        Self {
+            layout: String::new(),
+            variant: String::new(),
+            options: None,
+            model: String::new(),
+            repeat_rate: 25,
+            repeat_delay: 200,
+        }
+    }
+}
+
+/// Fully resolved configuration.
 #[derive(Debug, Clone)]
 pub struct Config {
     pub keymap: Preset,
     /// Replaces Super in every binding (for nested sessions whose host grabs Super).
     pub modifier: Modifier,
+    /// Custom bindings layered over the preset; an empty command unbinds.
+    pub binds: Vec<(String, String)>,
     pub terminal: String,
-    /// Commands spawned once the compositor is ready.
+    /// Commands spawned once at startup (not on reload).
     pub startup: Vec<String>,
+    pub default_layout: LayoutKind,
+    pub tiling: TilingParams,
+    pub keyboard: KeyboardConfig,
+    /// File the config was loaded from, if any.
+    pub path: Option<PathBuf>,
 }
 
 impl Default for Config {
@@ -36,35 +81,238 @@ impl Default for Config {
         Self {
             keymap: Preset::Veyra,
             modifier: Modifier::Super,
+            binds: Vec::new(),
             terminal: "foot".into(),
             startup: Vec::new(),
+            default_layout: LayoutKind::Floating,
+            tiling: TilingParams::default(),
+            keyboard: KeyboardConfig::default(),
+            path: None,
         }
     }
 }
 
-impl Config {
-    pub fn from_args(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
-        let mut cfg = Self::default();
+// ---- file schema ---------------------------------------------------------
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileConfig {
+    #[serde(default)]
+    general: General,
+    #[serde(default)]
+    layout: LayoutSection,
+    #[serde(default)]
+    keybindings: KeybindingsSection,
+    #[serde(default)]
+    input: InputSection,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct General {
+    terminal: Option<String>,
+    startup: Option<Vec<String>>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LayoutSection {
+    default: Option<LayoutKind>,
+    outer_gap: Option<i32>,
+    inner_gap: Option<i32>,
+    master_ratio: Option<f32>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeybindingsSection {
+    preset: Option<String>,
+    modifier: Option<Modifier>,
+    #[serde(default)]
+    bind: toml::Table,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct InputSection {
+    #[serde(default)]
+    keyboard: KeyboardSection,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeyboardSection {
+    layout: Option<String>,
+    variant: Option<String>,
+    options: Option<String>,
+    model: Option<String>,
+    repeat_rate: Option<i32>,
+    repeat_delay: Option<i32>,
+}
+
+// ---- command line ---------------------------------------------------------
+
+/// Flags given on the command line; they override the file on every (re)load.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CliArgs {
+    pub config: Option<PathBuf>,
+    pub keymap: Option<Preset>,
+    pub modifier: Option<Modifier>,
+    pub terminal: Option<String>,
+    pub commands: Vec<String>,
+}
+
+impl CliArgs {
+    pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
+        let mut cli = Self::default();
         let mut it = args.into_iter();
         while let Some(arg) = it.next() {
             let mut val = |name: &str| it.next().ok_or_else(|| format!("{name} needs a value"));
             match arg.as_str() {
+                "--config" => cli.config = Some(val("--config")?.into()),
                 "--modifier" => {
                     let v = val("--modifier")?;
-                    cfg.modifier =
-                        Modifier::parse(&v).ok_or_else(|| format!("unknown modifier '{v}'"))?;
+                    cli.modifier =
+                        Some(Modifier::parse(&v).ok_or_else(|| format!("unknown modifier '{v}'"))?);
                 }
                 "--keymap" => {
                     let v = val("--keymap")?;
-                    cfg.keymap =
-                        Preset::parse(&v).ok_or_else(|| format!("unknown keymap '{v}'"))?;
+                    cli.keymap =
+                        Some(Preset::parse(&v).ok_or_else(|| format!("unknown keymap '{v}'"))?);
                 }
-                "--terminal" => cfg.terminal = val("--terminal")?,
-                "-c" | "--command" => cfg.startup.push(val("--command")?),
+                "--terminal" => cli.terminal = Some(val("--terminal")?),
+                "-c" | "--command" => cli.commands.push(val("--command")?),
                 other => return Err(format!("unknown argument '{other}'")),
             }
         }
-        Ok(cfg)
+        Ok(cli)
+    }
+}
+
+// ---- resolution -----------------------------------------------------------
+
+/// Where to look for the config file, in order.
+pub fn default_paths() -> Vec<PathBuf> {
+    let user = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .map(|d| d.join("veyra/compositor.toml"));
+    user.into_iter()
+        .chain([PathBuf::from("/etc/veyra/compositor.toml")])
+        .collect()
+}
+
+/// The file `load` would read: the `--config` path, else the first default that exists.
+pub fn config_path(cli: &CliArgs) -> Option<PathBuf> {
+    cli.config
+        .clone()
+        .or_else(|| default_paths().into_iter().find(|p| p.exists()))
+}
+
+/// Load and validate the configuration.
+pub fn load(cli: &CliArgs) -> Result<Config, String> {
+    let path = config_path(cli);
+    let text = match &path {
+        Some(p) => Some(std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?),
+        None => None,
+    };
+    resolve(text.as_deref(), path.as_deref(), cli)
+}
+
+/// Pure resolution step (unit-tested): file text + CLI flags -> Config.
+pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result<Config, String> {
+    let where_ = path
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "config".into());
+    let file: FileConfig = match text {
+        Some(t) => toml::from_str(t).map_err(|e| format!("{where_}: {e}"))?,
+        None => FileConfig::default(),
+    };
+    let mut c = Config {
+        path: path.map(Path::to_path_buf),
+        ..Config::default()
+    };
+
+    if let Some(t) = file.general.terminal {
+        c.terminal = t;
+    }
+    c.startup = file.general.startup.unwrap_or_default();
+
+    let l = file.layout;
+    c.default_layout = l.default.unwrap_or(c.default_layout);
+    for (name, v) in [("outer_gap", l.outer_gap), ("inner_gap", l.inner_gap)] {
+        if let Some(v) = v {
+            if !(0..=200).contains(&v) {
+                return Err(format!("{where_}: layout.{name} must be 0..=200, got {v}"));
+            }
+        }
+    }
+    c.tiling.outer_gap = l.outer_gap.unwrap_or(c.tiling.outer_gap);
+    c.tiling.inner_gap = l.inner_gap.unwrap_or(c.tiling.inner_gap);
+    if let Some(r) = l.master_ratio {
+        if !(0.1..=0.9).contains(&r) {
+            return Err(format!(
+                "{where_}: layout.master_ratio must be 0.1..=0.9, got {r}"
+            ));
+        }
+        c.tiling.master_ratio = r;
+    }
+
+    let kb = file.keybindings;
+    if let Some(p) = kb.preset {
+        c.keymap = Preset::parse(&p).ok_or_else(|| {
+            format!("{where_}: keybindings.preset '{p}' is not one of veyra, omarchy, hyprland, windows, macos")
+        })?;
+    }
+    c.modifier = kb.modifier.unwrap_or(c.modifier);
+    for (combo, cmd) in kb.bind {
+        let cmd = cmd.as_str().ok_or_else(|| {
+            format!("{where_}: keybindings.bind.\"{combo}\" must be a string command")
+        })?;
+        c.binds.push((combo, cmd.to_string()));
+    }
+
+    let k = file.input.keyboard;
+    let d = KeyboardConfig::default();
+    c.keyboard = KeyboardConfig {
+        layout: k.layout.unwrap_or(d.layout),
+        variant: k.variant.unwrap_or(d.variant),
+        options: k.options.filter(|o| !o.is_empty()).or(d.options),
+        model: k.model.unwrap_or(d.model),
+        repeat_rate: k.repeat_rate.unwrap_or(d.repeat_rate),
+        repeat_delay: k.repeat_delay.unwrap_or(d.repeat_delay),
+    };
+    if !(1..=100).contains(&c.keyboard.repeat_rate)
+        || !(100..=2000).contains(&c.keyboard.repeat_delay)
+    {
+        return Err(format!(
+            "{where_}: input.keyboard repeat_rate must be 1..=100 and repeat_delay 100..=2000"
+        ));
+    }
+
+    // Command-line flags win.
+    if let Some(p) = cli.keymap {
+        c.keymap = p;
+    }
+    if let Some(m) = cli.modifier {
+        c.modifier = m;
+    }
+    if let Some(t) = &cli.terminal {
+        c.terminal = t.clone();
+    }
+    c.startup.extend(cli.commands.iter().cloned());
+
+    // Validate bindings now so a bad file never replaces a working keymap.
+    c.build_keymap().map_err(|e| format!("{where_}: {e}"))?;
+    Ok(c)
+}
+
+impl Config {
+    pub fn build_keymap(&self) -> Result<Keymap, String> {
+        let mut km = Keymap::preset(self.keymap)?;
+        km.apply_overrides(self.binds.iter().map(|(k, c)| (k.as_str(), c.as_str())))?;
+        km.remap_super(self.modifier);
+        Ok(km)
     }
 }
 
@@ -72,30 +320,106 @@ impl Config {
 mod tests {
     use super::*;
 
-    fn parse(a: &[&str]) -> Result<Config, String> {
-        Config::from_args(a.iter().map(|s| s.to_string()))
+    fn cli(a: &[&str]) -> Result<CliArgs, String> {
+        CliArgs::parse(a.iter().map(|s| s.to_string()))
     }
 
     #[test]
     fn parses_flags() {
-        let c = parse(&[
+        let c = cli(&[
             "--modifier",
             "alt",
+            "--keymap",
+            "macos",
             "-c",
             "foot",
             "--command",
             "weston-terminal",
         ])
         .unwrap();
-        assert_eq!(c.modifier, Modifier::Alt);
-        assert_eq!(c.startup, vec!["foot", "weston-terminal"]);
+        assert_eq!(c.modifier, Some(Modifier::Alt));
+        assert_eq!(c.keymap, Some(Preset::MacOs));
+        assert_eq!(c.commands, vec!["foot", "weston-terminal"]);
     }
 
     #[test]
-    fn rejects_bad_input() {
-        assert!(parse(&["--modifier", "hyper"]).is_err());
-        assert!(parse(&["--keymap", "amiga"]).is_err());
-        assert!(parse(&["--terminal"]).is_err());
-        assert!(parse(&["--bogus"]).is_err());
+    fn rejects_bad_flags() {
+        assert!(cli(&["--modifier", "hyper"]).is_err());
+        assert!(cli(&["--keymap", "amiga"]).is_err());
+        assert!(cli(&["--terminal"]).is_err());
+        assert!(cli(&["--bogus"]).is_err());
+    }
+
+    #[test]
+    fn defaults_without_file() {
+        let c = resolve(None, None, &CliArgs::default()).unwrap();
+        assert_eq!(c.keymap, Preset::Veyra);
+        assert_eq!(c.default_layout, LayoutKind::Floating);
+    }
+
+    #[test]
+    fn full_file_and_cli_precedence() {
+        let text = r#"
+            [general]
+            terminal = "alacritty"
+            startup = ["waybar"]
+            [layout]
+            default = "tiling"
+            outer_gap = 12
+            master_ratio = 0.6
+            [keybindings]
+            preset = "hyprland"
+            [keybindings.bind]
+            "Super+B" = "spawn firefox"
+            "Super+C" = ""
+            [input.keyboard]
+            layout = "us,de"
+            options = "grp:alt_shift_toggle"
+        "#;
+        let flags = cli(&["--terminal", "foot", "-c", "foot"]).unwrap();
+        let c = resolve(Some(text), None, &flags).unwrap();
+        assert_eq!(c.terminal, "foot", "CLI overrides file");
+        assert_eq!(c.startup, vec!["waybar", "foot"]);
+        assert_eq!(c.default_layout, LayoutKind::Tiling);
+        assert_eq!(
+            (
+                c.tiling.outer_gap,
+                c.tiling.inner_gap,
+                c.tiling.master_ratio
+            ),
+            (12, 8, 0.6)
+        );
+        assert_eq!(c.keymap, Preset::Hyprland);
+        assert_eq!(c.keyboard.layout, "us,de");
+        assert_eq!(c.keyboard.options.as_deref(), Some("grp:alt_shift_toggle"));
+        assert_eq!(c.binds.len(), 2);
+    }
+
+    #[test]
+    fn rejects_invalid_files() {
+        let none = CliArgs::default();
+        for bad in [
+            "[general]\nterminl = \"foot\"",                 // typo
+            "[layout]\nouter_gap = -3",                      // range
+            "[layout]\nmaster_ratio = 2.0",                  // range
+            "[layout]\ndefault = \"spiral\"",                // enum
+            "[keybindings]\npreset = \"amiga\"",             // preset
+            "[keybindings.bind]\n\"Super+X\" = 3",           // type
+            "[keybindings.bind]\n\"Hyper+X\" = \"close\"",   // combo
+            "[keybindings.bind]\n\"Super+X\" = \"explode\"", // command
+            "[input.keyboard]\nrepeat_rate = 0",
+            "not toml",
+        ] {
+            assert!(resolve(Some(bad), None, &none).is_err(), "accepted: {bad}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod example_file {
+    #[test]
+    fn shipped_example_is_valid() {
+        let text = include_str!("../../data/compositor.toml");
+        super::resolve(Some(text), None, &super::CliArgs::default()).unwrap();
     }
 }

@@ -11,17 +11,24 @@ mod workspace;
 
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 
-use crate::{config::Config, keymap::Keymap, state::Veyra};
+use std::time::Duration;
+
+use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+
+use crate::{
+    config::{CliArgs, Config},
+    state::Veyra,
+};
 
 const USAGE: &str = "\
-usage: veyra-compositor [--keymap veyra|omarchy|hyprland|windows|macos]
+usage: veyra-compositor [--config FILE] [--keymap veyra|omarchy|hyprland|windows|macos]
                         [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
        veyra-compositor msg <command>
 
 msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
               move-to-workspace N | focus/swap next|prev|left|right|up|down |
               master-ratio DELTA | toggle-floating | close | spawn CMD |
-              spawn-terminal | quit
+              spawn-terminal | reload-config | quit
 msg reads the socket path from $VEYRA_SOCKET.";
 
 fn main() {
@@ -34,14 +41,14 @@ fn main() {
         let cmd = args.skip(1).collect::<Vec<_>>().join(" ");
         std::process::exit(msg(&cmd));
     }
-    let config = match Config::from_args(args) {
+    let cli = match CliArgs::parse(args) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("error: {e}\n\n{USAGE}");
             std::process::exit(2);
         }
     };
-    if let Err(err) = run(config) {
+    if let Err(err) = run(cli) {
         eprintln!("veyra-compositor: {err}");
         std::process::exit(1);
     }
@@ -68,17 +75,36 @@ fn msg(cmd: &str) -> i32 {
     }
 }
 
-fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
+fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
     let filter =
         tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
     let mut event_loop: EventLoop<Veyra> = EventLoop::try_new()?;
     let display: Display<Veyra> = Display::new()?;
-    let mut keymap = Keymap::preset(config.keymap)?;
-    keymap.remap_super(config.modifier);
-    tracing::info!(preset = ?config.keymap, bindings = keymap.len(), "keymap loaded");
-    let mut state = Veyra::new(&mut event_loop, display, config, keymap);
+    // A broken config file must not lock the user out: fall back to
+    // defaults + flags, and report the error over IPC/logs.
+    let (config, config_error) = match config::load(&cli) {
+        Ok(c) => (c, None),
+        Err(e) => {
+            tracing::error!(error = %e, "invalid config; using defaults");
+            let fallback = config::resolve(None, None, &cli).unwrap_or_else(|_| Config::default());
+            (fallback, Some(e))
+        }
+    };
+    let keymap = config.build_keymap()?;
+    tracing::info!(path = ?config.path, preset = ?config.keymap, bindings = keymap.len(), "config loaded");
+    let mut state = Veyra::new(&mut event_loop, display, cli, config, keymap, config_error);
+
+    // Live reload: poll the file's mtime once a second. Polling (not inotify)
+    // also catches editors that replace the file and a config created later.
+    event_loop.handle().insert_source(
+        Timer::from_duration(Duration::from_secs(1)),
+        |_, _, state| {
+            state.poll_config();
+            TimeoutAction::ToDuration(Duration::from_secs(1))
+        },
+    )?;
 
     winit::init(&mut event_loop, &mut state)?;
 

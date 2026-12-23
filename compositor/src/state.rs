@@ -24,7 +24,7 @@ use smithay::{
 };
 
 use crate::{
-    config::Config,
+    config::{self, CliArgs, Config},
     keymap::Keymap,
     layout::{Direction, LayoutKind, Rect},
     workspace::{Placement, Workspace},
@@ -54,6 +54,7 @@ pub enum Action {
     WorkspaceBack,
     MoveToWorkspace(usize),
     Close,
+    ReloadConfig,
     Quit,
 }
 
@@ -63,7 +64,12 @@ pub struct Veyra {
     pub display_handle: DisplayHandle,
     pub loop_signal: LoopSignal,
     pub config: Config,
+    pub cli: CliArgs,
     pub keymap: Keymap,
+    /// Last config load error; the previous good config stays active.
+    pub config_error: Option<String>,
+    /// (path, mtime) of the loaded file, polled for live reload.
+    pub config_stamp: Option<(std::path::PathBuf, std::time::SystemTime)>,
 
     pub space: Space<Window>,
     pub popups: PopupManager,
@@ -88,8 +94,10 @@ impl Veyra {
     pub fn new(
         event_loop: &mut EventLoop<Self>,
         display: Display<Self>,
+        cli: CliArgs,
         config: Config,
         keymap: Keymap,
+        config_error: Option<String>,
     ) -> Self {
         let dh = display.handle();
         let compositor_state = CompositorState::new::<Self>(&dh);
@@ -99,22 +107,41 @@ impl Veyra {
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
-        seat.add_keyboard(XkbConfig::default(), 200, 25)
-            .expect("default xkb keymap must compile");
+        let kb = &config.keyboard;
+        let xkb = xkb_config(&config);
+        if seat
+            .add_keyboard(xkb, kb.repeat_delay, kb.repeat_rate)
+            .is_err()
+        {
+            tracing::warn!(layout = %kb.layout, "invalid keyboard layout; using default keymap");
+            seat.add_keyboard(XkbConfig::default(), kb.repeat_delay, kb.repeat_rate)
+                .expect("default xkb keymap must compile");
+        }
         seat.add_pointer();
 
         let socket_name = Self::init_wayland_listener(display, event_loop);
+        let workspaces = (0..WORKSPACE_COUNT)
+            .map(|_| {
+                let mut ws = Workspace::default();
+                ws.layout = config.default_layout;
+                ws.tiling = config.tiling;
+                ws
+            })
+            .collect();
 
         Self {
             start_time: Instant::now(),
             socket_name,
             display_handle: dh,
             loop_signal: event_loop.get_signal(),
+            config_stamp: config_stamp(&config),
             config,
+            cli,
             keymap,
+            config_error,
             space: Space::default(),
             popups: PopupManager::default(),
-            workspaces: (0..WORKSPACE_COUNT).map(|_| Workspace::default()).collect(),
+            workspaces,
             active: 0,
             previous_active: 0,
             targets: Vec::new(),
@@ -293,6 +320,55 @@ impl Veyra {
         self.apply_layout();
     }
 
+    /// Reload the config file if it changed on disk (called from a timer).
+    pub fn poll_config(&mut self) {
+        let path = config::config_path(&self.cli);
+        let stamp = path
+            .as_ref()
+            .and_then(|p| Some((p.clone(), std::fs::metadata(p).ok()?.modified().ok()?)));
+        if stamp != self.config_stamp {
+            self.config_stamp = stamp;
+            if let Err(e) = self.reload_config() {
+                tracing::warn!(error = %e, "config reload failed; keeping previous config");
+            }
+        }
+    }
+
+    /// Re-read the config and apply it live. On error nothing changes.
+    pub fn reload_config(&mut self) -> Result<(), String> {
+        let result = config::load(&self.cli).and_then(|c| c.build_keymap().map(|k| (c, k)));
+        let (mut new, keymap) = match result {
+            Ok(v) => v,
+            Err(e) => {
+                self.config_error = Some(e.clone());
+                return Err(e);
+            }
+        };
+        new.startup.clear(); // startup commands run once, not on reload
+        if new.keyboard != self.config.keyboard {
+            let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
+            if keyboard.set_xkb_config(self, xkb_config(&new)).is_err() {
+                let e = format!("invalid keyboard layout '{}'", new.keyboard.layout);
+                self.config_error = Some(e.clone());
+                return Err(e);
+            }
+            keyboard.change_repeat_info(new.keyboard.repeat_rate, new.keyboard.repeat_delay);
+        }
+        for ws in &mut self.workspaces {
+            ws.tiling = new.tiling;
+            if ws.is_empty() {
+                ws.layout = new.default_layout;
+            }
+        }
+        tracing::info!(path = ?new.path, preset = ?new.keymap, bindings = keymap.len(), "config reloaded");
+        self.config = new;
+        self.keymap = keymap;
+        self.config_error = None;
+        self.config_stamp = config_stamp(&self.config);
+        self.apply_layout();
+        Ok(())
+    }
+
     pub fn run(&mut self, action: Action) -> Result<(), String> {
         tracing::debug!(?action, "action");
         match action {
@@ -344,6 +420,7 @@ impl Veyra {
                 }
             }
             Action::Quit => self.loop_signal.stop(),
+            Action::ReloadConfig => self.reload_config()?,
         }
         Ok(())
     }
@@ -374,6 +451,23 @@ impl Veyra {
                     .map(|(s, p)| (s, (p + location).to_f64()))
             })
     }
+}
+
+fn xkb_config(c: &Config) -> XkbConfig<'_> {
+    let k = &c.keyboard;
+    XkbConfig {
+        rules: "",
+        model: &k.model,
+        layout: &k.layout,
+        variant: &k.variant,
+        options: k.options.clone(),
+    }
+}
+
+fn config_stamp(c: &Config) -> Option<(std::path::PathBuf, std::time::SystemTime)> {
+    let p = c.path.clone()?;
+    let m = std::fs::metadata(&p).ok()?.modified().ok()?;
+    Some((p, m))
 }
 
 fn check_ws(i: usize) -> Result<usize, String> {

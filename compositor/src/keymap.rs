@@ -239,6 +239,29 @@ impl Keymap {
         Ok(Self { bindings })
     }
 
+    /// Layer custom bindings over this keymap. An empty command unbinds the combo.
+    pub fn apply_overrides<'a>(
+        &mut self,
+        table: impl IntoIterator<Item = (&'a str, &'a str)>,
+    ) -> Result<(), String> {
+        for (combo, command) in table {
+            let parsed = parse_combo(combo)?;
+            self.bindings.retain(|(c, _)| *c != parsed);
+            if command.trim().is_empty() {
+                continue;
+            }
+            let action =
+                match parse_command(command).map_err(|e| format!("binding '{combo}': {e}"))? {
+                    Command::Action(a) => a,
+                    Command::State => {
+                        return Err(format!("binding '{combo}': 'state' cannot be bound"))
+                    }
+                };
+            self.bindings.push((parsed, action));
+        }
+        Ok(())
+    }
+
     /// Rewrite every Super binding to use `to` instead, e.g. when the host
     /// desktop grabs Super in a nested session.
     pub fn remap_super(&mut self, to: Modifier) {
@@ -364,5 +387,7 @@ mod tests {
         assert_eq!(km.lookup(alt, ks::KEY_w), Some(&Action::SetLayout(None)));
         assert!(Keymap::from_table([("Super+W", "state")]).is_err());
         assert!(Keymap::from_table([("Super+W", "explode")]).is_err());
+        km.apply_overrides([("Alt+W", "")]).unwrap();
+        assert_eq!(km.lookup(alt, ks::KEY_w), None, "empty command unbinds");
     }
 }

@@ -118,6 +118,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 .ok_or("master-ratio needs a delta between -0.5 and 0.5")?,
         ),
         "spawn-terminal" => Action::SpawnTerminal,
+        "reload-config" => Action::ReloadConfig,
         "toggle-floating" => Action::ToggleFloating,
         "close" => Action::Close,
         "spawn" if !arg.is_empty() => Action::Spawn(arg.to_string()),
@@ -149,6 +150,10 @@ struct WorkspaceInfo {
 struct Snapshot {
     ok: bool,
     active_workspace: usize,
+    config_path: Option<String>,
+    config_error: Option<String>,
+    keymap: String,
+    bindings: usize,
     output: Option<Rect>,
     workspaces: Vec<WorkspaceInfo>,
 }
@@ -186,6 +191,10 @@ fn snapshot(state: &Veyra) -> Snapshot {
     Snapshot {
         ok: true,
         active_workspace: state.active + 1,
+        config_path: state.config.path.as_ref().map(|p| p.display().to_string()),
+        config_error: state.config_error.clone(),
+        keymap: format!("{:?}", state.config.keymap).to_lowercase(),
+        bindings: state.keymap.len(),
         output: state.work_area(),
         workspaces,
     }

@@ -1,0 +1,35 @@
+# Veyra compositor configuration (example with defaults).
+# Copy to ~/.config/veyra/compositor.toml. Changes apply live within ~1 s;
+# an invalid file is rejected and the previous config stays active
+# (see `veyra-compositor msg state` -> config_error).
+
+[general]
+terminal = "foot"
+# Commands run once at startup (not on reload).
+startup = []
+
+[layout]
+# Layout for new/empty workspaces: "floating" or "tiling".
+default = "floating"
+outer_gap = 8       # 0..=200
+inner_gap = 8       # 0..=200
+master_ratio = 0.55 # 0.1..=0.9
+
+[keybindings]
+# veyra (= Omarchy + extras), omarchy, hyprland, windows, macos
+preset = "veyra"
+# Replace Super in every binding: "super", "alt" or "ctrl".
+modifier = "super"
+
+[keybindings.bind]
+# "Mods+Key" = "command" (commands: `veyra-compositor --help`); "" unbinds.
+# "Super+B" = "spawn firefox"
+# "Super+W" = ""
+
+[input.keyboard]
+layout = ""         # e.g. "us,de"
+variant = ""
+options = ""        # e.g. "grp:alt_shift_toggle,caps:escape"
+model = ""
+repeat_rate = 25    # 1..=100 per second
+repeat_delay = 200  # 100..=2000 ms
