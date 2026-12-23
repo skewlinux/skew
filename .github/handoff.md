@@ -82,7 +82,9 @@ M3 real session: **done**. Next: M4 Forma in the compositor (docs/ROADMAP.md).
    then the spring animation engine with reduced motion.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
-are plain APT; Vercel serves signed indexes and 302s `pool/` to GitHub Release assets.
+are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,
+never overwritten); skew releases carry only ISOs. skew-mirror (Vercel, being built) serves
+signed indexes and 302s `/pool/<tag>/<file>` there. TODO: skew package workflow (PACKAGES_TOKEN).
 v2.0: Skew Code (separate `skew-code` repo, docs/plans/skew-code.md, D-016), deferred.
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (M5);
 theme engine with three personalisation modes (D-015, M4/M6); installer browser
