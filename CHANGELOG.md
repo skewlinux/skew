@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- Nested (winit) backend now sends frame callbacks to layer surfaces; the shell no longer freezes mid-animation or keeps a stale theme.
+- Component gallery scrolls sideways when its window is narrower than its layout.
+
 ### Added
 - `skew-shell` (Qt6/QML) and `skew-shell-v1` Wayland protocol (`protocols/skew-shell-v1.xml`, `compositor/src/skew_shell.rs`): out-of-process shell with live Forma token propagation (`FormaTokens`, `FormaSpring` interruptible solver, `SkewSvgProvider` using canonical `branding/svg/skew-bird.svg`), `LayerWindow` (using `LayerShellQt >= 6.0` or the bundled `Qt6::WaylandClientPrivate` `wlr-layer-shell` plugin fallback), and `scripts/shell-smoke-test.sh`.
 - Runtime Desktop Modes (`Classic`, `Modern`, `Tiling`) with shell profiles (`ClassicPanel`, `ModernTopBar` + `ModernDock`, `TilingBar`), IPC commands (`mode`, `system-menu`, `toggle-search`), `Super+Escape` system menu (power actions via `org.freedesktop.login1` D-Bus / polkit, mode switch, "Switch to Gaming Mode"), and `Super+Space` search overlay over `.desktop` apps, settings, and actions.

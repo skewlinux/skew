@@ -130,10 +130,9 @@ important to the user.
   fixed, its colour may follow the theme. Brand amber #FFB547 is the default accent,
   not a fixed scheme: all UI uses theme tokens (D-015).
 - Boot splash: distro/plymouth/ (D-014); test VM: distro/image/.
-- Status: M0–M4 done (M4 = Forma in the compositor); M5 (`skew-shell` v0,
-  `Super+Esc` system menu, `Super+Space` search, Classic/Modern/Tiling modes,
-  component gallery) implemented and smoke-tested, with 3 visual polish items
-  pending (`.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
+- Status: M0–M5 done (M5 = `skew-shell` v0: `Super+Esc` system menu,
+  `Super+Space` search, Classic/Modern/Tiling modes, component gallery);
+  next is M6 (services + Skew Control, `.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
 - Build and test:
 
   ```bash

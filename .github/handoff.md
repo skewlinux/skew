@@ -6,7 +6,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 
 ## Current milestone
 - **M0–M4**: **Done**.
-- **M5 (Shell v0 + desktop modes + component gallery)**: **Partially implemented** — Unit 1 (`5a0c886`) and Units 2–4 (`shell/`, `scripts/shell-smoke-test.sh`) pass automated smoke tests; 3 visual polish items observed in Xvfb screenshots remain before marking M5 complete.
+- **M5 (Shell v0 + desktop modes + component gallery)**: **Done** (`5a0c886`, `bd5b9bf`, polish `2ad9766` + gallery scroll). Verified in the nested backend under Xvfb (llvmpipe); not on real hardware. Next: **M6**.
 
 ## Verified working
 - **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
@@ -35,11 +35,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Real `steamos-session-select` handover (deferred to M9).
 - Packaging workflow `.github/workflows/packages.yml` on GitHub (only `skew-plymouth-theme` listed; `skew-compositor` / `skew-session` / `skew-shell` packaging TODO).
 
-## Partially implemented
-- **M5 visual polish (3 issues observed in Xvfb screenshots under `/tmp/skew-m5-shots`)**:
-  1. FIXED: the winit backend sent no frame callbacks to layer surfaces, so Qt stalled mid-spring (also caused 2). Was: `SystemMenu.qml` (`02-system-menu.png`, `03-gaming-mode-feedback.png`) and `SearchOverlay.qml` (`06-search-gaming.png`) rendered partially translucent (`opacity` mid-spring or stuck below `1.0` under software llvmpipe).
-  2. FIXED (same cause, panel now turns light). Was: in `07-live-theme-light.png`, the compositor background updated to light (`Test Light`, `roundness=0.25`), while `ClassicPanel` remained dark (investigate live `theme_color`/`theme_done` propagation or `FormaTokens` repaint in `SkewShellClient`).
-  3. In `08-gallery-dark.png` and `09-gallery-light-compact.png`, `GalleryWindow` opened at the compositor's default floating window size (`800x520`), clipping the right edge of the `1200x760` gallery layout (needs responsive wrapping / horizontal scroll or wider initial configure).
+## Known gaps
+- Floating windows open at the compositor's fixed default size (800x520 cascade), ignoring the client's preferred size; the gallery scrolls sideways to cope. Consider honouring preferred sizes for floating windows.
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
 ## Planned
@@ -53,8 +50,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. Fix the remaining M5 polish issue (`GalleryWindow` sizing/wrapping at `800x520`), re-run `./scripts/shell-smoke-test.sh` with screenshots, and verify visually.
-2. Mark M5 complete, then start **M6** (`skew-settingsd`, `skew-themed`, and Skew Control).
+1. Start **M6** (`skew-settingsd`, `skew-themed` incl. wallpaper-mode seeds, Skew Control Appearance + Keyboard pages). Read docs/ROADMAP.md M6 row and docs/ARCHITECTURE.md services section first.
 
 ## Commands
 ```bash

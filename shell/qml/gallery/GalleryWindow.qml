@@ -52,10 +52,15 @@ Window {
     property int liveSeg: 1
     property bool liveTooltipHover: false
 
+    // Narrowest width the gallery rows lay out at without clipping. Floating
+    // windows open at the compositor's default size (smaller than this), so the
+    // gallery scrolls sideways instead of cutting off its right edge.
+    readonly property int minimumLayoutWidth: 1200
+
     Flickable {
         id: flick
         anchors.fill: parent
-        contentWidth: width
+        contentWidth: Math.max(width, root.minimumLayoutWidth)
         contentHeight: mainColumn.implicitHeight + Forma.space6 * 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -70,11 +75,21 @@ Window {
             }
         }
 
+        ScrollBar.horizontal: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            height: Forma.space2
+            background: Item {}
+            contentItem: Rectangle {
+                radius: Forma.radius("full", width, height)
+                color: Forma.withAlpha(Forma.onSurfaceVariant, 0.35)
+            }
+        }
+
         ColumnLayout {
             id: mainColumn
             x: Forma.space6
             y: Forma.space6
-            width: Math.max(0, flick.width - Forma.space6 * 2)
+            width: Math.max(0, flick.contentWidth - Forma.space6 * 2)
             spacing: Forma.space6
 
             // Header bar with canonical bird, title, theme badge, and live Forma toggles
