@@ -91,7 +91,10 @@ pub struct Skew {
     pub space: Space<Window>,
     pub popups: PopupManager,
     pub workspaces: Vec<Workspace<Window>>,
+    /// Workspace with keyboard focus: the one shown on the focused output.
     pub active: usize,
+    /// Which workspace each output shows, by output name (see `sync_outputs`).
+    pub visible: Vec<(String, usize)>,
     pub previous_active: usize,
     /// Target geometry from the last arrange (reported over IPC).
     pub targets: Vec<(Window, Rect)>,
@@ -199,6 +202,7 @@ impl Skew {
             popups: PopupManager::default(),
             workspaces,
             active: 0,
+            visible: Vec::new(),
             previous_active: 0,
             targets: Vec::new(),
             compositor_state,
@@ -278,16 +282,74 @@ impl Skew {
         })
     }
 
-    /// Usable area of the (single, for now) output.
-    pub fn work_area(&self) -> Option<Rect> {
-        let output = self.space.outputs().next()?;
-        self.layer_work_area(output)
+    /// Output showing workspace `ws`, if any.
+    pub fn output_of_workspace(&self, ws: usize) -> Option<smithay::output::Output> {
+        let (name, _) = self.visible.iter().find(|(_, w)| *w == ws)?;
+        self.space.outputs().find(|o| &o.name() == name).cloned()
     }
 
-    /// Re-arrange the active workspace and push the result to clients and the space.
+    pub fn is_visible(&self, ws: usize) -> bool {
+        self.visible.iter().any(|(_, w)| *w == ws)
+    }
+
+    /// Usable area of the focused output (the one showing `active`).
+    pub fn work_area(&self) -> Option<Rect> {
+        let output = self
+            .output_of_workspace(self.active)
+            .or_else(|| self.space.outputs().next().cloned())?;
+        self.layer_work_area(&output)
+    }
+
+    /// Give every output a workspace after outputs appear or disappear. The
+    /// first output keeps `active`; new ones get the lowest free workspace.
+    /// Windows of a workspace whose output vanished stay on that workspace,
+    /// hidden until it is shown again.
+    pub fn sync_outputs(&mut self) {
+        let names: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
+        self.visible.retain(|(n, _)| names.contains(n));
+        if !self.is_visible(self.active) && !names.is_empty() {
+            // The focused workspace lost its output: show it on the first free one,
+            // or replace the first output's workspace.
+            match names
+                .iter()
+                .find(|n| !self.visible.iter().any(|(v, _)| v == *n))
+            {
+                Some(n) => self.visible.push((n.clone(), self.active)),
+                None => self.visible[0].1 = self.active,
+            }
+        }
+        for name in names {
+            if !self.visible.iter().any(|(n, _)| *n == name) {
+                if let Some(free) = (0..WORKSPACE_COUNT).find(|w| !self.is_visible(*w)) {
+                    self.visible.push((name, free));
+                }
+            }
+        }
+        // Hide windows of workspaces no output shows any more.
+        for (i, ws) in self.workspaces.iter().enumerate() {
+            if !self.visible.iter().any(|(_, w)| *w == i) {
+                for w in ws.windows() {
+                    self.space.unmap_elem(w);
+                }
+            }
+        }
+    }
+
+    /// Re-arrange every visible workspace on its output and push the result to
+    /// clients and the space.
     pub fn apply_layout(&mut self) {
-        let Some(area) = self.work_area() else { return };
-        let mut placements = self.workspaces[self.active].arrange(area);
+        if self.visible.len() != self.space.outputs().count() {
+            self.sync_outputs();
+        }
+        let mut placements = Vec::new();
+        for (name, ws) in self.visible.clone() {
+            let Some(output) = self.space.outputs().find(|o| o.name() == name).cloned() else {
+                continue;
+            };
+            if let Some(area) = self.layer_work_area(&output) {
+                placements.extend(self.workspaces[ws].arrange(area));
+            }
+        }
 
         // Keep the user's stacking order among floating windows: map them in
         // their current bottom-to-top order, unmapped ones last.
@@ -368,22 +430,52 @@ impl Skew {
         self.workspaces[idx].remove(window);
         self.space.unmap_elem(window);
         self.targets.retain(|(w, _)| w != window);
-        if idx == self.active {
+        if self.is_visible(idx) {
             self.apply_layout();
         }
     }
 
+    /// Show workspace `idx` on the focused output. If another output already
+    /// shows it, focus moves to that output instead (Hyprland/i3 behaviour).
     pub fn switch_workspace(&mut self, idx: usize) {
         if idx == self.active || idx >= WORKSPACE_COUNT {
             return;
         }
-        let old: Vec<Window> = self.ws().windows().cloned().collect();
-        for w in &old {
-            self.space.unmap_elem(w);
-        }
         self.previous_active = self.active;
+        if !self.is_visible(idx) {
+            let old: Vec<Window> = self.ws().windows().cloned().collect();
+            for w in &old {
+                self.space.unmap_elem(w);
+            }
+            // With no outputs yet, sync_outputs places it.
+            let active = self.active;
+            if let Some(slot) = self.visible.iter_mut().find(|(_, w)| *w == active) {
+                slot.1 = idx;
+            }
+        }
         self.active = idx;
         self.apply_layout();
+    }
+
+    /// Focus the workspace shown on the output under `pos` (pointer crossed
+    /// to another monitor). Returns true if focus moved.
+    pub fn focus_output_at(
+        &mut self,
+        pos: smithay::utils::Point<f64, smithay::utils::Logical>,
+    ) -> bool {
+        let Some(output) = self.space.output_under(pos).next().cloned() else {
+            return false;
+        };
+        let Some(&(_, ws)) = self.visible.iter().find(|(n, _)| *n == output.name()) else {
+            return false;
+        };
+        if ws == self.active {
+            return false;
+        }
+        self.previous_active = self.active;
+        self.active = ws;
+        self.update_focus();
+        true
     }
 
     pub fn move_focused_to_workspace(&mut self, idx: usize) {

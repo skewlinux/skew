@@ -167,7 +167,7 @@ impl XwmHandler for Skew {
                 let _ = window.configure(geo);
             }
             Some((ws, managed)) => {
-                if ws == self.active && self.ws().is_floating(&managed) {
+                if self.is_visible(ws) && self.workspaces[ws].is_floating(&managed) {
                     // Floating windows may resize themselves; keep their position.
                     let mut g = geo;
                     requested(&mut g);

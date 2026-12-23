@@ -23,6 +23,10 @@ Every Omarchy binding below, plus these on keys Omarchy leaves free:
 
 ## Mouse (all presets)
 
+- Several monitors: each shows its own workspace (workspaces 1–10 are shared);
+  moving the pointer to a monitor focuses its workspace, and switching to a
+  workspace another monitor shows jumps there.
+
 - Tiling layout: focus follows the mouse.
 - Floating layout: clicks go straight to the app and raise + focus the clicked window;
   hovering never changes focus.

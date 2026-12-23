@@ -50,6 +50,7 @@ impl Skew {
         );
         pointer.frame(self);
         if !pointer.is_grabbed() {
+            self.focus_output_at(pos);
             self.focus_follows_mouse(pos);
         }
     }

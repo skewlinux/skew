@@ -76,7 +76,12 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
    to outputs), Ctrl+Alt+Fn VT switch, udev hotplug rescan. VERIFIED in the Debian 13 VM
    (QEMU TCG, virtio-vga 1280x800, seatd): foot shown, keyboard typing, mouse, Super+Enter,
    VT switch to tty2 and back with redraw. Untested: real GPUs/NVIDIA, multi-monitor,
-   hotplug, HiDPI. Next: per-output workspaces + multi-monitor layout, then greetd session.
+   hotplug, HiDPI.
+   Per-output workspaces done (`state.rs` `visible`, `sync_outputs`, `focus_output_at`):
+   workspaces are global, each output shows one; switching to a workspace shown elsewhere
+   focuses that output; pointer crossing outputs moves focus. Verified in the headless
+   test (two outputs). Next: greetd session + `skew-session` launcher, then multi-monitor
+   in the VM (two virtio heads).
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to a `deploy` branch
 builds amd64 + arm64 ISOs and publishes the release. Tell the owner BEFORE the first v1
 deploy so they can set up the Vercel mirror; Skew APT repo on Vercel (separate repo, owner's domain; pending).

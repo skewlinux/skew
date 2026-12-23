@@ -77,6 +77,29 @@ msg("layout tiling")
 settle(lambda s: win(s)[0]["actual"] == win(s)[0]["target"], "tiled")
 print("ok   client maps and is laid out on the first output (no renderer, frame callbacks flow)")
 
+# Per-output workspaces: workspace 2 starts on the second output.
+wsi = lambda s, n: next((w for w in s["workspaces"] if w["index"] == n), None)
+inside = lambda r, o: o["x"] <= r["x"] and r["x"] + r["w"] <= o["x"] + o["w"] and r["y"] + r["h"] <= o["y"] + o["h"]
+s = msg("state")
+assert wsi(s, 1)["output"] == "HEADLESS-1" and wsi(s, 2)["output"] == "HEADLESS-2", s["workspaces"]
+msg("workspace 2")
+msg("spawn foot --app-id=skew-headless-2")
+s = settle(lambda s: s["active_workspace"] == 2 and wsi(s, 2)["windows"] and wsi(s, 2)["windows"][0]["actual"]
+           and wsi(s, 2)["windows"][0]["actual"] == wsi(s, 2)["windows"][0]["target"], "window on output 2")
+h2 = s["outputs"][1]["geometry"]
+assert inside(wsi(s, 2)["windows"][0]["actual"], h2), (wsi(s, 2), h2)
+assert wsi(s, 1)["windows"][0]["actual"], "workspace 1 stays visible on output 1"
+msg("workspace 3")
+s = settle(lambda s: wsi(s, 3)["output"] == "HEADLESS-2" and wsi(s, 2)["output"] is None, "output 2 shows workspace 3")
+assert wsi(s, 2)["windows"][0]["actual"] is None and wsi(s, 1)["windows"][0]["actual"], s["workspaces"]
+msg("workspace 2")
+msg("move-to-workspace 1")
+s = settle(lambda s: len(wsi(s, 1)["windows"]) == 2 and all(w["actual"] == w["target"] for w in wsi(s, 1)["windows"]),
+           "window moved to workspace 1")
+h1 = s["outputs"][0]["geometry"]
+assert all(inside(w["actual"], h1) for w in wsi(s, 1)["windows"]), wsi(s, 1)
+print("ok   per-output workspaces: own workspace per output, switch/hide/move between outputs")
+
 if shutil.which("waybar") and shutil.which("dbus-run-session"):
     # Started by the test, not the compositor, so point it at our socket.
     sock = SOCK.rsplit("/", 1)[1][len("skew-"):-len(".sock")]

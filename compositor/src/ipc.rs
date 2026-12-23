@@ -148,6 +148,8 @@ struct WindowInfo {
 
 #[derive(Serialize)]
 struct WorkspaceInfo {
+    /// Output showing this workspace (none if hidden).
+    output: Option<String>,
     index: usize,
     layout: LayoutKind,
     windows: Vec<WindowInfo>,
@@ -189,16 +191,18 @@ fn snapshot(state: &Skew) -> Snapshot {
         .workspaces
         .iter()
         .enumerate()
-        .filter(|(i, ws)| !ws.is_empty() || *i == state.active)
+        .filter(|(i, ws)| !ws.is_empty() || state.is_visible(*i))
         .map(|(i, ws)| WorkspaceInfo {
             index: i + 1,
             layout: ws.layout,
+            output: state.output_of_workspace(i).map(|o| o.name()),
             windows: ws
                 .windows()
                 .map(|w| {
                     let (app_id, title) = w.info();
                     let x11 = w.x11_surface().is_some();
-                    let active = i == state.active;
+                    // Geometry is known for every workspace shown on an output.
+                    let active = state.is_visible(i);
                     WindowInfo {
                         app_id,
                         title,
