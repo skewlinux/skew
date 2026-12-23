@@ -510,6 +510,23 @@ impl Skew {
         self.previous_active = self.active;
         if !self.is_visible(idx) {
             let old: Vec<Window> = self.ws().windows().cloned().collect();
+            let active = self.active;
+            let output = self
+                .visible
+                .iter()
+                .find(|(_, w)| *w == active)
+                .and_then(|(name, _)| self.space.outputs().find(|o| &o.name() == name))
+                .cloned();
+            if let Some(geo) = output.as_ref().and_then(|o| self.space.output_geometry(o)) {
+                let name = output.as_ref().map(|o| o.name()).unwrap_or_default();
+                self.anim.slide(
+                    &name,
+                    geo.size.w as f64,
+                    idx > active,
+                    &old,
+                    self.theme.theme.motion,
+                );
+            }
             for w in &old {
                 self.space.unmap_elem(w);
             }

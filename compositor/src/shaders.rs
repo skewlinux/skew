@@ -429,6 +429,8 @@ impl SurfaceShot {
 pub struct FadingSurface {
     shot: SurfaceShot,
     alpha: f32,
+    /// Shift from where it was drawn (a workspace sliding out).
+    offset: Point<i32, Physical>,
     /// Rounded clip (program, rectangle, radius) for tiled windows.
     clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
 }
@@ -439,7 +441,20 @@ impl FadingSurface {
         alpha: f32,
         clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
     ) -> Self {
-        Self { shot, alpha, clip }
+        Self {
+            shot,
+            alpha,
+            offset: Point::default(),
+            clip,
+        }
+    }
+
+    pub fn shifted(mut self, offset: Point<i32, Physical>) -> Self {
+        self.offset = offset;
+        if let Some((_, rect, _)) = &mut self.clip {
+            rect.loc += offset;
+        }
+        self
     }
 }
 
@@ -457,7 +472,7 @@ impl Element for FadingSurface {
     }
 
     fn geometry(&self, _scale: Scale<f64>) -> Rectangle<i32, Physical> {
-        self.shot.geo
+        Rectangle::new(self.shot.geo.loc + self.offset, self.shot.geo.size)
     }
 
     fn transform(&self) -> Transform {

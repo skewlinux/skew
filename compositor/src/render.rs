@@ -90,8 +90,26 @@ pub fn output_elements(
     };
     elements.extend(layer_elements(renderer, upper));
 
-    // Closed windows fading out stay above the rest while they go.
+    // Workspace switch: the incoming workspace is drawn shifted (input already
+    // uses the final positions) and the old one's snapshot slides out.
     let output_name = output.name();
+    let slide_in = match state.anim.slide_on(&output_name) {
+        Some((incoming, leaving, snapshots)) => {
+            let shift = Point::<i32, Physical>::from(((leaving as f64 * scale).round() as i32, 0));
+            for snapshot in snapshots {
+                elements.extend(snapshot.elements.iter().map(|e| {
+                    OutputElement::Fading(
+                        FadingSurface::new(e.clone(), 1.0, snapshot.clip.clone()).shifted(shift),
+                    )
+                }));
+            }
+            incoming
+        }
+        None => 0,
+    };
+    let slide_in_phys = (slide_in as f64 * scale).round() as i32;
+
+    // Closed windows fading out stay above the rest while they go.
     for (snapshot, opacity) in state.anim.closing_on(&output_name) {
         elements.extend(snapshot.elements.iter().map(|e| {
             OutputElement::Fading(FadingSurface::new(
@@ -113,14 +131,18 @@ pub fn output_elements(
         let Some(loc) = state.space.element_location(window) else {
             continue;
         };
-        let render_loc = (loc - window.geometry().loc - geo.loc).to_physical_precise_round(scale);
+        let mut render_loc: Point<i32, Physical> =
+            (loc - window.geometry().loc - geo.loc).to_physical_precise_round(scale);
+        render_loc.x += slide_in_phys;
         let clip = shaders.as_ref().and_then(|s| {
             let (rect, radius) = state.borders.clip(window, roundness)?;
             let r = Rectangle::new(
                 Point::from((rect.x, rect.y)) - geo.loc,
                 (rect.w, rect.h).into(),
             );
-            Some((s, to_physical(r, scale), radius * scale))
+            let mut r = to_physical(r, scale);
+            r.loc.x += slide_in_phys;
+            Some((s, r, radius * scale))
         });
         let alpha = state.anim.opacity(window);
         let (popups, surface) = window_elements(renderer, window, render_loc, scale, alpha);
@@ -157,6 +179,7 @@ pub fn output_elements(
             inactive: scheme.outline_variant,
             shadow: scheme.shadow,
             roundness,
+            x_offset: slide_in,
         };
         elements.extend(
             state

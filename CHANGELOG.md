@@ -4,6 +4,7 @@
 
 ### Added
 - `forma` crate: Skew Forma colour schemes (Material 3, WCAG contrast enforcement), `.forma.toml` themes, shape tokens and springs; the compositor background follows `~/.config/skew/theme.forma.toml` live.
+- Workspace switches slide (new workspace in from the side of its number, old one out).
 - Tiled windows glide to their new place on a Forma spring when the layout changes, new windows fade in and closed ones fade out (from a snapshot of their last frame); all follow the theme's `motion` setting (`off` snaps).
 - Rounded corners and a soft shadow on tiled windows (GLES shaders; corner radius follows the theme's `roundness`, window content is clipped to it). Forma gained elevation tokens.
 - Compositor-drawn borders around tiled windows in the theme's `primary` (focused) and `outline-variant` colours; width `layout.border_width` (default 2). Both backends now share one render element list (`render.rs`).

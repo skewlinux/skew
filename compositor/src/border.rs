@@ -74,6 +74,8 @@ pub struct Style {
     pub inactive: Color,
     pub shadow: Color,
     pub roundness: f64,
+    /// Horizontal shift of every frame (workspace slide), logical px.
+    pub x_offset: i32,
 }
 
 #[derive(Default)]
@@ -136,6 +138,7 @@ impl Borders {
         style: &Style,
         opacity: impl Fn(&Window) -> f32,
     ) -> Vec<PixelShaderElement> {
+        let x_offset = style.x_offset;
         let bw = self.width.max(0);
         let shadow = TILED_ELEVATION.shadow();
         let extent = shadow.map_or(0, |s| s.extent().ceil() as i32);
@@ -153,7 +156,7 @@ impl Borders {
             let r = frame.rect;
             let (ow, oh) = (r.w + 2 * bw, r.h + 2 * bw);
             let area = Rectangle::new(
-                Point::from((r.x - bw - extent, r.y - bw - extent)),
+                Point::from((r.x - bw - extent + x_offset, r.y - bw - extent)),
                 (ow + 2 * extent, oh + 2 * extent).into(),
             );
             if !area.overlaps(output) {

@@ -8,7 +8,7 @@ Skew Bridge, Skew Play, `skew` CLI, D-Bus `org.skewlinux.*`. The repo now lives 
 github.com/skewlinux/skew (branch `main`); mateimmo14/VeyraOS is the old home.
 
 ## Current milestone
-M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
+M4 Forma in the compositor: **done**. Next: M5 Shell v0 + desktop modes (docs/ROADMAP.md).
 
 ## Implemented (verified)
 - `skew-compositor` (Rust, Smithay 0.7.1, winit nested backend): xdg-shell, popups,
@@ -77,30 +77,18 @@ M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
    VERIFIED in the Debian 13 VM: root+seatd service, and greetd autologin as user
    `skew` through logind (foot shown as skew@skew-vm). Untested: real GPUs/NVIDIA,
    real multi-monitor, hotplug, HiDPI.
-2. M4: `forma` crate done (scheme.rs/theme.rs/shape.rs/motion.rs/color.rs, 17 tests);
-   compositor `theme.rs` loads/polls theme.forma.toml, background follows it (verified:
-   headless IPC stage + Xvfb pixel check #0E0E10 → light surface). IPC `theme` field.
-   Borders done (`border.rs`, inset into the tile by `layout.border_width`, default 2).
-   Rounded corners + shadow done: `shaders.rs` (pixel shader: SDF rounded border ring +
-   elevation-1 shadow; texture shader: clips window content to the nested radius, with
-   opaque regions minus corners and no direct scanout). `render.rs` builds the element
-   list by hand (mirrors space_render_elements) so popups stay unclipped.
-   Verified: unit tests, smoke tests, Xvfb screenshots (dark + light theme, roundness 1.5).
-   Unverified: real GPU/DRM scanout path, fractional scale rendering, rotated buffers
-   (left unclipped by design).
-   Layout motion done: `anim.rs` (Animator: per-window x/y springs, SNAPPY through the
-   motion level; tiled windows only; dropped if something else moves the window;
-   `tick_animations` runs per frame in render.rs and headless.rs, restores stacking).
-   Verified: IPC trajectory under Xvfb after a live gap change (x 10→62 in ~200 ms;
-   motion=off snaps), smoke tests pass.
-   Open fade done (Animator::appear from add_window; held at 0 until the first buffer;
-   frame colours fade too). Verified: xwd frame sequence under Xvfb shows a gradual fade.
-   Close fade done: render.rs snapshots each window's surface textures every frame
-   (`SurfaceShot`, pruned after 250 ms so hidden windows' buffers are released);
-   remove_window → Animator::close fades the snapshot (`FadingSurface`, keeps the
-   rounded clip). Verified: xwd sequence under Xvfb after `msg close`.
-   Next: workspace-switch slide (old and new workspace both drawn, offset by a spring),
-   then M4 wrap-up (ROADMAP row, Forma component gallery note) and M5 shell.
+2. M4 DONE. `forma` (scheme/theme/shape/elevation/motion/color) + compositor: theme.rs
+   (live theme), render.rs (shared element list, popups unclipped), border.rs (frames:
+   `layout.border_width`, md corner × roundness, level-1 shadow), shaders.rs (SDF frame
+   pixel shader, rounded clip texture shader, FadingSurface/SurfaceShot), anim.rs
+   (layout springs, open/close fades, workspace slide; motion level, off = snap).
+   Verified: unit tests, headless + nested smoke tests, Xvfb screenshots and IPC/xwd
+   frame sequences. Unverified: real GPU/DRM, fractional-scale rendering.
+   Known gaps: the sliding-out workspace has no frames (snapshots hold surfaces only);
+   wallpaper-mode seed extraction moved to M6 (skew-themed).
+3. NEXT (M5): Skew Shell v0: panel/launcher/dock, Super+Esc system menu (power,
+   settings, desktop modes, "Switch to Gaming Mode"), Super+Space search, runtime
+   Classic/Modern/Tiling modes. Start by reading docs/ARCHITECTURE.md shell section.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

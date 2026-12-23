@@ -33,6 +33,10 @@ const OPEN_SPRING: SpringParams = SpringParams::SNAPPY;
 /// Closing windows fade out on the same preset.
 const CLOSE_SPRING: SpringParams = SpringParams::SNAPPY;
 
+/// Workspace switches move the whole screen: the same snappy preset keeps
+/// them brief, and reduced motion removes the overshoot.
+const SLIDE_SPRING: SpringParams = SpringParams::SNAPPY;
+
 /// A snapshot older than this is not what's on screen (the window was hidden).
 const SNAPSHOT_MAX_AGE: std::time::Duration = std::time::Duration::from_millis(250);
 
@@ -57,6 +61,18 @@ impl Snapshot {
             taken: Instant::now(),
         }
     }
+}
+
+/// Workspace switch on one output: the new workspace slides in from one
+/// side while a snapshot of the old one slides out the other.
+struct Slide {
+    output: String,
+    /// Offset of the incoming workspace, from ±width to 0.
+    offset: Spring,
+    /// +1 when the new workspace comes from the right.
+    dir: f64,
+    width: f64,
+    leaving: Vec<Snapshot>,
 }
 
 struct Closing {
@@ -87,6 +103,7 @@ pub struct Animator {
     fading: Vec<Fading>,
     snapshots: Vec<(Window, Snapshot)>,
     closing: Vec<Closing>,
+    slides: Vec<Slide>,
     last_tick: Option<Instant>,
 }
 
@@ -140,6 +157,53 @@ impl Animator {
         let mut opacity = Spring::new(start, Some(params));
         opacity.set_target(0.0);
         self.closing.push(Closing { snapshot, opacity });
+    }
+
+    /// Slide `output` (logical `width`) to another workspace; `leaving` are the
+    /// windows of the workspace being hidden. `forward` = to a higher number,
+    /// which comes in from the right.
+    pub fn slide(
+        &mut self,
+        output: &str,
+        width: f64,
+        forward: bool,
+        leaving: &[Window],
+        motion: MotionLevel,
+    ) {
+        let Some(params) = motion.apply(SLIDE_SPRING) else {
+            return;
+        };
+        let leaving = leaving
+            .iter()
+            .filter_map(|w| {
+                let i = self.snapshots.iter().position(|(s, _)| s == w)?;
+                let snap = self.snapshots.swap_remove(i).1;
+                (snap.taken.elapsed() <= SNAPSHOT_MAX_AGE && snap.output == output).then_some(snap)
+            })
+            .collect();
+        if !self.is_animating() {
+            self.last_tick = None;
+        }
+        let dir = if forward { 1.0 } else { -1.0 };
+        let mut offset = Spring::new(dir * width, Some(params));
+        offset.set_target(0.0);
+        self.slides.retain(|s| s.output != output);
+        self.slides.push(Slide {
+            output: output.to_string(),
+            offset,
+            dir,
+            width,
+            leaving,
+        });
+    }
+
+    /// The slide on an output: logical x offset of the incoming workspace,
+    /// x offset of the leaving one, and the leaving workspace's snapshots.
+    pub fn slide_on(&self, output: &str) -> Option<(i32, i32, &[Snapshot])> {
+        let s = self.slides.iter().find(|s| s.output == output)?;
+        let incoming = s.offset.value;
+        let leaving = incoming - s.dir * s.width;
+        Some((incoming.round() as i32, leaving.round() as i32, &s.leaving))
     }
 
     /// Closing windows on an output, with their opacity, topmost first.
@@ -210,7 +274,10 @@ impl Animator {
     }
 
     pub fn is_animating(&self) -> bool {
-        !self.moving.is_empty() || !self.fading.is_empty() || !self.closing.is_empty()
+        !self.moving.is_empty()
+            || !self.fading.is_empty()
+            || !self.closing.is_empty()
+            || !self.slides.is_empty()
     }
 
     /// Advance every animation to `now`. `location` reports where a window is
@@ -233,6 +300,7 @@ impl Animator {
             }
             f.opacity.step(dt)
         });
+        self.slides.retain_mut(|s| s.offset.step(dt));
         self.closing
             .retain_mut(|c| c.opacity.step(dt) && c.opacity.value > 0.005);
         let mut moves = Vec::new();

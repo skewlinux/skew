@@ -58,6 +58,10 @@ All UI follows docs/DESIGN.md. Use Forma tokens for colours, shape, spacing,
 typography, elevation and motion; never hardcode them in components. New
 components go into the component gallery with all interaction states.
 Animations are interruptible springs and must honour reduced/disabled motion.
+In code: tokens come from the `forma` crate (scheme roles, `Corner`, `Elevation`,
+`SpringParams` presets through `MotionLevel::apply`). Compositor drawing lives in
+`compositor/src/render.rs` (element list), `border.rs` (frames), `shaders.rs` (GLES
+frame and clip shaders) and `anim.rs` (springs, fades, workspace slide).
 
 ## Usage efficiency
 
@@ -126,6 +130,9 @@ important to the user.
   fixed, its colour may follow the theme. Brand amber #FFB547 is the default accent,
   not a fixed scheme: all UI uses theme tokens (D-015).
 - Boot splash: distro/plymouth/ (D-014); test VM: distro/image/.
+- Status: M0–M4 done (M4 = Forma in the compositor); next is M5, the shell
+  (Super+Esc system menu, Super+Space search, desktop modes). Theme file:
+  `~/.config/skew/theme.forma.toml`.
 - Build and test:
 
   ```bash
