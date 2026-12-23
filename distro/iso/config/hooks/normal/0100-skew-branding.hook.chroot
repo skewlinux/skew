@@ -1,0 +1,24 @@
+#!/bin/sh
+# Skew branding. /usr/lib/os-release, /etc/issue and /etc/issue.net are diverted
+# (so package upgrades in an installed system do not overwrite Skew's versions)
+# and replaced with Skew's. /etc/os-release becomes the link to /usr/lib/os-release.
+# Skew's versions are staged by build-iso.sh from distro/rootfs/ at
+# /usr/share/skew/branding/<target path>: config/includes.chroot is copied before
+# this hook runs, and base-files owns these paths.
+set -eu
+
+STAGE=/usr/share/skew/branding
+for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
+	test -f "$STAGE$f" || { echo "skew branding: missing $STAGE$f" >&2; exit 1; }
+	dpkg-divert --local --rename --divert "$f.debian" --add "$f"
+	install -m 644 "$STAGE$f" "$f"
+done
+
+# /etc/os-release is a regular Debian file here (base-files ships it as one, and
+# live-build's bootstrap already diverts it to .debootstrap), not a link to
+# /usr/lib/os-release. Replace it with the standard link so the live system
+# reports Skew. No package installs after this hook, so nothing overwrites it.
+rm -f /etc/os-release
+ln -s ../usr/lib/os-release /etc/os-release
+
+rm -rf /usr/share/skew

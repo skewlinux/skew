@@ -195,3 +195,25 @@ libgbm-dev libdrm-dev libegl-dev`.
 None of these touch the build host's boot configuration: package scripts run in
 the target chroot, and the X11 test stages the theme in `/run/plymouth/themes`.
 `distro/plymouth/source/` regenerates the 2x frames from the canonical SVGs.
+
+## Live ISO
+
+A bootable amd64 live ISO that boots into the Skew desktop as the live user
+`skew` (greetd on VT7). Built with live-build inside the Debian 13 build chroot,
+so the host can be Ubuntu. Needs root, debootstrap, and network access to a
+Debian mirror over http (the default `http://deb.debian.org/debian`); the
+`.deb`s from `distro/packages/build-in-trixie.sh` must exist in
+`target/trixie-debs`.
+
+```bash
+sudo distro/packages/build-in-trixie.sh     # the Skew .debs (once, or after changes)
+sudo distro/iso/build-iso.sh                # -> target/iso/skew-linux-<version>-amd64.iso + SHA256SUMS
+distro/iso/test-iso.sh                      # headless QEMU boot check; screenshots in target/iso/test
+```
+
+The live-build work directory is `target/trixie-chroot/var/cache/skew/live`
+(several GB; `lb clean --purge` runs before every build). Options live in
+`distro/iso/auto/config`; packages in `distro/iso/config/package-lists/`. The
+ISO is built with `SKEW_MIRROR` as the mirror for all stages; an https mirror is
+not supported yet (the build chroot trusts only the system CA store).
+`test-iso.sh` boots with TCG (no KVM) and presses Enter once at the boot menu.

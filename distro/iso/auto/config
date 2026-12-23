@@ -1,0 +1,59 @@
+#!/bin/sh
+# Skew Linux live ISO: the live-build configuration. Run as `lb config` inside
+# the work directory by build-iso.sh (which copies this tree there). Every
+# live-build option is set in this one place; change it here, not on the
+# command line.
+#
+# Inputs from build-iso.sh: SKEW_VERSION (distro/iso/VERSION).
+# Optional: SKEW_MIRROR (default http://deb.debian.org/debian, used for the
+# bootstrap, chroot and binary stages). http is the default because the build
+# chroot trusts only the system CA store; an https mirror needs its CA in the
+# build chroot (see docs/BUILDING.md, "Live ISO").
+#
+# Option notes:
+#  - archive areas: Debian 13 wording; non-free-firmware carries the firmware packages.
+#  - debian-installer none: the Calamares installer is a later milestone.
+#  - bootloaders: BIOS (syslinux) and UEFI (grub-efi) on one hybrid ISO.
+#  - memtest none: keeps the boot menu short.
+#  - firmware-chroot/-binary false: live-build would otherwise schedule every
+#    firmware package in the archive, including the b43 installers, whose
+#    postinst downloads from the internet and fails in a chroot. Firmware is
+#    listed explicitly in config/package-lists/skew.list.chroot.
+#  - squashfs root, no recommends: every desktop package is listed explicitly.
+#  - bootappend-live: boot=live starts live-boot; quiet splash shows the Skew
+#    Plymouth theme (D-014); username/hostname set the live user and host.
+set -eu
+
+VERSION="${SKEW_VERSION:?SKEW_VERSION is not set; run distro/iso/build-iso.sh}"
+MIRROR="${SKEW_MIRROR:-http://deb.debian.org/debian}"
+# trixie-security and trixie-updates are served by the security host, not the main mirror.
+SECURITY_MIRROR="${SKEW_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
+
+lb config noauto \
+	--mode debian \
+	--distribution trixie \
+	--architectures amd64 \
+	--linux-flavours amd64 \
+	--linux-packages linux-image \
+	--archive-areas "main contrib non-free-firmware" \
+	--mirror-bootstrap "$MIRROR" \
+	--mirror-chroot "$MIRROR" \
+	--mirror-binary "$MIRROR" \
+	--mirror-chroot-security "$SECURITY_MIRROR" \
+	--mirror-binary-security "$SECURITY_MIRROR" \
+	--security true \
+	--updates true \
+	--debian-installer none \
+	--bootloaders "grub-efi,syslinux" \
+	--binary-images iso-hybrid \
+	--image-name "skew-linux-${VERSION}-amd64" \
+	--iso-volume "Skew Linux" \
+	--iso-application "Skew Linux" \
+	--iso-publisher "Skew Linux" \
+	--memtest none \
+	--firmware-chroot false \
+	--firmware-binary false \
+	--chroot-filesystem squashfs \
+	--apt-recommends false \
+	--bootappend-live "boot=live components quiet splash username=skew hostname=skew" \
+	"$@"

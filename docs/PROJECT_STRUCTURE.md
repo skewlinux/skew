@@ -70,6 +70,7 @@ distro/packages/            .deb builders for Skew's components (one directory p
                            debian/control template, build-deb.sh); lib/deb.sh shared helpers;
                            build-in-trixie.sh builds them all in a Debian 13 chroot
 distro/image/              Debian 13 test-VM image builder and QEMU runner
+distro/iso/                Live ISO (live-build config, build-iso.sh, QEMU boot test)
 distro/installer/          Calamares settings + branding (loaded with `calamares -c`), skew-apply
                            (applies the shortcut-preset and browser choices), skew-install launcher
 distro/rootfs/             Files overlaid on the image (os-release, issue)

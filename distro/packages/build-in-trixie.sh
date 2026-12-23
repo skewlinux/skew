@@ -25,14 +25,8 @@ KEYRING=${SKEW_KEYRING:-/usr/share/keyrings/debian-archive-keyring.gpg}
 # (install-rust.sh), not Debian: trixie's rustc is too old for the locked crates.
 mapfile -t BUILD_DEPS < <(sed 's/#.*//; /^[[:space:]]*$/d' "$HERE/build-deps.txt")
 
-if [ ! -f "$CHROOT/etc/debian_version" ]; then
-  mkdir -p "$CHROOT"
-  debootstrap --variant=minbase --keyring="$KEYRING" --force-check-gpg \
-    --include=ca-certificates trixie "$CHROOT" "$MIRROR"
-else
-  echo "reusing chroot $CHROOT"
-fi
-[ "$(cat "$CHROOT/etc/debian_version" 2>/dev/null | cut -d. -f1)" -ge 13 ] || { echo "$CHROOT is not Debian 13"; exit 1; }
+. "$ROOT/distro/packages/lib/trixie-chroot.sh"
+skew_ensure_trixie_chroot "$CHROOT" "$MIRROR" "$KEYRING" || exit 1
 
 mounted=()
 cleanup() { for ((i=${#mounted[@]}-1; i>=0; i--)); do umount -l "${mounted[i]}" || true; done; }

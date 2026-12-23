@@ -1,0 +1,14 @@
+#!/bin/sh
+# Skew services: greetd is the display manager (its unit aliases
+# display-manager.service). Refuse to build with another display manager
+# installed, since two would fight over the seat.
+set -eu
+
+for dm in gdm3 sddm lightdm lxdm slim xdm; do
+	if dpkg-query -W -f='${Status}' "$dm" 2>/dev/null | grep -q '^install ok installed$'; then
+		echo "skew services: display manager $dm is installed next to greetd" >&2
+		exit 1
+	fi
+done
+
+systemctl enable greetd.service

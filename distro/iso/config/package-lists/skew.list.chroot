@@ -1,0 +1,54 @@
+# Skew Linux live system packages (installed in the live chroot).
+# Skew's own .debs (skew-session and its dependencies) come from
+# config/packages.chroot; they are not listed here.
+
+# Desktop session: skew-session pulls in skew-compositor, skew-shell,
+# skew-themed, skew-settingsd, skew-wallpapers, foot, fonts-inter, the portals.
+skew-session
+skew-plymouth-theme
+
+# Login: greetd (VT7) runs skew-session through PAM and logind.
+greetd
+dbus-user-session
+libpam-systemd
+
+# Boot splash and live system (live-boot in the initramfs, live-config at boot).
+# user-setup is what live-config uses to create the live user (username=skew):
+# live-config does nothing for users without it, and recommends are off.
+plymouth
+plymouth-label
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+user-setup
+locales
+
+# Networking: NetworkManager is the only network manager.
+network-manager
+
+# Administration for the live user (sudo group, see config/includes.chroot).
+sudo
+
+# Hardware: free firmware from main, the rest from non-free-firmware.
+firmware-linux-free
+firmware-misc-nonfree
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-iwlwifi
+firmware-realtek
+
+# Graphics: Mesa for GL/GLES/Vulkan (the compositor's renderer).
+libgl1-mesa-dri
+mesa-vulkan-drivers
+
+# Audio.
+pipewire-audio
+wireplumber
+
+# Fonts (skew-session depends on fonts-inter; listed for clarity).
+fonts-inter
+
+# Installer (Calamares helper, offline install) and the browser choice it offers.
+skew-installer
+chromium

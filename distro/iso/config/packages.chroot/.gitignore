@@ -1,0 +1,3 @@
+# Local .deb files copied here by build-iso.sh (from target/trixie-debs); never committed.
+*
+!.gitignore

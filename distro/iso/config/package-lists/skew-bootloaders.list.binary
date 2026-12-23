@@ -1,0 +1,13 @@
+# Bootloader packages placed in the ISO's pool (binary stage, not installed in
+# the live system). Debian's Calamares helper (calamares-sources-media +
+# bootloader-config) installs GRUB from the medium, so an offline install needs
+# these in the pool: GRUB for UEFI, the BIOS modules (grub-pc-bin), shim for Secure
+# Boot, efibootmgr. grub-pc itself is left out: it conflicts with grub-efi-amd64,
+# grub-pc-bin provides the BIOS (i386-pc) modules. Whether Calamares needs more for BIOS
+# installs is not verified here.
+grub-efi
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+grub-pc-bin
+efibootmgr

@@ -1,0 +1,15 @@
+# greetd on VT7 (the compositor's DRM session). Commands are absolute paths:
+# greetd runs them through /bin/sh with a PATH that lacks /usr/sbin (agreety is
+# there). The default session is the greeter; the initial session logs the live
+# user in automatically, the same arrangement as distro/image/build-vm-image.sh
+# (SKEW_VM_GREETD=1).
+[terminal]
+vt = 7
+
+[default_session]
+command = "/usr/sbin/agreety --cmd /usr/bin/skew-session"
+user = "_greetd"
+
+[initial_session]
+command = "/usr/bin/skew-session"
+user = "skew"
