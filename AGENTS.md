@@ -142,4 +142,5 @@ important to the user.
   ./scripts/nested-smoke-test.sh   # runtime test: Xvfb, foot, weston-terminal (+ xdotool)
   ./scripts/headless-smoke-test.sh # no X/GPU: headless backend, two outputs
   ./scripts/shell-smoke-test.sh    # runtime test: skew-shell modes, menus, search, gallery
+  ./scripts/theme-dbus-test.sh     # org.skewlinux.Theme1 D-Bus service (private bus)
   ```

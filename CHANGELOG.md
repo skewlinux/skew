@@ -7,6 +7,7 @@
 - Wallpapers: the shell draws the theme's wallpaper on the background layer and cross-fades on change (`skew-shell-v1` `theme_wallpaper` event).
 - `skew-wallpapers` package: 48 official wallpapers, each with a matching theme; Amber Horizon (Bird) is the default and carries the Skew Amber palette.
 - Forma title bars for floating windows, drawn by the compositor in the theme's colours (full in Classic, slim in Modern/Tiling): drag to move, double-click or maximize button, close button, resize from the frame edge. Replaces the white client-drawn bars of foot and Qt apps.
+- `org.skewlinux.Theme1` session D-Bus service (`skew-themed serve`, D-Bus activated): theme properties, `SetWallpaper`/`SetColor`/`SetAppearance`/`SetVariant`/`SetRoundness`/`SetMotion`/`Reset`, `Wallpapers` listing, `PropertiesChanged` on every change (also for CLI edits). `skew-themed wallpapers` lists installed wallpapers. Tested by `scripts/theme-dbus-test.sh`.
 - Theme exports: foot colours (ANSI hues harmonised to the theme) and GTK 3/4 + libadwaita colours, rewritten by `skew-themed` on every change and at login.
 
 ### Fixed

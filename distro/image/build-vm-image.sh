@@ -80,7 +80,12 @@ if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
   install -m 755 "$SKEW_VM_COMPOSITOR" "$TARGET/usr/bin/skew-compositor"
   # skew-themed from the same cargo target dir, when built (theme exports at login).
   themed="$(dirname "$SKEW_VM_COMPOSITOR")/skew-themed"
-  [ -x "$themed" ] && install -m 755 "$themed" "$TARGET/usr/bin/skew-themed"
+  if [ -x "$themed" ]; then
+    install -m 755 "$themed" "$TARGET/usr/bin/skew-themed"
+    # org.skewlinux.Theme1: started by the session bus on first use.
+    install -D -m 644 "$ROOT/distro/session/dbus/org.skewlinux.Theme1.service" \
+      "$TARGET/usr/share/dbus-1/services/org.skewlinux.Theme1.service"
+  fi
   chroot "$TARGET" systemctl enable seatd.service
   cat > "$TARGET/etc/systemd/system/skew-session.service" <<'UNIT'
 [Unit]

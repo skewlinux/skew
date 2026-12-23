@@ -12,6 +12,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
   - Shell wallpaper layer with cross-fade (`skew-shell-v1` `theme_wallpaper`).
   - `skew-wallpapers` package: all 48 official wallpapers, each with a `.forma.toml`; default Amber Horizon (Bird).
   - **Forma title bars** (`compositor/src/decor.rs`): floating windows of xdg-decoration clients (foot, Qt) and X11 windows that want WM decorations get a compositor bar (Classic 34px, Modern/Tiling 28px) inside one rounded frame with shadow; drag = move, double-click/maximize button = maximize/restore, close button, 6px resize band outside the frame, resize cursors. GTK/libadwaita keep their CSD (themed by the GTK export). D-017.
+  - **`org.skewlinux.Theme1`** (`skew-themed serve`, `themed/src/service.rs`, D-018): D-Bus activated session service (`distro/session/dbus/org.skewlinux.Theme1.service`, installed by the VM image builder). Properties Name/Mode/Appearance/Variant/Seed/Wallpaper/Roundness/Motion; `SetWallpaper`/`SetColor`/`SetAppearance`/`SetVariant`/`SetRoundness`/`SetMotion`/`Reset`/`Wallpapers`; `PropertiesChanged` on every change incl. CLI edits (1 s mtime poll); exits when the bus goes away. CLI and service share `themed/src/ops.rs`. Interface in `docs/ARCHITECTURE.md` §2. Verified by `scripts/theme-dbus-test.sh` (private dbus-daemon, 12 checks PASS); shell-smoke PASS after the CLI refactor.
 
 ## Verified working
 - **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
@@ -57,7 +58,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. M6 next: D-Bus `org.skewlinux.Theme1` + `skew-settingsd`, then Skew Control Appearance page (wallpaper picker over all 48 official wallpapers) and Keyboard page; then notifications and portal backend.
+1. M6 next: Skew Control app (Qt6/QML, `shell/`-style, Forma components) with the Appearance page on `org.skewlinux.Theme1` (wallpaper picker over `Wallpapers()`, appearance, colour, roundness/motion sliders). Then `skew-settingsd` (Go, `org.skewlinux.Settings1`: desktop mode, keyboard preset) + Keyboard page; then notifications and portal backend.
 
 ## Commands
 ```bash
@@ -66,6 +67,7 @@ cargo test --workspace
 cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
 ./scripts/headless-smoke-test.sh
 ./scripts/nested-smoke-test.sh
+./scripts/theme-dbus-test.sh      # org.skewlinux.Theme1 on a private session bus
 SKEW_SAVE_SCREENSHOTS=/tmp/skew-m5-shots ./scripts/shell-smoke-test.sh
 ```
 

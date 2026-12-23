@@ -13,3 +13,4 @@ path = "src/main.rs"
 [dependencies]
 forma = { path = "../forma" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+zbus = "5"

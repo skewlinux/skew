@@ -31,7 +31,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 | `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
 | Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, component gallery (notifications/OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1` (foreign-toplevel, ext-workspace, D-Bus planned) |
 | `skew-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.skewlinux.Settings1` |
-| `skew-themed` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/Qt/terminal) | D-Bus `org.skewlinux.Theme1`, generated files |
+| `skew-themed` `[impl]` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/terminal; Qt planned) | D-Bus `org.skewlinux.Theme1` (D-018), generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
 | `skew` CLI / Studio | Go + Qt | `skew.toml` projects, toolchains, containers | D-Bus, Podman API |
 
@@ -40,6 +40,18 @@ Rules:
 - Every privileged action is a narrow system-bus method checked by polkit; no setuid.
 - Config files are the source of truth; GUIs edit the same TOML through `skew-settingsd`.
 - Secrets (AI keys, SSH passphrases) go to the Secret Service (`org.freedesktop.secrets`), never TOML.
+
+### `org.skewlinux.Theme1` **[impl]** (D-018)
+Object `/org/skewlinux/Theme1` on the session bus, served by `skew-themed serve`.
+- Properties (read-only, strings unless noted): `Name`, `Mode` (wallpaper | colors |
+  palette), `Appearance` (dark | light), `Variant`, `Seed` (`#RRGGBB`), `Wallpaper`
+  (path or ""), `Roundness` (d, 0–1.5), `Motion` (off | reduced | default | playful).
+- Methods: `SetWallpaper(s path, s appearance)` (auto | dark | light),
+  `SetColor(s hex)`, `SetAppearance(s)`, `SetVariant(s)`, `SetRoundness(d)`,
+  `SetMotion(s)`, `Reset()`, `Wallpapers() → a(sss)` (path, name, palette appearance).
+- Invalid input fails with `org.freedesktop.DBus.Error.InvalidArgs` and leaves the
+  theme untouched. Every change, including CLI/editor edits, emits one
+  `PropertiesChanged` with all properties.
 
 ## 3. Compositor design
 

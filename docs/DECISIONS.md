@@ -126,3 +126,15 @@ ones keep the bar-less frame (DESIGN.md §6). Clients without xdg-decoration
 The bar sits outside the window geometry so layouts and client sizes are
 unchanged. Titles are rasterised with `fontdue` (pure Rust, no system library)
 from Inter, the UI font. No minimize button until there is a restore path.
+
+## D-018 Theme settings are served by skew-themed (`org.skewlinux.Theme1`) — Accepted
+
+Theme settings (wallpaper, seed colour, appearance, variant, roundness, motion)
+live in `theme.forma.toml`, which only `skew-themed` writes. Its D-Bus interface
+is therefore served by `skew-themed serve` itself (Rust, `zbus`), not proxied
+through the Go `skew-settingsd`: one writer, one validator, shared with the CLI
+(`themed/src/ops.rs`). `skew-settingsd` (`org.skewlinux.Settings1`, D-005) covers
+everything else (desktop mode, keyboard preset, compositor options). The service
+is D-Bus activated (`distro/session/dbus/`), re-reads the file on every call and
+polls it once a second, so CLI and editor changes are announced as well; it
+exits when the bus goes away. Interface: `docs/ARCHITECTURE.md` §2.

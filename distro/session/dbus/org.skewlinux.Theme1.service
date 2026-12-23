@@ -1,0 +1,5 @@
+# Session D-Bus activation: the bus starts skew-themed the first time anyone
+# calls org.skewlinux.Theme1 (Skew Control, the shell), so it never needs autostart.
+[D-BUS Service]
+Name=org.skewlinux.Theme1
+Exec=/usr/bin/skew-themed serve
