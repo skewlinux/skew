@@ -118,8 +118,17 @@ pub fn status(dir: &Path, store_path: &Path) -> Result<String, String> {
 }
 
 /// `skew trust`: records trust for the current `project.toml` and lists what it approves.
-pub fn trust_project(dir: &Path, store_path: &Path) -> Result<String, String> {
+/// With `expected_sha256`, refuses if the file is no longer the one that was
+/// reviewed (a front end shows the services first and trusts later).
+pub fn trust_project(
+    dir: &Path,
+    store_path: &Path,
+    expected_sha256: Option<&str>,
+) -> Result<String, String> {
     let loaded = project::load(dir)?;
+    if expected_sha256.is_some_and(|expected| expected != loaded.sha256) {
+        return Err("project.toml changed since it was reviewed; review it again".to_string());
+    }
     trust::trust(store_path, &loaded)?;
     let mut out = String::new();
     let _ = writeln!(out, "trusted {}", loaded.root.display());
@@ -193,7 +202,7 @@ pub fn services_up(dir: &Path, store_path: &Path) -> Result<String, String> {
 }
 
 /// The container's state (`running`, `exited`, ...), or `None` if it does not exist.
-fn container_state(
+pub(crate) fn container_state(
     podman: &Path,
     project: &Project,
     service: &Service,
@@ -235,7 +244,7 @@ pub fn services_down(dir: &Path, _store_path: &Path) -> Result<String, String> {
     Ok(out)
 }
 
-fn require_podman() -> Result<std::path::PathBuf, String> {
+pub(crate) fn require_podman() -> Result<std::path::PathBuf, String> {
     services::find_in_path("podman", std::env::var_os("PATH").as_ref()).ok_or_else(|| {
         "podman is not installed or not on PATH; install the podman package to run services"
             .to_string()
@@ -266,7 +275,7 @@ pub fn services_status(dir: &Path) -> Result<String, String> {
 }
 
 /// Toolchains of the project whose binary is not on PATH.
-fn missing_toolchains(project: &Project) -> Vec<Toolchain> {
+pub(crate) fn missing_toolchains(project: &Project) -> Vec<Toolchain> {
     let path = std::env::var_os("PATH");
     project
         .toolchains
@@ -312,8 +321,9 @@ pub fn toolchains_list(dir: &Path) -> Result<String, String> {
 /// `skew toolchains install`: installs the Debian packages of missing
 /// toolchains through PackageKit (`pkcon install`), which asks for
 /// confirmation and, through polkit, for the admin password. Needs no trust:
-/// the packages come from Skew's fixed list, not from the project file.
-pub fn toolchains_install(dir: &Path) -> Result<String, String> {
+/// the packages come from Skew's fixed list, not from the project file. `yes`
+/// skips pkcon's question, for front ends that have already asked.
+pub fn toolchains_install(dir: &Path, yes: bool) -> Result<String, String> {
     let loaded = project::load(dir)?;
     let missing = missing_toolchains(&loaded.project);
     if missing.is_empty() {
@@ -323,7 +333,7 @@ pub fn toolchains_install(dir: &Path) -> Result<String, String> {
         services::find_in_path("pkcon", std::env::var_os("PATH").as_ref()).ok_or_else(|| {
             "pkcon is not installed; install the packagekit-tools package".to_string()
         })?;
-    let args = services::pkcon_install_args(&missing);
+    let args = services::pkcon_install_args(&missing, yes);
     let status = Command::new(&pkcon)
         .args(&args)
         .status()
@@ -349,7 +359,10 @@ fn run_podman(podman: &Path, args: &[String]) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err(format!("podman {} failed ({status})", args.join(" ")))
+        Err(format!(
+            "podman {} failed ({status})",
+            services::redact_env(args).join(" ")
+        ))
     }
 }
 

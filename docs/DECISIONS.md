@@ -371,3 +371,43 @@ window could not be hidden.
 **Consequences and risks.** Without a running shell a minimized window has
 nothing to restore it from. Icons are cached for the compositor's lifetime, so
 a changed icon theme or a newly installed icon needs a new session.
+
+## D-027 Skew Studio drives the `skew` CLI — Accepted
+
+**Context.** M8 needs a graphical way to open projects, review trust and run
+services. The trust model and the Podman argv already live in the `skew` CLI
+(D-024); a second implementation in the app could disagree with it.
+
+**Decision.**
+- `skew-studio` (`shell/src/studio/`, `shell/qml/studio/`, built with the shell and
+  shipped in skew-shell) is a Qt Quick front end that runs the `skew` binary with
+  `QProcess` and an argument list, never a shell. It does not read `project.toml`
+  or the trust store itself.
+- The CLI gained a stable JSON form, `skew status --json` and
+  `skew services status --json` (`schema: 1`; environment values are never in it).
+  Toolchain state is part of `status --json`, so there is no
+  `toolchains list --json`. Human output is unchanged.
+- `skew trust --sha256 HASH` trusts only if `project.toml` still has that hash.
+  Studio passes the hash of what it showed, so a file edited after the review is
+  refused rather than trusted unseen.
+- `skew toolchains install --yes` runs `pkcon -y`. Studio passes it only after its
+  own dialog listing the packages. The flag was chosen over writing `y` to stdin,
+  which depends on pkcon's prompt wording and order. polkit still authorises.
+- A failed `podman` command no longer prints environment values in its error
+  (`KEY=***`), because Studio shows errors on screen.
+- "Stop all" stays available for an untrusted or changed project, as `skew stop`
+  needs no trust (D-024). "Start all" needs trust and Podman.
+- Recent projects are stored in `~/.config/skew/studio.ini` (QSettings).
+
+**Consequences and risks.**
+- `pkcon -y` accepts every question of that transaction, including removals APT
+  needs to resolve it. The package list is Skew's fixed one.
+- Containers are named from the project name (`skew-<project>-<service>`), so two
+  folders with the same project name, such as a restored copy and its original,
+  show and stop the same containers (a D-024 limitation).
+- File and folder dialogs are Qt's own, using the Fusion style and Forma colours.
+
+Verified: `cargo test -p skew-cli`, `studio-output-test`, and
+`scripts/studio-smoke-test.sh` (nested under Xvfb, with stub podman, pkcon and
+terminal). Not verified: Debian 13 (Qt 6.8), real Podman or PackageKit through
+Studio, a Skew session on real hardware.

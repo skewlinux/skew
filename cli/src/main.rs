@@ -3,25 +3,26 @@
 //! ```text
 //! Commands other than init find the project from DIR or any parent (like git).
 //! skew init [DIR] [--name N] [--toolchain rust|go|node|python]... [--force]
-//! skew status [DIR]
-//! skew trust [DIR]          # review services, then approve this exact project.toml
+//! skew status [DIR] [--json]
+//! skew trust [DIR] [--sha256 H] # review services, then approve this exact project.toml
 //! skew untrust [DIR]
 //! skew services list [DIR]
 //! skew services up [DIR]    # trusted projects only; podman run -d per service
 //! skew services down [DIR]  # podman rm -f per service (no trust needed)
-//! skew services status [DIR] # container state per service (reads only)
+//! skew services status [DIR] [--json] # container state per service (reads only)
 //! skew open [DIR] [--no-terminal] # services (if trusted) + terminal in the project
 //! skew stop [DIR]               # services down
 //! skew export [DIR] [-o FILE]   # .tar.gz without build output and caches
 //! skew restore ARCHIVE [DEST]   # unpack into a new directory; never trusted
 //! skew toolchains list [DIR]   # installed or missing, with Debian packages
-//! skew toolchains install [DIR] # pkcon install of the missing ones (PackageKit + polkit)
+//! skew toolchains install [DIR] [--yes] # pkcon install of the missing ones (PackageKit + polkit)
 //! ```
 //!
-//! Not yet implemented (designed in ROADMAP M8): `open`, `stop`, `export`, `restore`.
+//! `--json` is the stable, machine-readable form that Skew Studio reads.
 
 mod archive;
 mod commands;
+mod json;
 mod project;
 mod services;
 mod trust;
@@ -62,11 +63,17 @@ enum Command {
     Status {
         #[arg(default_value = ".")]
         dir: PathBuf,
+        /// Machine-readable JSON (environment values are left out).
+        #[arg(long)]
+        json: bool,
     },
     /// Trust the current project.toml (lists the services it approves).
     Trust {
         #[arg(default_value = ".")]
         dir: PathBuf,
+        /// Only trust if project.toml still has this SHA-256 (the one reviewed).
+        #[arg(long)]
+        sha256: Option<String>,
     },
     /// Remove trust for a project.
     Untrust {
@@ -123,6 +130,9 @@ enum ToolchainsAction {
     Install {
         #[arg(default_value = ".")]
         dir: PathBuf,
+        /// Do not ask for confirmation (`pkcon -y`). polkit still authorises.
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -147,6 +157,9 @@ enum ServicesAction {
     Status {
         #[arg(default_value = ".")]
         dir: PathBuf,
+        /// Machine-readable JSON.
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -158,14 +171,18 @@ fn run(cli: Cli) -> Result<String, String> {
             toolchains,
             force,
         } => commands::init(&dir, name.as_deref(), &toolchains, force),
-        Command::Status { dir } => commands::status(&dir, &trust::store_path()?),
-        Command::Trust { dir } => commands::trust_project(&dir, &trust::store_path()?),
+        Command::Status { dir, json: false } => commands::status(&dir, &trust::store_path()?),
+        Command::Status { dir, json: true } => json::status(&dir, &trust::store_path()?),
+        Command::Trust { dir, sha256 } => {
+            commands::trust_project(&dir, &trust::store_path()?, sha256.as_deref())
+        }
         Command::Untrust { dir } => commands::untrust_project(&dir, &trust::store_path()?),
         Command::Services { action } => match action {
             ServicesAction::List { dir } => commands::services_list(&dir, &trust::store_path()?),
             ServicesAction::Up { dir } => commands::services_up(&dir, &trust::store_path()?),
             ServicesAction::Down { dir } => commands::services_down(&dir, &trust::store_path()?),
-            ServicesAction::Status { dir } => commands::services_status(&dir),
+            ServicesAction::Status { dir, json: false } => commands::services_status(&dir),
+            ServicesAction::Status { dir, json: true } => json::services_status(&dir),
         },
         Command::Open { dir, no_terminal } => {
             commands::open(&dir, &trust::store_path()?, no_terminal)
@@ -175,7 +192,7 @@ fn run(cli: Cli) -> Result<String, String> {
         Command::Restore { archive, dest } => commands::restore(&archive, dest.as_deref()),
         Command::Toolchains { action } => match action {
             ToolchainsAction::List { dir } => commands::toolchains_list(&dir),
-            ToolchainsAction::Install { dir } => commands::toolchains_install(&dir),
+            ToolchainsAction::Install { dir, yes } => commands::toolchains_install(&dir, yes),
         },
     }
 }

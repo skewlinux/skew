@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build skew-shell_<version>_<arch>.deb: skew-shell, skew-control, Control's desktop entry.
+# Build skew-shell_<version>_<arch>.deb: skew-shell, skew-control, skew-studio and the
+# desktop entries of the two apps.
 # Compiled: must be built on Debian 13 (see distro/packages/build-in-trixie.sh).
 # Usage: distro/packages/skew-shell/build-deb.sh [outdir]   (default: target/distro)
 set -euo pipefail
@@ -29,19 +30,21 @@ if [ -d "$PLUGIN_SRC" ]; then
   rmdir "$PKG/usr/lib/qt6/plugins" "$PKG/usr/lib/qt6" 2>/dev/null || true
 fi
 
-[ -x "$PKG/usr/bin/skew-shell" ] && [ -x "$PKG/usr/bin/skew-control" ] || { echo "cmake install did not produce skew-shell and skew-control"; exit 1; }
+for bin in skew-shell skew-control skew-studio; do
+  [ -x "$PKG/usr/bin/$bin" ] || { echo "cmake install did not produce $bin"; exit 1; }
+done
 skew_fix_modes "$PKG"
-chmod 755 "$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control"
+chmod 755 "$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio"
 
 mkdir -p "$PKG/DEBIAN"
-BINARIES=("$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control")
+BINARIES=("$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio")
 for plugin in "$PKG"/usr/lib/*/qt6/plugins/wayland-shell-integration/*.so; do
   [ -f "$plugin" ] && BINARIES+=("$plugin")
 done
 SHLIBS=$(skew_shlibs_depends skew-shell "${BINARIES[@]}")
 # QML modules are loaded by name at run time, so shlibdeps cannot see them.
 # Skew.Forma is registered from C++ inside skew-shell and needs no package.
-DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-wayland, layer-shell-qt, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window")
+DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-wayland, layer-shell-qt, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qt-labs-folderlistmodel")
 # Debian's Qt binding only suggests the daemon. Require it for the Updates page.
 if [[ $SHLIBS == *libpackagekitqt6-* ]]; then
   DEPENDS=$(skew_join_depends "$DEPENDS" "packagekit")

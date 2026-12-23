@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Skew Studio
+GenericName=Project Manager
+Comment=Open projects, review trust and run their services
+Exec=skew-studio
+Icon=applications-development
+Categories=Development;
+Keywords=project;skew;podman;services;toolchain;trust;
+StartupNotify=true

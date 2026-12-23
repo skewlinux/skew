@@ -10,6 +10,7 @@ cli/                       skew-cli: the `skew` command (Rust, clap; D-024). pro
   src/trust.rs             per-user trust store: evaluate, trust, untrust, require_trusted
   src/services.rs          service validation and podman argv (pure, unit-tested)
   src/commands.rs          init, status, trust, services (print text, run podman)
+  src/json.rs              `--json` output read by Skew Studio (D-027)
 forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG
                            contrast), .forma.toml themes, shape tokens, springs
   palettes/                Built-in handcrafted palettes (default: skew-amber)
@@ -53,13 +54,16 @@ compositor/                skew-compositor (Rust, Smithay)
   src/security.rs          wp-security-context-v1: sandboxed clients lose the privileged globals
   src/winit.rs             Nested backend + rendering
 protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
-shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`
+shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend), `skew-control`
+                           and `skew-studio`
   src/control/             Skew Control: main, ThemeClient (org.skewlinux.Theme1 over QtDBus)
   src/NotificationServer.* org.freedesktop.Notifications server + popup model (D-019)
   src/PolkitAgent.*        polkit authentication agent (password prompts, D-023; built with PolkitQt6-1)
   src/AppIconProvider.*    `image://appicon/<app_id>` for window lists (D-026)
   qml/control/             Skew Control window and pages (Appearance, Desktop, Keyboard)
   control.qrc, data/       Skew Control resources and .desktop entry
+  src/studio/              Skew Studio: main, StudioController (runs `skew`), StudioOutput (parsing)
+  qml/studio/, studio.qrc  Skew Studio window, project page and dialog (D-027)
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
   src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models
   qml/components/          13 shared `Forma*.qml` UI components, plus `AppIcon.qml`
@@ -67,6 +71,7 @@ shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) an
   qml/shell/               Mode profiles (`ClassicPanel`, `ModernTopBar`, `ModernDock`, `TilingBar`), `SystemMenu`, `SearchOverlay`, `PolkitDialog`
 data/compositor.toml       Annotated example config (validated by a unit test)
 scripts/nested-smoke-test.sh  Headless runtime test (compositor + Xwayland + waybar)
+scripts/studio-smoke-test.sh  Skew Studio runtime test (real clicks, stub podman/pkcon)
 scripts/shell-smoke-test.sh   Headless runtime test (`skew-shell` modes, menus, search, theme reload, gallery)
 scripts/*package*             Release tag parser (+ tests) and .deb checker
 scripts/packages-test.sh      Builds every package in packages.tsv (host, structure test) and checks the .debs

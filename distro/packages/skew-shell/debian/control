@@ -3,10 +3,12 @@ Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
 Depends: @DEPENDS@
+Recommends: skew-cli
 Section: x11
 Priority: optional
 Homepage: https://github.com/skewlinux/skew
-Description: Skew Shell panels, menus and Skew Control
+Description: Skew Shell panels, menus, Skew Control and Skew Studio
  skew-shell is the Qt 6 / QML shell of Skew Desktop: the bar and dock, the
  Super+Esc system menu, Super+Space search, notifications and the component
- gallery. The package also ships skew-control, the settings application.
+ gallery. The package also ships skew-control, the settings application, and
+ skew-studio, the graphical front end of the skew command (skew-cli).

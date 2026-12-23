@@ -145,6 +145,7 @@ important to the user.
   ./scripts/shell-smoke-test.sh    # runtime test: skew-shell modes, menus, search, gallery
   ./scripts/theme-dbus-test.sh     # org.skewlinux.Theme1 D-Bus service (private bus)
   ./scripts/control-smoke-test.sh  # Skew Control pages (real clicks)
+  ./scripts/studio-smoke-test.sh   # Skew Studio (real clicks; stub podman and pkcon)
   ./scripts/settings-dbus-test.sh  # org.skewlinux.Settings1 (private bus, headless compositor)
   ./scripts/notifications-test.sh  # org.freedesktop.Notifications popups (real clicks)
   sudo ./scripts/polkit-agent-test.sh target/trixie-clean  # polkit password dialog, pkexec end to end (Debian tree)

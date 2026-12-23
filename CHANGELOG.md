@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added (M8)
+- Skew Studio (`skew-studio`, in skew-shell), the graphical front end of the `skew` command (D-027): recent projects, open or create a project, review a project's services before trusting it, install missing toolchains, start and stop services, open a terminal, export and restore.
+- `skew status --json` and `skew services status --json`, `skew trust --sha256` (trust only the file that was reviewed) and `skew toolchains install --yes`. Errors from `podman` no longer print environment values.
 - Application icons in title bars (before the title) and in the panel, dock and top/tiling bars (D-026).
 - A minimize button in Classic and Modern title bars; minimized windows are dimmed in the taskbar or dock and restored by clicking them. Clients' own minimize requests are honoured. `skew-shell-v1` is now version 2.
 - Ten workspaces: Super+0 is workspace 10 and Super+Shift+0 moves a window there (Ctrl+0 in the macOS preset).

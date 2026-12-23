@@ -203,3 +203,28 @@ target_link_libraries(skew-control PRIVATE skew-forma-qt skew-updates Qt6::Core 
     Qt6::QuickControls2 Qt6::DBus)
 install(TARGETS skew-control RUNTIME DESTINATION bin)
 install(FILES data/org.skewlinux.Control.desktop DESTINATION share/applications)
+
+# Skew Studio (M8): the graphical front end of the `skew` CLI. What it reads
+# from the CLI is parsed in a small library so it can be tested without a UI.
+add_library(skew-studio-output STATIC src/studio/StudioOutput.h src/studio/StudioOutput.cpp)
+target_include_directories(skew-studio-output PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/studio")
+target_link_libraries(skew-studio-output PUBLIC Qt6::Core)
+if(TARGET Qt6::Test)
+    add_executable(studio-output-test tests/StudioOutputTest.cpp)
+    target_link_libraries(studio-output-test PRIVATE skew-studio-output Qt6::Test)
+    add_test(NAME studio-output COMMAND studio-output-test)
+endif()
+
+add_executable(skew-studio
+    src/studio/main.cpp
+    src/studio/StudioController.h
+    src/studio/StudioController.cpp
+    src/control/ThemeClient.h
+    src/control/ThemeClient.cpp
+    studio.qrc
+)
+target_include_directories(skew-studio PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
+target_link_libraries(skew-studio PRIVATE skew-forma-qt skew-studio-output Qt6::Core Qt6::Gui Qt6::Qml
+    Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+install(TARGETS skew-studio RUNTIME DESTINATION bin)
+install(FILES data/skew-studio.desktop DESTINATION share/applications)

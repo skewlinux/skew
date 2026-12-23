@@ -188,9 +188,14 @@ pub fn podman_state_args(project: &Project, service: &Service) -> Result<Vec<Str
 
 /// `pkcon install` argv for the given toolchains' Debian packages, deduplicated
 /// and in order. pkcon (PackageKit) asks for confirmation and polkit asks for
-/// the admin password; skew itself never runs as root.
-pub fn pkcon_install_args(toolchains: &[crate::project::Toolchain]) -> Vec<String> {
-    let mut args = vec!["install".to_string()];
+/// the admin password; skew itself never runs as root. `yes` adds `-y`
+/// (no confirmation question).
+pub fn pkcon_install_args(toolchains: &[crate::project::Toolchain], yes: bool) -> Vec<String> {
+    let mut args = Vec::new();
+    if yes {
+        args.push("-y".to_string());
+    }
+    args.push("install".to_string());
     for toolchain in toolchains {
         for package in toolchain.debian_packages() {
             if !args.iter().any(|a| a == package) {
@@ -199,6 +204,22 @@ pub fn pkcon_install_args(toolchains: &[crate::project::Toolchain]) -> Vec<Strin
         }
     }
     args
+}
+
+/// `args` with every `-e KEY=VALUE` value hidden, for error messages: they can
+/// end up in logs or on screen.
+pub fn redact_env(args: &[String]) -> Vec<String> {
+    let mut previous_was_e = false;
+    args.iter()
+        .map(|arg| {
+            let shown = match arg.split_once('=') {
+                Some((key, _)) if previous_was_e => format!("{key}=***"),
+                _ => arg.clone(),
+            };
+            previous_was_e = arg == "-e";
+            shown
+        })
+        .collect()
 }
 
 /// Finds an executable named `program` in the given PATH value.
@@ -309,7 +330,10 @@ mod tests {
     fn pkcon_argv_lists_packages_once_in_order() {
         use crate::project::Toolchain;
         assert_eq!(
-            pkcon_install_args(&[Toolchain::Rust, Toolchain::Python, Toolchain::Rust]),
+            pkcon_install_args(
+                &[Toolchain::Rust, Toolchain::Python, Toolchain::Rust],
+                false
+            ),
             vec![
                 "install",
                 "cargo",
@@ -319,7 +343,25 @@ mod tests {
                 "python3-pip"
             ]
         );
-        assert_eq!(pkcon_install_args(&[]), vec!["install"]);
+        assert_eq!(pkcon_install_args(&[], false), vec!["install"]);
+    }
+
+    #[test]
+    fn pkcon_yes_skips_the_question() {
+        use crate::project::Toolchain;
+        assert_eq!(
+            pkcon_install_args(&[Toolchain::Go], true),
+            vec!["-y", "install", "golang-go"]
+        );
+    }
+
+    #[test]
+    fn error_argv_hides_env_values() {
+        let args = ["run", "-e", "PASSWORD=a b=c", "--name", "x=y"].map(String::from);
+        assert_eq!(
+            redact_env(&args),
+            ["run", "-e", "PASSWORD=***", "--name", "x=y"]
+        );
     }
 
     #[test]

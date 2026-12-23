@@ -19,8 +19,9 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 expected_files() {
   case "$1" in
     skew-compositor) echo usr/bin/skew-compositor ;;
-    skew-shell) printf '%s\n' usr/bin/skew-shell usr/bin/skew-control \
-      usr/share/applications/org.skewlinux.Control.desktop ;;
+    skew-shell) printf '%s\n' usr/bin/skew-shell usr/bin/skew-control usr/bin/skew-studio \
+      usr/share/applications/org.skewlinux.Control.desktop \
+      usr/share/applications/skew-studio.desktop ;;
     skew-themed) printf '%s\n' usr/bin/skew-themed \
       usr/share/dbus-1/services/org.skewlinux.Theme1.service \
       usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.skew.service \
@@ -39,7 +40,7 @@ expected_files() {
 # Depends that must be present, beyond "non-empty" (compiled and meta packages).
 required_depends() {
   case "$1" in
-    skew-shell) echo "qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window" ;;
+    skew-shell) echo "qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel" ;;
     skew-compositor) echo "libgl1-mesa-dri xkb-data" ;;
     skew-session) echo "skew-compositor skew-shell skew-themed skew-settingsd" ;;
     *) echo "" ;;
