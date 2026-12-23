@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Skew.Forma 1.0
 
 // Background layer: the theme's wallpaper, cross-faded on change (DESIGN.md §3:
@@ -55,9 +56,12 @@ Rectangle {
         asynchronous: true
         cache: false
         smooth: true
-        // Decode at screen size: a 4K PNG stays sharp without holding a larger
-        // texture than the output can show.
-        sourceSize: Qt.size(root.width, root.height)
+        // Decode at the output's physical size: sharp without holding a larger
+        // texture than it can show. width/height are logical pixels, so on a
+        // scaled (HiDPI) output they must be multiplied by the pixel ratio, or
+        // the image is decoded small and stretched back up (soft).
+        sourceSize: Qt.size(Math.ceil(root.width * Screen.devicePixelRatio),
+                            Math.ceil(root.height * Screen.devicePixelRatio))
     }
 
     Slot {
