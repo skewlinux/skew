@@ -42,7 +42,7 @@ if [ -n "${SKEW_EXTRA_CA:-}" ]; then
 fi
 
 # The Skew packages the ISO installs. skew-session pulls in the rest of the desktop.
-for pkg in skew-session skew-compositor skew-shell skew-themed skew-settingsd skew-wallpapers skew-plymouth-theme skew-installer; do
+for pkg in skew-session skew-apt-config skew-compositor skew-shell skew-themed skew-settingsd skew-wallpapers skew-plymouth-theme skew-installer skew-snapshots; do
   ls "$DEBS/${pkg}_"*.deb >/dev/null 2>&1 || { echo "missing ${pkg}_*.deb in $DEBS (run distro/packages/build-in-trixie.sh)"; exit 1; }
 done
 
@@ -71,7 +71,13 @@ in_chroot "if [ -d $WORK_IN/config ]; then cd $WORK_IN && lb clean --purge; fi"
 rm -rf "$WORK/auto" "$WORK/config" "$WORK/.build"
 cp -a "$HERE/auto" "$HERE/config" "$WORK/"
 rm -f "$WORK/config/packages.chroot/.gitignore"
-cp "$DEBS"/skew-*_*.deb "$WORK/config/packages.chroot/"
+# live-build installs every .deb in packages.chroot. skew-play (gaming mode)
+# is left out: it needs gamescope >= 3.16 from trixie-backports, and gaming is
+# an install-time choice, not part of the live system.
+for deb in "$DEBS"/skew-*_*.deb; do
+  case $(basename "$deb") in skew-play_*) continue ;; esac
+  cp "$deb" "$WORK/config/packages.chroot/"
+done
 # Branding staged for the branding hook (it diverts os-release/issue, then installs these).
 mkdir -p "$WORK/config/includes.chroot/usr/share/skew/branding" "$WORK/config/includes.chroot/usr/share/icons"
 cp -a "$ROOT/distro/rootfs/." "$WORK/config/includes.chroot/usr/share/skew/branding/"
