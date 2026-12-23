@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/components/FormaButton.qml</file>
+        <file>qml/components/FormaCheckbox.qml</file>
+        <file>qml/components/FormaChip.qml</file>
+        <file>qml/components/FormaMenuItem.qml</file>
+        <file>qml/components/FormaProgress.qml</file>
+        <file>qml/components/FormaQuickTile.qml</file>
+        <file>qml/components/FormaRadio.qml</file>
+        <file>qml/components/FormaSegmentedControl.qml</file>
+        <file>qml/components/FormaSlider.qml</file>
+        <file>qml/components/FormaSurface.qml</file>
+        <file>qml/components/FormaSwitch.qml</file>
+        <file>qml/components/FormaTextField.qml</file>
+        <file>qml/components/FormaTooltip.qml</file>
+        <file>qml/control/ControlWindow.qml</file>
+        <file>qml/control/AppearancePage.qml</file>
+        <file>qml/control/WallpaperTile.qml</file>
+        <file>qml/control/ColorSwatch.qml</file>
+    </qresource>
+    <qresource prefix="/branding">
+        <file alias="skew-bird.svg">../branding/svg/skew-bird.svg</file>
+    </qresource>
+</RCC>

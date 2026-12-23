@@ -1,0 +1,71 @@
+import QtQuick
+import QtQuick.Window
+import QtQuick.Layouts
+import Skew.Forma 1.0
+import "../components"
+
+// Skew Control. The sidebar lists only pages that exist; new pages (Keyboard,
+// M6) are added to `pages` when they work, never as placeholders.
+Window {
+    id: root
+
+    visible: true
+    width: 1040
+    height: 720
+    minimumWidth: 720
+    minimumHeight: 480
+    title: "Skew Control"
+    color: Forma.surface
+
+    readonly property var pages: [
+        { key: "appearance", label: "Appearance", source: "AppearancePage.qml" }
+    ]
+    property int currentPage: Math.max(0, pages.findIndex(p => p.key === initialPage))
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // Navigation rail.
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 220
+            color: Forma.surfaceContainerLow
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Forma.space3
+                spacing: Forma.space1
+
+                Text {
+                    Layout.leftMargin: Forma.space3
+                    Layout.topMargin: Forma.space2
+                    Layout.bottomMargin: Forma.space4
+                    text: "Settings"
+                    font.family: Forma.fontFamily
+                    font.pixelSize: Forma.titleLarge
+                    font.weight: Font.DemiBold
+                    color: Forma.onSurface
+                }
+
+                Repeater {
+                    model: root.pages
+                    FormaMenuItem {
+                        Layout.fillWidth: true
+                        text: modelData.label
+                        selected: index === root.currentPage
+                        onClicked: root.currentPage = index
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            source: root.pages[root.currentPage].source
+        }
+    }
+}

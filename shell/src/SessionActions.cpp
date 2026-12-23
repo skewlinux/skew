@@ -95,7 +95,7 @@ void SessionActions::openSettings(const QString& section)
     logAction(QStringLiteral("settings:") + section);
     const QString exe = QStandardPaths::findExecutable(QStringLiteral("skew-control"));
     if (exe.isEmpty()) {
-        setStatusMessage(QStringLiteral("Skew Control arrives in M6. Edit ~/.config/skew/compositor.toml."));
+        setStatusMessage(QStringLiteral("Skew Control (skew-control) is not installed."));
         return;
     }
     if (isDryRun()) {

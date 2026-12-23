@@ -11,6 +11,9 @@ Item {
     property string forceState: ""
 
     signal moved(real value)
+    // Final value of a gesture (release, or one key step): for consumers whose
+    // writes are expensive (theme file) and should not follow every drag frame.
+    signal committed(real value)
 
     readonly property bool isForced: forceState !== ""
     readonly property bool effectiveEnabled: isForced ? (forceState !== "disabled") : enabled
@@ -63,6 +66,7 @@ Item {
         if (nextVal !== root.value) {
             root.value = nextVal
             root.moved(root.value)
+            root.committed(root.value)
         }
     }
 
@@ -161,5 +165,6 @@ Item {
             if (pressed)
                 root._setFromX(mouse.x)
         }
+        onReleased: root.committed(root.value)
     }
 }

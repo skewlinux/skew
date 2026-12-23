@@ -36,7 +36,19 @@ fn properties(t: &Theme) -> HashMap<&'static str, Value<'static>> {
         ),
         ("Roundness", Value::from(t.roundness)),
         ("Motion", Value::from(t.motion.as_str())),
+        ("Colors", Value::from(colors(t))),
     ])
+}
+
+/// The resolved colour roles (`surface`, `on-primary`, …) for the current
+/// appearance: apps outside the compositor's shell protocol (Skew Control)
+/// draw with exactly the desktop's colours without reimplementing the scheme.
+fn colors(t: &Theme) -> HashMap<String, String> {
+    t.scheme()
+        .roles()
+        .into_iter()
+        .map(|(role, c)| (role.to_owned(), c.to_string()))
+        .collect()
 }
 
 async fn announce(emitter: &SignalEmitter<'_>, theme: &Theme) -> zbus::Result<()> {
@@ -217,6 +229,12 @@ impl ThemeService {
     #[zbus(property)]
     fn roundness(&self) -> fdo::Result<f64> {
         Ok(self.theme()?.roundness)
+    }
+
+    /// Resolved colour roles for the current appearance: role → `#RRGGBB`.
+    #[zbus(property)]
+    fn colors(&self) -> fdo::Result<HashMap<String, String>> {
+        Ok(colors(&self.theme()?))
     }
 
     #[zbus(property)]

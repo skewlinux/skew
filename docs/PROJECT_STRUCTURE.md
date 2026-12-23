@@ -39,7 +39,10 @@ compositor/                skew-compositor (Rust, Smithay)
   src/skew_shell.rs        `skew-shell-v1` protocol handler (modes, tokens, menu/search triggers)
   src/winit.rs             Nested backend + rendering
 protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
-shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend)
+shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`
+  src/control/             Skew Control: main, ThemeClient (org.skewlinux.Theme1 over QtDBus)
+  qml/control/             Skew Control window and pages (Appearance)
+  control.qrc, data/       Skew Control resources and .desktop entry
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
   src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models
   qml/components/          13 shared `Forma*.qml` UI components

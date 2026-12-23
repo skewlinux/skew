@@ -49,14 +49,21 @@ add_wayland_protocol(wlr-layer-shell-unstable-v1 "${PROTO_DIR}/wlr-layer-shell-u
 pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
 add_wayland_protocol(xdg-shell "${WAYLAND_PROTOCOLS_DIR}/stable/xdg-shell/xdg-shell.xml")
 
-set(SOURCES
-    src/main.cpp
+# Forma for Qt: tokens, springs and the branding SVG provider, shared by
+# skew-shell and skew-control so both draw identically.
+add_library(skew-forma-qt STATIC
     src/FormaTokens.h
     src/FormaTokens.cpp
     src/FormaSpring.h
     src/FormaSpring.cpp
     src/SkewSvgProvider.h
     src/SkewSvgProvider.cpp
+)
+target_include_directories(skew-forma-qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(skew-forma-qt PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Svg)
+
+set(SOURCES
+    src/main.cpp
     src/SkewShellClient.h
     src/SkewShellClient.cpp
     src/LayerWindow.h
@@ -85,6 +92,7 @@ target_include_directories(skew-shell PRIVATE
 target_compile_definitions(skew-shell PRIVATE HAVE_LAYERSHELLQT6=${HAVE_LAYERSHELLQT6})
 
 target_link_libraries(skew-shell PRIVATE
+    skew-forma-qt
     Qt6::Core
     Qt6::Gui
     Qt6::GuiPrivate
@@ -127,3 +135,17 @@ else()
 endif()
 
 install(TARGETS skew-shell RUNTIME DESTINATION bin)
+
+# Skew Control (settings app): an ordinary Qt Quick window on the same Forma
+# components, themed over org.skewlinux.Theme1.
+add_executable(skew-control
+    src/control/main.cpp
+    src/control/ThemeClient.h
+    src/control/ThemeClient.cpp
+    control.qrc
+)
+target_include_directories(skew-control PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
+target_link_libraries(skew-control PRIVATE skew-forma-qt Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
+    Qt6::QuickControls2 Qt6::DBus)
+install(TARGETS skew-control RUNTIME DESTINATION bin)
+install(FILES data/org.skewlinux.Control.desktop DESTINATION share/applications)

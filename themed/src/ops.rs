@@ -201,6 +201,19 @@ pub fn exports() -> Result<Vec<String>, String> {
     Ok(export::export_all(&current(&path)?, &home)?.hints)
 }
 
+/// Sort key that puts a base image before its numbered variants
+/// (`dusk`, `dusk-2`, `dusk-bird`, `dusk-bird-2`) instead of plain byte order
+/// (`dusk-2`, `dusk-bird-2`, `dusk-bird`, `dusk`).
+fn display_order(p: &Path) -> (String, u32) {
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    match stem.rsplit_once('-') {
+        Some((base, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => {
+            (base.to_owned(), n.parse().unwrap_or(u32::MAX))
+        }
+        _ => (stem.to_owned(), 1),
+    }
+}
+
 /// An installed wallpaper offered in the picker.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Wallpaper {
@@ -247,7 +260,7 @@ pub fn list_wallpapers(dirs: &[PathBuf]) -> Vec<Wallpaper> {
                 })
             })
             .collect();
-        images.sort();
+        images.sort_by_key(|p| display_order(p));
         for image in images {
             let Some(path) = image.to_str().map(str::to_owned) else {
                 continue;
@@ -307,7 +320,14 @@ mod tests {
     fn lists_images_with_palette_names() {
         let dir = std::env::temp_dir().join(format!("skew-themed-list-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for f in ["b.png", "a.jpg", "notes.txt"] {
+        for f in [
+            "b.png",
+            "a.jpg",
+            "notes.txt",
+            "a-2.jpg",
+            "a-bird.jpg",
+            "a-bird-2.jpg",
+        ] {
             std::fs::write(dir.join(f), b"x").unwrap();
         }
         std::fs::write(
@@ -320,7 +340,16 @@ mod tests {
             .iter()
             .map(|w| (w.name.as_str(), w.appearance.as_str()))
             .collect();
-        assert_eq!(names, [("a", ""), ("Bee", "light")]);
+        assert_eq!(
+            names,
+            [
+                ("a", ""),
+                ("a-2", ""),
+                ("a-bird", ""),
+                ("a-bird-2", ""),
+                ("Bee", "light")
+            ]
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

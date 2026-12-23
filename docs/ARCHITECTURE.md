@@ -30,6 +30,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 |---|---|---|---|
 | `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
 | Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, component gallery (notifications/OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1` (foreign-toplevel, ext-workspace, D-Bus planned) |
+| Skew Control `[partial]` | Qt6/QML (`shell/`, shares Forma QML components via the `skew-forma-qt` library) | Settings app; Appearance page (wallpaper picker, dark/light, accent, style, roundness, motion) | D-Bus `org.skewlinux.Theme1` (Settings1 planned) |
 | `skew-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.skewlinux.Settings1` |
 | `skew-themed` `[impl]` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/terminal; Qt planned) | D-Bus `org.skewlinux.Theme1` (D-018), generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
@@ -45,7 +46,8 @@ Rules:
 Object `/org/skewlinux/Theme1` on the session bus, served by `skew-themed serve`.
 - Properties (read-only, strings unless noted): `Name`, `Mode` (wallpaper | colors |
   palette), `Appearance` (dark | light), `Variant`, `Seed` (`#RRGGBB`), `Wallpaper`
-  (path or ""), `Roundness` (d, 0–1.5), `Motion` (off | reduced | default | playful).
+  (path or ""), `Roundness` (d, 0–1.5), `Motion` (off | reduced | default | playful), `Colors` (a{ss}: resolved
+  colour roles for the current appearance, e.g. `on-surface` → `#E6E1DC`).
 - Methods: `SetWallpaper(s path, s appearance)` (auto | dark | light),
   `SetColor(s hex)`, `SetAppearance(s)`, `SetVariant(s)`, `SetRoundness(d)`,
   `SetMotion(s)`, `Reset()`, `Wallpapers() → a(sss)` (path, name, palette appearance).

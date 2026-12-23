@@ -42,6 +42,7 @@ sleep 2
 expect "external edit is read" "$(get Motion)" "reduced"
 expect "Wallpapers lists the official set" "$(call org.skewlinux.Theme1.Wallpapers)" "Amber Horizon (Bird)"
 call org.skewlinux.Theme1.Reset >/dev/null
+expect "Colors carries resolved roles" "$(get Colors)" "'on-surface'"
 expect "Reset restores the default" "$(get Seed)" "#FFB547"
 sleep 1
 kill "$mon"

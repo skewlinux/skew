@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Skew Control
+GenericName=Settings
+Comment=Wallpaper, colours, shape and motion
+Exec=skew-control
+Icon=preferences-desktop
+Categories=Settings;DesktopSettings;
+Keywords=settings;appearance;wallpaper;theme;colour;color;dark;light;
+StartupNotify=true

@@ -273,7 +273,8 @@ void SearchModel::rebuildAllEntries()
         true,
     });
 
-    // Settings
+    // Settings: one entry per Skew Control page that exists (Keyboard and
+    // Displays are added with their pages, not before).
     m_allEntries.append({
         QStringLiteral("settings:general"),
         QStringLiteral("Skew Control — Settings"),
@@ -295,30 +296,6 @@ void SearchModel::rebuildAllEntries()
         QStringLiteral("◐"),
         QStringLiteral("settings:appearance"),
         QStringLiteral("theme forma accent dark light wallpaper"),
-        QString(),
-        true,
-    });
-    m_allEntries.append({
-        QStringLiteral("settings:keyboard"),
-        QStringLiteral("Keyboard & Shortcuts"),
-        QStringLiteral("Keybinding presets and custom shortcuts"),
-        QStringLiteral("settings"),
-        QStringLiteral("Settings"),
-        QStringLiteral("⌨"),
-        QStringLiteral("settings:keyboard"),
-        QStringLiteral("keybindings shortcuts hotkeys omarchy layout"),
-        QString(),
-        true,
-    });
-    m_allEntries.append({
-        QStringLiteral("settings:display"),
-        QStringLiteral("Displays & Scale"),
-        QStringLiteral("Resolution, fractional scaling, and output arrangement"),
-        QStringLiteral("settings"),
-        QStringLiteral("Settings"),
-        QStringLiteral("▭"),
-        QStringLiteral("settings:display"),
-        QStringLiteral("monitor screen hidpi scale resolution"),
         QString(),
         true,
     });
