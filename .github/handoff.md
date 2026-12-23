@@ -67,7 +67,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 2. Headless backend for multi-output tests; fractional-scale protocol.
 3. Then M3 (real DRM session) — ask the owner before starting.
 Release plan (ROADMAP v1.0): first public release is v1.0; release workflow builds
-amd64 + arm64 ISOs; Skew APT mirror on GitHub Pages once the owner provides the URL.
+amd64 + arm64 ISOs; Skew APT repo on Vercel (separate repo, owner's domain; pending).
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (no direct
 shortcut; M5, optional interim launcher menu if the owner wants it); theme engine with three personalisation modes (D-015, M4/M6);
 installer browser choice Chromium/Chrome (M7).

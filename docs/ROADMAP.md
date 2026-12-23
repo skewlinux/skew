@@ -16,7 +16,7 @@ prove the desktop architecture before visuals, packaging or optional apps.
 | M8 | Skew Studio + `skew` CLI | `skew init/open/stop/export/restore`, trust model, toolchains, Podman services | Planned |
 | M9 | Skew Play | Boot to SteamOS gaming mode, switch to desktop and back (entered from the Super+Esc menu or search, never a direct shortcut) | Planned |
 | M10 | Skew Bridge | Guided WinBoat setup, launcher integration | Planned |
-| v1.0 | First release | Owner decision: no public pre-releases; the first published release is v1.0, once M3–M10 are ready. A GitHub Actions workflow builds amd64 and arm64 ISOs on native runners (`ubuntu-24.04` / `ubuntu-24.04-arm`, free only while the repo is public) and attaches them to a tagged release. Skew's own APT packages are served from a GitHub Pages mirror (URL pending from the owner); Debian packages keep coming from Debian mirrors, as Pages sites are capped at 1 GB | Planned |
+| v1.0 | First release | Owner decision: no public pre-releases; the first published release is v1.0, once M3–M10 are ready. A GitHub Actions workflow builds amd64 and arm64 ISOs on native runners (`ubuntu-24.04` / `ubuntu-24.04-arm`, free only while the repo is public) and attaches them to a tagged release. Skew's own APT packages are served from a Vercel project in a separate repo, behind the owner's own domain (so the host can change without touching installed sources lists); Debian packages keep coming from Debian mirrors. Watch Vercel Hobby limits (100 GB/month transfer, team can be paused when exceeded; 100 MB CLI upload). Repo + ISO checksums signed with a key held in an Actions secret | Planned |
 | Later | Software center, clipboard history, command palette, plugins, AI integrations | | Planned |
 
 ## Major engineering risks
