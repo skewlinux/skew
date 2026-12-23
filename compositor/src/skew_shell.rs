@@ -52,6 +52,7 @@ struct ThemeSnap {
     roundness_milli: u32,
     motion: String,
     colors: Vec<(&'static str, String)>,
+    wallpaper: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +160,7 @@ fn current_theme_snap(state: &Skew) -> ThemeSnap {
         roundness_milli: (theme.roundness.clamp(0.0, 1.5) * 1000.0).round() as u32,
         motion: format!("{:?}", theme.motion).to_lowercase(),
         colors,
+        wallpaper: theme.wallpaper.clone().unwrap_or_default(),
     }
 }
 
@@ -200,6 +202,7 @@ fn send_theme(client: &ZskewShellManagerV1, theme: &ThemeSnap) {
     for (role, hex) in &theme.colors {
         client.theme_color((*role).to_string(), hex.clone());
     }
+    client.theme_wallpaper(theme.wallpaper.clone());
     client.theme_done();
 }
 

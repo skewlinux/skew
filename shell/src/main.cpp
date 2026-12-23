@@ -63,9 +63,24 @@ public:
         clearChrome();
         m_systemMenu.reset();
         m_searchOverlay.reset();
+        m_wallpaper.reset();
     }
 
     void start(bool openSystemMenuOnStart, bool openSearchOnStart) {
+        // Wallpaper: full-output background layer. Exclusive zone -1 keeps it
+        // under panels instead of being pushed aside by their reserved areas.
+        m_wallpaper = makeWindow(
+            QUrl(QStringLiteral("qrc:/qml/shell/Wallpaper.qml")),
+            LayerWindow::Background,
+            LayerWindow::AnchorTop | LayerWindow::AnchorBottom | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+            -1,
+            QMargins(),
+            LayerWindow::KeyboardNone,
+            QStringLiteral("skew-wallpaper"),
+            QSize(0, 0));
+        if (m_wallpaper) {
+            m_wallpaper->present();
+        }
         syncDock();
         applyMode(m_client->mode());
         if (openSystemMenuOnStart) {
@@ -272,6 +287,7 @@ private:
     std::vector<std::unique_ptr<LayerWindow>> m_chrome;
     std::unique_ptr<LayerWindow> m_systemMenu;
     std::unique_ptr<LayerWindow> m_searchOverlay;
+    std::unique_ptr<LayerWindow> m_wallpaper;
     bool m_systemMenuOpen = false;
     bool m_searchOpen = false;
 };

@@ -19,6 +19,7 @@
         <file>qml/shell/ModernTopBar.qml</file>
         <file>qml/shell/SearchOverlay.qml</file>
         <file>qml/shell/SystemMenu.qml</file>
+        <file>qml/shell/Wallpaper.qml</file>
         <file>qml/shell/TilingBar.qml</file>
     </qresource>
     <qresource prefix="/branding">

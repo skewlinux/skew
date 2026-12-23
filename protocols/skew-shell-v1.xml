@@ -111,5 +111,14 @@
     <event name="toggle_overlay">
       <arg name="kind" type="uint"/>
     </event>
+
+    <event name="theme_wallpaper">
+      <description summary="wallpaper image of the current theme">
+        Sent after theme_info and before theme_done. The shell draws this image
+        on the background layer. An empty path means no wallpaper: the shell
+        shows the theme's surface colour.
+      </description>
+      <arg name="path" type="string" summary="absolute path, or empty"/>
+    </event>
   </interface>
 </protocol>

@@ -174,6 +174,9 @@ void SkewShellClient::handleRegistryGlobal(uint32_t name, const char* iface, uin
         [](void* data, zskew_shell_manager_v1*, uint32_t kind) {
             static_cast<SkewShellClient*>(data)->handleToggleOverlay(kind);
         },
+        [](void* data, zskew_shell_manager_v1*, const char* path) {
+            static_cast<SkewShellClient*>(data)->handleThemeWallpaper(path);
+        },
     };
     zskew_shell_manager_v1_add_listener(m_manager, &listener, this);
     emit connectedChanged();
@@ -246,6 +249,7 @@ void SkewShellClient::handleThemeInfo(
     m_pendingRoundness = roundnessMilli / 1000.0;
     m_pendingMotion = QString::fromUtf8(motion ? motion : "default");
     m_pendingColors.clear();
+    m_pendingWallpaper.clear();
 }
 
 void SkewShellClient::handleThemeColor(const char* role, const char* hex) {
@@ -258,10 +262,20 @@ void SkewShellClient::handleThemeColor(const char* role, const char* hex) {
     }
 }
 
+void SkewShellClient::handleThemeWallpaper(const char* path) {
+    m_pendingWallpaper = QString::fromUtf8(path ? path : "");
+}
+
 void SkewShellClient::handleThemeDone() {
     if (m_tokens) {
         m_tokens->applyRemoteTheme(
             m_pendingThemeName, m_pendingThemeDark, m_pendingRoundness, m_pendingMotion, m_pendingColors);
+    }
+    // fromLocalFile percent-encodes, so paths with spaces or '#' load correctly.
+    const QUrl url = m_pendingWallpaper.isEmpty() ? QUrl() : QUrl::fromLocalFile(m_pendingWallpaper);
+    if (url != m_wallpaper) {
+        m_wallpaper = url;
+        emit wallpaperChanged();
     }
 }
 

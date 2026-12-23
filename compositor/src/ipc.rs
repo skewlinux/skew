@@ -187,6 +187,7 @@ struct ThemeInfo {
     error: Option<String>,
     roundness: f64,
     motion: String,
+    wallpaper: Option<String>,
     /// Every colour role as token name → #RRGGBB.
     colors: std::collections::BTreeMap<&'static str, String>,
 }
@@ -258,6 +259,7 @@ fn snapshot(state: &mut Skew) -> Snapshot {
             error: state.theme.error.clone(),
             roundness: state.theme.theme.roundness,
             motion: format!("{:?}", state.theme.theme.motion).to_lowercase(),
+            wallpaper: state.theme.theme.wallpaper.clone(),
             colors: state
                 .theme
                 .scheme

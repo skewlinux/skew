@@ -285,6 +285,35 @@ time.sleep(0.6)
 capture("07-live-theme-light")
 print("ok   live theme reload: Test Light (roundness=0.25) applied")
 
+# 9b. Wallpaper mode: skew-themed extracts the seed, the shell draws the image.
+themed = os.path.join(os.path.dirname(BIN), "skew-themed")
+if not os.path.exists(themed):
+    subprocess.run(["cargo", "build", "-q", "-p", "skew-themed"], check=True)
+wall = os.path.join(os.environ["XDG_RUNTIME_DIR"], "teal wall.png")  # space: URL encoding
+subprocess.run(["convert", "-size", "320x200", "xc:#108090", wall], check=True)
+subprocess.run([themed, "wallpaper", wall], check=True, stdout=subprocess.DEVNULL)
+s, _ = settle(lambda s, ws: (s["theme"].get("wallpaper") or "").endswith("teal wall.png"),
+              "theme wallpaper set by skew-themed")
+assert "skew-wallpaper" in layer_names(s), layer_names(s)
+p = s["theme"]["colors"]["primary"]
+r, g, b = (int(p[i:i + 2], 16) for i in (1, 3, 5))
+assert g > r and b > r, f"teal wallpaper should give a teal primary, got {p}"
+
+def pixel(x, y):
+    xwd = subprocess.Popen(["xwd", "-display", DISP, "-root", "-silent"], stdout=subprocess.PIPE)
+    out = subprocess.run(["convert", "xwd:-", "-crop", f"1x1+{x}+{y}", "-format",
+                          "%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]", "info:"],
+                         stdin=xwd.stdout, capture_output=True, text=True, check=True)
+    xwd.wait(timeout=5)
+    return tuple(int(v) for v in out.stdout.split())
+
+end = time.time() + 5
+while time.time() < end and pixel(1200, 60) != (0x10, 0x80, 0x90):
+    time.sleep(0.2)
+assert pixel(1200, 60) == (0x10, 0x80, 0x90), f"desktop pixel {pixel(1200, 60)} is not the wallpaper"
+capture("07b-wallpaper")
+print("ok   wallpaper: seed extracted (primary " + p + "), image drawn on the background layer")
+
 # 10. Restore default theme and test skew-shell --gallery on workspace 2.
 os.remove(theme_file)
 settle(

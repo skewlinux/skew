@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QHash>
 #include <QObject>
+#include <QUrl>
 #include <QString>
 #include <QVector>
 
@@ -63,6 +64,8 @@ class SkewShellClient : public QObject {
     Q_PROPERTY(QString focusedTitle READ focusedTitle NOTIFY windowsChanged)
     Q_PROPERTY(QString focusedAppId READ focusedAppId NOTIFY windowsChanged)
     Q_PROPERTY(WindowListModel* windows READ windows CONSTANT)
+    // file:// URL of the theme's wallpaper; empty when the theme has none.
+    Q_PROPERTY(QUrl wallpaper READ wallpaper NOTIFY wallpaperChanged)
 
 public:
     explicit SkewShellClient(FormaTokens* tokens, QObject* parent = nullptr);
@@ -78,6 +81,7 @@ public:
     QString focusedTitle() const { return m_focusedTitle; }
     QString focusedAppId() const { return m_focusedAppId; }
     WindowListModel* windows() { return &m_windows; }
+    QUrl wallpaper() const { return m_wallpaper; }
 
     Q_INVOKABLE bool isWorkspaceOccupied(int index) const;
     Q_INVOKABLE void setMode(const QString& mode);
@@ -95,6 +99,7 @@ signals:
     void windowsChanged();
     void toggleSearchRequested();
     void toggleSystemMenuRequested();
+    void wallpaperChanged();
 
 private:
     void flush();
@@ -108,6 +113,7 @@ private:
     void handleThemeColor(const char* role, const char* hex);
     void handleThemeDone();
     void handleToggleOverlay(uint32_t kind);
+    void handleThemeWallpaper(const char* path);
 
     static void onRegistryGlobal(void* data, wl_registry* reg, uint32_t name, const char* iface, uint32_t ver);
     static void onRegistryGlobalRemove(void* data, wl_registry* reg, uint32_t name);
@@ -132,4 +138,6 @@ private:
     double m_pendingRoundness = 1.0;
     QString m_pendingMotion = QStringLiteral("default");
     QHash<QString, QColor> m_pendingColors;
+    QString m_pendingWallpaper;
+    QUrl m_wallpaper;
 };
