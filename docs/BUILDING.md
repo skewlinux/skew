@@ -14,7 +14,7 @@ sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev \
 Rust stable ≥ 1.80 via rustup. For the runtime test and trying it out:
 
 ```bash
-sudo apt install xvfb foot weston imagemagick
+sudo apt install xvfb foot weston xdotool imagemagick
 ```
 
 ## Build, lint, unit test
@@ -32,18 +32,10 @@ cargo test --workspace
 cargo run -- --modifier alt -c foot
 ```
 
-Use `--modifier alt` when the host desktop grabs the Super key. Bindings (Mod = chosen modifier):
-
-| Keys | Action |
-|---|---|
-| Mod+Return | terminal (`--terminal`, default `foot`) |
-| Mod+T / Mod+F / Mod+Space | tiling / floating / toggle layout of this workspace |
-| Mod+Shift+Space | toggle floating exception for focused window (tiling only) |
-| Mod+J / Mod+K | focus next / previous |
-| Mod+Shift+J / K | swap with next / previous |
-| Mod+H / Mod+L | shrink / grow master column |
-| Mod+1..9, Mod+Shift+1..9 | go to / move window to workspace |
-| Mod+Q, Mod+Shift+E | close window, quit |
+Shortcuts default to the Veyra preset (Omarchy-compatible): Super+Return terminal,
+Super+W close, Super+L toggle floating/tiling, Super+Arrows focus, Super+1..9
+workspaces. Other presets and the full lists: [KEYBINDINGS.md](KEYBINDINGS.md).
+Use `--modifier alt` when the host desktop grabs the Super key.
 
 Control it from a client spawned inside (they inherit `VEYRA_SOCKET`), or export it:
 
@@ -60,4 +52,5 @@ target/debug/veyra-compositor msg layout tiling
 
 Starts Xvfb, runs the compositor with two `foot` and one `weston-terminal`, and
 checks the arrangement, geometry restore and that client PIDs survive layout and
-workspace switches. Uses Mesa's software renderer, so it runs in CI containers.
+workspace switches, then injects real key presses with xdotool (skipped if
+missing) to test the default bindings end to end. Uses Mesa's software renderer, so it runs in CI containers.

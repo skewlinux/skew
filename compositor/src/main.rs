@@ -3,6 +3,7 @@ mod grabs;
 mod handlers;
 mod input;
 mod ipc;
+mod keymap;
 mod layout;
 mod state;
 mod winit;
@@ -10,15 +11,17 @@ mod workspace;
 
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 
-use crate::{config::Config, state::Veyra};
+use crate::{config::Config, keymap::Keymap, state::Veyra};
 
 const USAGE: &str = "\
-usage: veyra-compositor [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
+usage: veyra-compositor [--keymap veyra|omarchy|hyprland|windows|macos]
+                        [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
        veyra-compositor msg <command>
 
-msg commands: state | layout floating|tiling|toggle | workspace N |
-              move-to-workspace N | focus next|prev | swap next|prev |
-              toggle-floating | close | spawn CMD | quit
+msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
+              move-to-workspace N | focus/swap next|prev|left|right|up|down |
+              master-ratio DELTA | toggle-floating | close | spawn CMD |
+              spawn-terminal | quit
 msg reads the socket path from $VEYRA_SOCKET.";
 
 fn main() {
@@ -72,7 +75,10 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
 
     let mut event_loop: EventLoop<Veyra> = EventLoop::try_new()?;
     let display: Display<Veyra> = Display::new()?;
-    let mut state = Veyra::new(&mut event_loop, display, config);
+    let mut keymap = Keymap::preset(config.keymap)?;
+    keymap.remap_super(config.modifier);
+    tracing::info!(preset = ?config.keymap, bindings = keymap.len(), "keymap loaded");
+    let mut state = Veyra::new(&mut event_loop, display, config, keymap);
 
     winit::init(&mut event_loop, &mut state)?;
 

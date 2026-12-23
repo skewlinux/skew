@@ -13,18 +13,21 @@ Next: **M2 compositor foundations** (docs/ROADMAP.md).
   (master/stack, gaps, adjustable ratio), floating exceptions in tiling, 9 workspaces,
   move-to-workspace. Clients keep running across all switches.
 - Client-initiated interactive move for floating windows (stores new geometry).
-- Key bindings (docs/BUILDING.md), configurable modifier/terminal via CLI flags.
+- Shortcut presets (`--keymap`): Veyra (= Omarchy + extras, default), Omarchy, Hyprland,
+  Windows, macOS; directional focus/swap, workspace next/prev/back (docs/KEYBINDINGS.md).
+  `--modifier alt` remaps Super for nested use.
 - Debug IPC socket + `veyra-compositor msg` (state/layout/workspace/focus/…).
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe)
 - `cargo fmt --check`, `cargo clippy -D warnings`: clean.
-- `cargo test --workspace`: 17 passed (layout, workspace, config, bindings, IPC parsing).
+- `cargo test --workspace`: 22 passed (layout, directional neighbour, workspace, config, keymap presets, IPC parsing).
 - `scripts/nested-smoke-test.sh`: PASS: 2×foot + weston-terminal mapped; tiling
   with no overlap and clients resized to targets; floating positions restored;
-  floating exception; per-workspace layouts; same client PIDs throughout.
+  floating exception; per-workspace layouts; workspace back; directional focus; real
+  key events via xdotool (Super+L, Super+Right, Super+2); same client PIDs throughout.
 - Screenshot: docs/images/m1-floating-vs-tiling.png.
-- Not tested: interactive input (keyboard bindings and pointer move) by a human in a
-  real nested session; bindings are only unit-tested at the mapping level.
+- Not tested: pointer move grab and click-to-focus (no pointer injection yet); no human
+  has used it interactively yet.
 
 ## Known issues / gaps
 - Interactive resize not implemented (`resize_request` ignored).
@@ -37,7 +40,8 @@ Next: **M2 compositor foundations** (docs/ROADMAP.md).
 
 ## Next actions (M2, in order)
 1. TOML config (`~/.config/veyra/compositor.toml`) with validation and live reload,
-   replacing `config.rs` flags (keep flags as overrides).
+   replacing `config.rs` flags (keep flags as overrides); `[keybindings] preset = "veyra"`
+   plus `[keybindings.bind] "Super+X" = "command"` via `Keymap::from_table`.
 2. Xwayland (Smithay `xwayland` feature) + X11 window management in both layouts.
 3. wlr-layer-shell (exclusive zones shrink `work_area`), xdg-decoration.
 4. Interactive resize (floating) and Mod+drag move/resize.
@@ -52,5 +56,5 @@ cargo run -- --modifier alt -c foot
 ```
 
 ## Decisions made this session
-Debian 13 base (D-001), SteamOS gaming mode (D-008), Forma design system (docs/DESIGN.md,
+Debian 13 base (D-001), SteamOS gaming mode (D-008), shortcut presets with Omarchy as Veyra default (D-012), Forma design system (docs/DESIGN.md,
 D-011), logo in branding/assets (teal #40CDB2, violet #9172F8).

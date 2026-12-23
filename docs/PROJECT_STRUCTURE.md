@@ -9,7 +9,8 @@ compositor/                veyra-compositor (Rust, Smithay)
   src/workspace.rs         Generic workspace model (unit-tested)
   src/layout/              Pure layout policies: floating.rs, tiling.rs
   src/handlers.rs          Wayland protocol handlers
-  src/input.rs             Input routing and key bindings
+  src/input.rs             Input routing
+  src/keymap.rs            Shortcut presets (Veyra/Omarchy/Hyprland/Windows/macOS), combo parsing
   src/grabs.rs             Interactive move grab
   src/ipc.rs               Debug IPC socket (JSON)
   src/winit.rs             Nested backend + rendering

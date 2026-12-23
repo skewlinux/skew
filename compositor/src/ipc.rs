@@ -17,7 +17,7 @@ use serde_json::json;
 use smithay::reexports::calloop::{generic::Generic, EventLoop, Interest, Mode, PostAction};
 
 use crate::{
-    layout::{LayoutKind, Rect},
+    layout::{Direction, LayoutKind, Rect},
     state::{rect_of, toplevel_info, Action, Veyra},
 };
 
@@ -90,18 +90,34 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 LayoutKind::parse(other).ok_or("layout must be floating|tiling|toggle")?,
             )),
         },
-        "workspace" => Action::Workspace(num()?),
+        "workspace" => match arg {
+            "next" => Action::WorkspaceRelative(1),
+            "prev" => Action::WorkspaceRelative(-1),
+            "back" => Action::WorkspaceBack,
+            _ => Action::Workspace(num()?),
+        },
         "move-to-workspace" => Action::MoveToWorkspace(num()?),
         "focus" => match arg {
             "next" => Action::FocusStep(1),
             "prev" => Action::FocusStep(-1),
-            _ => return Err("focus must be next|prev".into()),
+            d => Action::FocusDir(
+                Direction::parse(d).ok_or("focus must be next|prev|left|right|up|down")?,
+            ),
         },
         "swap" => match arg {
             "next" => Action::SwapStep(1),
             "prev" => Action::SwapStep(-1),
-            _ => return Err("swap must be next|prev".into()),
+            d => Action::SwapDir(
+                Direction::parse(d).ok_or("swap must be next|prev|left|right|up|down")?,
+            ),
         },
+        "master-ratio" => Action::MasterRatio(
+            arg.parse::<f32>()
+                .ok()
+                .filter(|v| v.is_finite() && v.abs() <= 0.5)
+                .ok_or("master-ratio needs a delta between -0.5 and 0.5")?,
+        ),
+        "spawn-terminal" => Action::SpawnTerminal,
         "toggle-floating" => Action::ToggleFloating,
         "close" => Action::Close,
         "spawn" if !arg.is_empty() => Action::Spawn(arg.to_string()),
@@ -215,6 +231,8 @@ mod tests {
         assert!(parse_command("layout spiral").is_err());
         assert!(parse_command("workspace x").is_err());
         assert!(parse_command("spawn").is_err());
+        assert!(parse_command("master-ratio NaN").is_err());
+        assert!(parse_command("focus sideways").is_err());
         assert!(parse_command("").is_err());
     }
 }

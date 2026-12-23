@@ -6,7 +6,9 @@
 //! geometry are kept, which is what lets a running application survive a
 //! floating <-> tiling switch untouched.
 
-use crate::layout::{cascade_position, master_stack, LayoutKind, Rect, TilingParams};
+use crate::layout::{
+    cascade_position, master_stack, neighbor, Direction, LayoutKind, Rect, TilingParams,
+};
 
 #[derive(Debug, Clone)]
 struct Entry<W> {
@@ -137,6 +139,31 @@ impl<W: Clone + PartialEq> Workspace<W> {
     /// Toggle a floating exception. Only meaningful under a tiling policy;
     /// under floating every window already floats, so this is a no-op
     /// rather than a hidden flag that surprises the user later.
+    /// Focus the window nearest in `dir`, using the on-screen `placed` rects.
+    pub fn focus_direction(&mut self, placed: &[(W, Rect)], dir: Direction) {
+        if let Some(target) = self.directional_target(placed, dir) {
+            self.focus(&target);
+        }
+    }
+
+    /// Swap the focused window with the one nearest in `dir`; focus follows it.
+    pub fn swap_direction(&mut self, placed: &[(W, Rect)], dir: Direction) {
+        let (Some(cur), Some(target)) = (self.focused, self.directional_target(placed, dir)) else {
+            return;
+        };
+        if let Some(other) = self.index_of(&target) {
+            self.entries.swap(cur, other);
+            self.focused = Some(other);
+        }
+    }
+
+    fn directional_target(&self, placed: &[(W, Rect)], dir: Direction) -> Option<W> {
+        let focused = self.focused()?;
+        let from = placed.iter().position(|(w, _)| w == focused)?;
+        let rects: Vec<Rect> = placed.iter().map(|(_, r)| *r).collect();
+        neighbor(&rects, from, dir).map(|i| placed[i].0.clone())
+    }
+
     pub fn toggle_force_floating(&mut self, w: &W) {
         if self.layout != LayoutKind::Tiling {
             return;
@@ -267,6 +294,23 @@ mod tests {
         w.toggle_force_floating(&1);
         w.layout = LayoutKind::Tiling;
         assert!(!w.is_floating(&1));
+    }
+
+    #[test]
+    fn directional_focus_and_swap() {
+        let mut w = ws(3);
+        w.layout = LayoutKind::Tiling;
+        let placed: Vec<(u32, Rect)> = w
+            .arrange(AREA)
+            .into_iter()
+            .map(|p| (p.window, p.rect))
+            .collect();
+        w.focus(&1);
+        w.focus_direction(&placed, Direction::Right);
+        assert_eq!(w.focused(), Some(&2));
+        w.swap_direction(&placed, Direction::Left);
+        assert_eq!(w.windows().copied().collect::<Vec<_>>(), vec![2, 1, 3]);
+        assert_eq!(w.focused(), Some(&2));
     }
 
     #[test]

@@ -4,60 +4,16 @@ use smithay::{
         KeyState, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
     },
     input::{
-        keyboard::{keysyms as ks, FilterResult, ModifiersState},
+        keyboard::FilterResult,
         pointer::{AxisFrame, ButtonEvent, MotionEvent},
     },
     utils::SERIAL_COUNTER,
 };
 
 use crate::{
-    config::Modifier,
-    layout::LayoutKind,
+    keymap::{lower_latin, Mods},
     state::{Action, Veyra},
 };
-
-/// Map a key press to a compositor action. `sym` is the unmodified
-/// (level-1) keysym so Shift+1 still reads as `1`.
-pub fn binding(
-    modifier: Modifier,
-    terminal: &str,
-    mods: &ModifiersState,
-    sym: u32,
-) -> Option<Action> {
-    let held = match modifier {
-        Modifier::Super => mods.logo,
-        Modifier::Alt => mods.alt,
-        Modifier::Ctrl => mods.ctrl,
-    };
-    if !held {
-        return None;
-    }
-    let shift = mods.shift;
-    Some(match sym {
-        ks::KEY_Return => Action::Spawn(terminal.to_string()),
-        ks::KEY_t => Action::SetLayout(Some(LayoutKind::Tiling)),
-        ks::KEY_f => Action::SetLayout(Some(LayoutKind::Floating)),
-        ks::KEY_space if shift => Action::ToggleFloating,
-        ks::KEY_space => Action::SetLayout(None),
-        ks::KEY_j if shift => Action::SwapStep(1),
-        ks::KEY_k if shift => Action::SwapStep(-1),
-        ks::KEY_j => Action::FocusStep(1),
-        ks::KEY_k => Action::FocusStep(-1),
-        ks::KEY_h => Action::MasterRatio(-0.05),
-        ks::KEY_l => Action::MasterRatio(0.05),
-        ks::KEY_q => Action::Close,
-        ks::KEY_e if shift => Action::Quit,
-        ks::KEY_1..=ks::KEY_9 => {
-            let n = (sym - ks::KEY_1 + 1) as usize;
-            if shift {
-                Action::MoveToWorkspace(n)
-            } else {
-                Action::Workspace(n)
-            }
-        }
-        _ => return None,
-    })
-}
 
 impl Veyra {
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
@@ -66,7 +22,6 @@ impl Veyra {
                 let serial = SERIAL_COUNTER.next_serial();
                 let time = Event::time_msec(&event);
                 let pressed = event.state() == KeyState::Pressed;
-                let (modifier, terminal) = (self.config.modifier, self.config.terminal.clone());
                 let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
                 let action = keyboard.input::<Option<Action>, _>(
                     self,
@@ -74,10 +29,15 @@ impl Veyra {
                     event.state(),
                     serial,
                     time,
-                    |_, mods, handle| {
-                        let sym = handle.raw_latin_sym_or_raw_current_sym().map(|s| s.raw());
-                        match sym.and_then(|s| binding(modifier, &terminal, mods, s)) {
-                            Some(action) if pressed => FilterResult::Intercept(Some(action)),
+                    |state, mods, handle| {
+                        // Level-1 keysym so Shift+1 still reads as `1` (layout-aware for latin keys).
+                        let sym = handle
+                            .raw_latin_sym_or_raw_current_sym()
+                            .map(|s| lower_latin(s.raw()));
+                        match sym.and_then(|s| state.keymap.lookup(Mods::from(mods), s)) {
+                            Some(action) if pressed => {
+                                FilterResult::Intercept(Some(action.clone()))
+                            }
                             Some(_) => FilterResult::Intercept(None),
                             None => FilterResult::Forward,
                         }
@@ -159,42 +119,5 @@ impl Veyra {
             }
             _ => {}
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn mods(logo: bool, shift: bool) -> ModifiersState {
-        ModifiersState {
-            logo,
-            shift,
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn bindings_require_modifier() {
-        assert_eq!(
-            binding(Modifier::Super, "foot", &mods(false, false), ks::KEY_t),
-            None
-        );
-        assert_eq!(
-            binding(Modifier::Super, "foot", &mods(true, false), ks::KEY_t),
-            Some(Action::SetLayout(Some(LayoutKind::Tiling)))
-        );
-    }
-
-    #[test]
-    fn workspace_bindings() {
-        assert_eq!(
-            binding(Modifier::Super, "foot", &mods(true, false), ks::KEY_3),
-            Some(Action::Workspace(3))
-        );
-        assert_eq!(
-            binding(Modifier::Super, "foot", &mods(true, true), ks::KEY_9),
-            Some(Action::MoveToWorkspace(9))
-        );
     }
 }

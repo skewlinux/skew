@@ -1,0 +1,84 @@
+# Keyboard shortcuts
+
+Select a preset with `--keymap veyra|omarchy|hyprland|windows|macos` (default `veyra`).
+Planned: chosen in the installer (M7) and in Veyra Control (M6); custom bindings in
+`compositor.toml` (M2) using the same `"Mods+Key" = "command"` format as
+`compositor/src/keymap.rs`, layered over a preset.
+
+Commands use the IPC grammar (`veyra-compositor --help`), so any binding can also be
+run as `veyra-compositor msg <command>`. In a nested session where the host grabs
+Super, `--modifier alt` moves every Super binding to Alt.
+
+Only implemented commands are bound. A source-OS shortcut whose feature doesn't
+exist yet is listed under "Not yet bound", not mapped to something different.
+
+## Veyra (default) = Omarchy + extras
+
+Every Omarchy binding below, plus these on keys Omarchy leaves free:
+
+| Keys | Command |
+|---|---|
+| Super+L | layout toggle (floating ↔ tiling for this workspace) |
+| Super+Ctrl+Alt+T / F | layout tiling / floating |
+
+## Omarchy
+Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindings.conf` (checked 2026-12-23).
+
+| Keys | Command |
+|---|---|
+| Super+Return | terminal |
+| Super+W | close window |
+| Super+Shift+V | toggle floating (tiling layout) |
+| Super+Arrows | focus left/right/up/down |
+| Super+Shift+Arrows | swap left/right/up/down |
+| Super+1..9 / Super+Shift+1..9 | workspace / move window to workspace |
+| Super+Tab / Super+Shift+Tab | next / previous workspace |
+| Super+Ctrl+Tab | former workspace |
+| Alt+Tab / Alt+Shift+Tab | cycle windows |
+| Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
+
+Not yet bound: Super+Space launcher, Super+Escape system menu, Super+K key help,
+Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
+Super+mouse move/resize, Super+scroll workspaces, Super+Shift+Return/B browser,
+Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/menu keys.
+
+## Hyprland (example config, mainMod = Super)
+
+| Keys | Command |
+|---|---|
+| Super+Q | terminal |
+| Super+C | close window |
+| Super+M | quit session |
+| Super+V | toggle floating |
+| Super+Arrows | focus |
+| Super+1..9 / Super+Shift+1..9 | workspace / move to workspace |
+
+Not yet bound: Super+R launcher, Super+E file manager, Super+P pseudo, Super+J split,
+Super+S special workspace, Super+mouse move/resize.
+
+## Windows
+
+| Keys | Command |
+|---|---|
+| Ctrl+Alt+T | terminal (Linux convention; Windows has none) |
+| Alt+F4 | close window |
+| Alt+Tab / Alt+Shift+Tab | cycle windows |
+| Win+Ctrl+Right / Left | next / previous desktop |
+
+Not yet bound: Win (start menu), Win+Arrows snap/maximise, Win+D desktop, Win+E files,
+Win+L lock, Win+Tab task view, Win+Shift+S screenshot, Win+1..9 taskbar apps.
+
+## macOS (Cmd = Super)
+
+| Keys | Command |
+|---|---|
+| Cmd+Return | terminal (addition) |
+| Cmd+W | close window |
+| Cmd+Tab / Cmd+Shift+Tab, Cmd+` | cycle windows |
+| Ctrl+Right / Left, Ctrl+1..9 | next / previous / numbered Space |
+
+Not yet bound: Cmd+Space Spotlight, Cmd+Q quit app, Cmd+H hide, Cmd+M minimise,
+Ctrl+Up Mission Control, Cmd+Shift+3/4/5 screenshots.
+
+## All presets
+Ctrl+Alt+BackSpace quits the compositor (emergency exit).

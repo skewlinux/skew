@@ -40,9 +40,9 @@ done
 [ -n "${SOCK:-}" ] || { echo "FAIL: compositor did not start"; cat "$WORK/comp.log"; exit 1; }
 export VEYRA_SOCKET=$SOCK
 
-python3 - "$BIN" "$WORK/comp.log" <<'PY'
-import json, subprocess, sys, time
-BIN, LOG = sys.argv[1], sys.argv[2]
+python3 - "$BIN" "$WORK/comp.log" "$DISP" <<'PY'
+import json, os, shutil, subprocess, sys, time
+BIN, LOG, DISP = sys.argv[1], sys.argv[2], sys.argv[3]
 
 def msg(cmd):
     out = subprocess.run([BIN, "msg", *cmd.split()], capture_output=True, text=True, timeout=5)
@@ -112,5 +112,34 @@ msg("workspace 1")
 ws = settle(lambda ws: len(ws["windows"]) == 2 and ws["layout"] == "tiling", "workspace 1 restored")
 assert pids() == start_pids, "clients died during workspace switches"
 print("ok   per-workspace layouts; windows survive workspace switches")
+
+msg("workspace 3"); msg("workspace back")
+s, ws = windows()
+assert s["active_workspace"] == 1, s["active_workspace"]
+msg("focus left")
+ws = settle(lambda ws: ws["windows"][0]["focused"], "directional focus to master")
+print("ok   workspace back + directional focus")
+
+# Real key presses through X11 -> winit -> keymap (default Veyra/Omarchy preset).
+if shutil.which("xdotool"):
+    def key(combo):
+        subprocess.run(["xdotool", "key", combo], check=True, env=xenv, timeout=5)
+    xenv = {**os.environ, "DISPLAY": DISP}
+    win = subprocess.run(["xdotool", "search", "--name", "^Veyra \\(nested\\)$"], capture_output=True, text=True,
+                         env=xenv, timeout=5).stdout.split()
+    assert win, "nested compositor window not found on the X display"
+    subprocess.run(["xdotool", "windowfocus", win[0]], check=True, env=xenv, timeout=5)
+    key("super+l")  # Veyra: toggle layout (tiling -> floating)
+    settle(lambda ws: ws["layout"] == "floating", "Super+L toggles layout")
+    key("super+l")
+    settle(lambda ws: ws["layout"] == "tiling", "Super+L toggles back")
+    key("super+Right")  # Omarchy: focus right
+    settle(lambda ws: not ws["windows"][0]["focused"], "Super+Right moves focus")
+    key("super+2")
+    settle(lambda ws: ws["index"] == 2, "Super+2 switches workspace")
+    assert pids() == start_pids
+    print("ok   key bindings via real key events (Super+L, Super+Right, Super+2)")
+else:
+    print("skip key-event checks (xdotool not installed)")
 print("PASS")
 PY

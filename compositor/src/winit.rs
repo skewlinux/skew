@@ -13,19 +13,28 @@ use smithay::{
     },
     desktop::space::render_output,
     output::{Mode, Output, PhysicalProperties, Subpixel},
-    reexports::calloop::EventLoop,
+    reexports::{
+        calloop::EventLoop,
+        winit::{dpi::LogicalSize, window::WindowAttributes},
+    },
     utils::Transform,
 };
 
 use crate::state::Veyra;
 
+/// Host window title; scripts/nested-smoke-test.sh looks the window up by it.
+pub const NESTED_WINDOW_TITLE: &str = "Veyra (nested)";
 const BACKGROUND: [f32; 4] = [0.075, 0.08, 0.095, 1.0];
 
 pub fn init(
     event_loop: &mut EventLoop<Veyra>,
     state: &mut Veyra,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let (mut backend, winit) = winit::init::<GlesRenderer>()?;
+    let attributes = WindowAttributes::default()
+        .with_inner_size(LogicalSize::new(1280.0, 800.0))
+        .with_title(NESTED_WINDOW_TITLE)
+        .with_visible(true);
+    let (mut backend, winit) = winit::init_from_attributes::<GlesRenderer>(attributes)?;
     let mode = Mode {
         size: backend.window_size(),
         refresh: 60_000,

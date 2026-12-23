@@ -25,7 +25,8 @@ use smithay::{
 
 use crate::{
     config::Config,
-    layout::{LayoutKind, Rect},
+    keymap::Keymap,
+    layout::{Direction, LayoutKind, Rect},
     workspace::{Placement, Workspace},
 };
 
@@ -35,13 +36,22 @@ pub const WORKSPACE_COUNT: usize = 9;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
     Spawn(String),
+    /// Spawn the configured terminal.
+    SpawnTerminal,
     /// `None` toggles between floating and tiling.
     SetLayout(Option<LayoutKind>),
     ToggleFloating,
     FocusStep(isize),
     SwapStep(isize),
+    FocusDir(Direction),
+    SwapDir(Direction),
     MasterRatio(f32),
+    /// 1-based workspace number.
     Workspace(usize),
+    /// Next/previous workspace, wrapping.
+    WorkspaceRelative(isize),
+    /// The workspace that was active before the current one.
+    WorkspaceBack,
     MoveToWorkspace(usize),
     Close,
     Quit,
@@ -53,11 +63,13 @@ pub struct Veyra {
     pub display_handle: DisplayHandle,
     pub loop_signal: LoopSignal,
     pub config: Config,
+    pub keymap: Keymap,
 
     pub space: Space<Window>,
     pub popups: PopupManager,
     pub workspaces: Vec<Workspace<Window>>,
     pub active: usize,
+    pub previous_active: usize,
     /// Target geometry from the last arrange (reported over IPC).
     pub targets: Vec<(Window, Rect)>,
 
@@ -73,7 +85,12 @@ pub struct Veyra {
 }
 
 impl Veyra {
-    pub fn new(event_loop: &mut EventLoop<Self>, display: Display<Self>, config: Config) -> Self {
+    pub fn new(
+        event_loop: &mut EventLoop<Self>,
+        display: Display<Self>,
+        config: Config,
+        keymap: Keymap,
+    ) -> Self {
         let dh = display.handle();
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
@@ -94,10 +111,12 @@ impl Veyra {
             display_handle: dh,
             loop_signal: event_loop.get_signal(),
             config,
+            keymap,
             space: Space::default(),
             popups: PopupManager::default(),
             workspaces: (0..WORKSPACE_COUNT).map(|_| Workspace::default()).collect(),
             active: 0,
+            previous_active: 0,
             targets: Vec::new(),
             compositor_state,
             xdg_shell_state,
@@ -256,6 +275,7 @@ impl Veyra {
         for w in &old {
             self.space.unmap_elem(w);
         }
+        self.previous_active = self.active;
         self.active = idx;
         self.apply_layout();
     }
@@ -277,6 +297,22 @@ impl Veyra {
         tracing::debug!(?action, "action");
         match action {
             Action::Spawn(cmd) => self.spawn(&cmd)?,
+            Action::SpawnTerminal => self.spawn(&self.config.terminal.clone())?,
+            Action::FocusDir(dir) => {
+                let placed = self.targets.clone();
+                self.ws_mut().focus_direction(&placed, dir);
+                self.update_focus();
+            }
+            Action::SwapDir(dir) => {
+                let placed = self.targets.clone();
+                self.ws_mut().swap_direction(&placed, dir);
+                self.apply_layout();
+            }
+            Action::WorkspaceRelative(d) => {
+                let n = WORKSPACE_COUNT as isize;
+                self.switch_workspace((self.active as isize + d).rem_euclid(n) as usize);
+            }
+            Action::WorkspaceBack => self.switch_workspace(self.previous_active),
             Action::SetLayout(kind) => {
                 let ws = self.ws_mut();
                 ws.layout = kind.unwrap_or(ws.layout.toggled());

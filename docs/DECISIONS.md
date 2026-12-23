@@ -63,3 +63,11 @@ Google's material-color-utilities (Apache-2.0), via the maintained Rust port
 (`material-colors` crate) inside a shared `forma` crate. Inter (OFL) is the UI
 typeface; icons are Material Symbols Rounded (Apache-2.0) restyled where needed.
 We take M3's principles and algorithms, not Google branding.
+
+## D-012 Keyboard shortcut presets; Veyra default = Omarchy — Accepted
+Owner requirement: presets for Omarchy, Hyprland, Windows, macOS, Veyra and Custom,
+selectable at install and in settings; Veyra's defaults are Omarchy's so the owner
+doesn't need to relearn them. Presets are data tables of `combo → IPC command`; custom
+bindings layer over a preset in the same format. Unimplemented shortcuts stay unbound
+and are listed in docs/KEYBINDINGS.md. Omarchy changes its bindings over time; the
+table records the commit date it was checked against.

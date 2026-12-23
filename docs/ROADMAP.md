@@ -7,12 +7,12 @@ prove the desktop architecture before visuals, packaging or optional apps.
 |---|---|---|---|
 | M0 | Repository, docs, agent instructions | Docs let a new agent continue | Done |
 | M1 | Nested compositor, floating ↔ tiling | Smoke test: clients survive layout + workspace switches | **Done** |
-| M2 | Compositor foundations | TOML config + live reload; Xwayland; layer-shell; xdg-decoration (SSD); interactive resize; cursor; keyboard layouts; fractional scale; headless backend for multi-output tests | Next |
+| M2 | Compositor foundations | TOML config + live reload (incl. custom key bindings over a preset); Xwayland; layer-shell; xdg-decoration (SSD); interactive resize; cursor; keyboard layouts; fractional scale; headless backend for multi-output tests | Next |
 | M3 | Real session | DRM/KMS, libinput, libseat; multi-monitor; per-output workspaces; launches from greetd/SDDM in a VM | Planned |
 | M4 | Forma in the compositor | `forma` token crate; dynamic colour engine; rounded corners, borders, shadows; spring animation engine (open/close, tiling rearrange, workspace switch); reduced motion | Planned |
 | M5 | Shell v0 + modes | QML panel/launcher/dock/bar; `veyra-shell-v1`; runtime Classic/Modern/Tiling switch; component gallery | Planned |
-| M6 | Services + Veyra Control | settingsd, themed, notifications, portal backend; Appearance page (intensity/roundness/motion sliders) | Planned |
-| M7 | Distribution | live-build ISO, Calamares, Btrfs + snapper rollback, APT repo, update manager, recovery | Planned |
+| M6 | Services + Veyra Control | settingsd, themed, notifications, portal backend; Appearance page (intensity/roundness/motion sliders); Keyboard page with shortcut preset picker | Planned |
+| M7 | Distribution | live-build ISO, Calamares (with shortcut preset step), Btrfs + snapper rollback, APT repo, update manager, recovery | Planned |
 | M8 | Veyra Studio + `veyra` CLI | `veyra init/open/stop/export/restore`, trust model, toolchains, Podman services | Planned |
 | M9 | Veyra Play | Boot to SteamOS gaming mode, switch to desktop and back | Planned |
 | M10 | Veyra Bridge | Guided WinBoat setup, launcher integration | Planned |

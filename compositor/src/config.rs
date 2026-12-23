@@ -19,8 +19,12 @@ impl Modifier {
     }
 }
 
+use crate::keymap::Preset;
+
 #[derive(Debug, Clone)]
 pub struct Config {
+    pub keymap: Preset,
+    /// Replaces Super in every binding (for nested sessions whose host grabs Super).
     pub modifier: Modifier,
     pub terminal: String,
     /// Commands spawned once the compositor is ready.
@@ -30,6 +34,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            keymap: Preset::Veyra,
             modifier: Modifier::Super,
             terminal: "foot".into(),
             startup: Vec::new(),
@@ -48,6 +53,11 @@ impl Config {
                     let v = val("--modifier")?;
                     cfg.modifier =
                         Modifier::parse(&v).ok_or_else(|| format!("unknown modifier '{v}'"))?;
+                }
+                "--keymap" => {
+                    let v = val("--keymap")?;
+                    cfg.keymap =
+                        Preset::parse(&v).ok_or_else(|| format!("unknown keymap '{v}'"))?;
                 }
                 "--terminal" => cfg.terminal = val("--terminal")?,
                 "-c" | "--command" => cfg.startup.push(val("--command")?),
@@ -84,6 +94,7 @@ mod tests {
     #[test]
     fn rejects_bad_input() {
         assert!(parse(&["--modifier", "hyper"]).is_err());
+        assert!(parse(&["--keymap", "amiga"]).is_err());
         assert!(parse(&["--terminal"]).is_err());
         assert!(parse(&["--bogus"]).is_err());
     }

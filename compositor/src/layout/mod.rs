@@ -66,3 +66,67 @@ impl LayoutKind {
         }
     }
 }
+
+/// Screen direction for focus and swap commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+impl Direction {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "left" => Some(Self::Left),
+            "right" => Some(Self::Right),
+            "up" => Some(Self::Up),
+            "down" => Some(Self::Down),
+            _ => None,
+        }
+    }
+}
+
+/// Index of the rect nearest to `rects[from]` in direction `dir`.
+///
+/// Candidates must have their centre strictly on that side. Distance along
+/// the direction counts once, sideways offset twice, so a window straight
+/// ahead beats a closer one off to the side. Ties go to the earliest index.
+pub fn neighbor(rects: &[Rect], from: usize, dir: Direction) -> Option<usize> {
+    let center = |r: &Rect| (2 * r.x + r.w, 2 * r.y + r.h); // doubled to stay integral
+    let (fx, fy) = center(rects.get(from)?);
+    rects
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| *i != from)
+        .filter_map(|(i, r)| {
+            let (cx, cy) = center(r);
+            let (ahead, side) = match dir {
+                Direction::Left => (fx - cx, cy - fy),
+                Direction::Right => (cx - fx, cy - fy),
+                Direction::Up => (fy - cy, cx - fx),
+                Direction::Down => (cy - fy, cx - fx),
+            };
+            (ahead > 0).then_some((ahead + 2 * side.abs(), i))
+        })
+        .min()
+        .map(|(_, i)| i)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neighbor_in_master_stack() {
+        // master on the left, two stacked on the right
+        let r = master_stack(3, Rect::new(0, 0, 1000, 600), &TilingParams::default());
+        assert_eq!(neighbor(&r, 0, Direction::Right), Some(1));
+        assert_eq!(neighbor(&r, 1, Direction::Down), Some(2));
+        assert_eq!(neighbor(&r, 2, Direction::Up), Some(1));
+        assert_eq!(neighbor(&r, 2, Direction::Left), Some(0));
+        assert_eq!(neighbor(&r, 0, Direction::Left), None);
+        assert_eq!(neighbor(&r, 9, Direction::Left), None);
+    }
+}

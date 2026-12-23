@@ -119,10 +119,11 @@ important to the user.
 - Base distribution: Debian 13 stable + backports (docs/DECISIONS.md D-001).
 - Gaming mode: the SteamOS gaming-mode stack (Steam `-gamepadui` inside a
   gamescope session), not a custom UI (docs/DECISIONS.md D-008).
+- Shortcuts: Veyra default preset = Omarchy's bindings (docs/KEYBINDINGS.md, D-012).
 - Build and test:
 
   ```bash
   cargo fmt --all --check && cargo clippy --workspace -- -D warnings
   cargo test --workspace
-  ./scripts/nested-smoke-test.sh   # runtime test, needs Xvfb + weston clients
+  ./scripts/nested-smoke-test.sh   # runtime test: Xvfb, foot, weston-terminal (+ xdotool)
   ```
