@@ -161,10 +161,28 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// Reads `DIR/.skew/project.toml`, validates it and hashes its bytes.
-pub fn load(dir: &Path) -> Result<Loaded, String> {
-    let root = fs::canonicalize(dir)
+/// Finds the project that contains `dir`: `dir` itself or the nearest parent
+/// with `.skew/project.toml`, as git finds `.git`. Returns the canonical
+/// project root, or `None` if no ancestor has a project file. Trust is still
+/// checked against that root's exact file before anything runs.
+pub fn find_root(dir: &Path) -> Result<Option<PathBuf>, String> {
+    let start = fs::canonicalize(dir)
         .map_err(|e| format!("cannot open project directory {}: {e}", dir.display()))?;
+    Ok(start
+        .ancestors()
+        .find(|candidate| project_file_path(candidate).is_file())
+        .map(Path::to_path_buf))
+}
+
+/// Reads the project file of the project containing `dir` (see `find_root`),
+/// validates it and hashes its bytes.
+pub fn load(dir: &Path) -> Result<Loaded, String> {
+    let Some(root) = find_root(dir)? else {
+        return Err(format!(
+            "no {PROJECT_DIR}/{PROJECT_FILE} in {} or any parent directory; run `skew init` first",
+            dir.display()
+        ));
+    };
     let path = project_file_path(&root);
     let bytes = fs::read(&path).map_err(|e| {
         format!(
@@ -290,6 +308,35 @@ mod tests {
         assert!(validate_date("2026-12-23").is_ok());
         assert!(validate_date("2026/12/23").is_err());
         assert!(validate_date("2026-1-23").is_err());
+    }
+
+    #[test]
+    fn find_root_walks_up_to_the_nearest_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let nested = root.join("src/deep");
+        std::fs::create_dir_all(&nested).unwrap();
+        assert_eq!(find_root(&nested).unwrap(), None);
+        assert!(load(&nested).unwrap_err().contains("any parent directory"));
+
+        std::fs::create_dir_all(root.join(PROJECT_DIR)).unwrap();
+        std::fs::write(
+            project_file_path(&root),
+            "name = \"demo\"\ntoolchains = []\nservices = []\ncreated = \"2026-12-23\"\n",
+        )
+        .unwrap();
+        assert_eq!(find_root(&nested).unwrap(), Some(root.clone()));
+        assert_eq!(load(&nested).unwrap().root, root);
+
+        // A nested project wins over its parent.
+        let inner = root.join("src");
+        std::fs::create_dir_all(inner.join(PROJECT_DIR)).unwrap();
+        std::fs::write(
+            project_file_path(&inner),
+            "name = \"inner\"\ntoolchains = []\nservices = []\ncreated = \"2026-12-23\"\n",
+        )
+        .unwrap();
+        assert_eq!(find_root(&nested).unwrap(), Some(inner));
     }
 
     #[test]

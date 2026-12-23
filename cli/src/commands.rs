@@ -134,8 +134,12 @@ pub fn trust_project(dir: &Path, store_path: &Path) -> Result<String, String> {
 
 /// `skew untrust`: removes the trust entry for the project.
 pub fn untrust_project(dir: &Path, store_path: &Path) -> Result<String, String> {
-    let root = fs::canonicalize(dir)
-        .map_err(|e| format!("cannot open project directory {}: {e}", dir.display()))?;
+    // The project file may be gone already; fall back to the directory itself.
+    let root = match project::find_root(dir)? {
+        Some(root) => root,
+        None => fs::canonicalize(dir)
+            .map_err(|e| format!("cannot open project directory {}: {e}", dir.display()))?,
+    };
     if trust::untrust(store_path, &root)? {
         Ok(format!("untrusted {}\n", root.display()))
     } else {

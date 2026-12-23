@@ -1,6 +1,7 @@
 //! `skew`: project files, trust and Podman services (M8 v0, D-024).
 //!
 //! ```text
+//! Commands other than init find the project from DIR or any parent (like git).
 //! skew init [DIR] [--name N] [--toolchain rust|go|node|python]... [--force]
 //! skew status [DIR]
 //! skew trust [DIR]          # review services, then approve this exact project.toml
