@@ -1,0 +1,383 @@
+#include "FormaSpring.h"
+#include "FormaTokens.h"
+#include "LayerWindow.h"
+#include "SearchModel.h"
+#include "SessionActions.h"
+#include "DockAppsModel.h"
+#include "SkewShellClient.h"
+#include "SkewSvgProvider.h"
+
+#include <QCommandLineOption>
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QMetaObject>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QDebug>
+
+#include <cstring>
+#include <filesystem>
+#include <memory>
+
+class ShellOrchestrator : public QObject {
+    Q_OBJECT
+
+public:
+    ShellOrchestrator(
+        QQmlApplicationEngine* engine,
+        FormaTokens* tokens,
+        SkewShellClient* client,
+        SessionActions* actions,
+        SearchModel* search,
+        DockAppsModel* dock,
+        QObject* parent = nullptr)
+        : QObject(parent),
+          m_engine(engine),
+          m_tokens(tokens),
+          m_client(client),
+          m_actions(actions),
+          m_search(search),
+          m_dock(dock) {
+        connect(m_client, &SkewShellClient::modeChanged, this, &ShellOrchestrator::applyMode);
+        connect(m_client, &SkewShellClient::windowsChanged, this, &ShellOrchestrator::syncDock);
+        connect(m_client, &SkewShellClient::toggleSearchRequested, this, &ShellOrchestrator::toggleSearch);
+        connect(m_client, &SkewShellClient::toggleSystemMenuRequested, this, &ShellOrchestrator::toggleSystemMenu);
+
+        connect(m_actions, &SessionActions::spawnRequested, m_client, &SkewShellClient::spawn);
+        connect(m_actions, &SessionActions::quitSessionRequested, m_client, &SkewShellClient::quitSession);
+
+        connect(m_search, &SearchModel::spawnRequested, m_client, &SkewShellClient::spawn);
+        connect(m_search, &SearchModel::modeRequested, m_client, &SkewShellClient::setMode);
+
+        connect(m_dock, &DockAppsModel::spawnRequested, m_client, &SkewShellClient::spawn);
+        connect(m_dock, &DockAppsModel::activateWindowRequested, m_client, &SkewShellClient::activateWindow);
+        connect(m_dock, &DockAppsModel::openSettingsRequested, this, [this]() {
+            m_actions->openSettings(QStringLiteral("general"));
+        });
+    }
+
+    ~ShellOrchestrator() override {
+        clearChrome();
+        m_systemMenu.reset();
+        m_searchOverlay.reset();
+    }
+
+    void start(bool openSystemMenuOnStart, bool openSearchOnStart) {
+        syncDock();
+        applyMode(m_client->mode());
+        if (openSystemMenuOnStart) {
+            QTimer::singleShot(150, this, &ShellOrchestrator::openSystemMenu);
+        } else if (openSearchOnStart) {
+            QTimer::singleShot(150, this, &ShellOrchestrator::openSearch);
+        }
+    }
+
+    Q_INVOKABLE void openSystemMenu() {
+        if (m_searchOpen) {
+            closeSearch();
+        }
+        m_systemMenu = makeWindow(
+            QUrl(QStringLiteral("qrc:/qml/shell/SystemMenu.qml")),
+            LayerWindow::Overlay,
+            LayerWindow::AnchorTop | LayerWindow::AnchorBottom | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+            -1,
+            QMargins(0, 0, 0, 0),
+            LayerWindow::KeyboardExclusive,
+            QStringLiteral("skew-system-menu"),
+            QSize(0, 0));
+        if (m_systemMenu) {
+            m_systemMenu->present();
+            m_systemMenuOpen = true;
+            if (auto* root = m_systemMenu->rootObject()) {
+                QMetaObject::invokeMethod(root, "prepareOpen");
+            }
+        }
+    }
+
+    Q_INVOKABLE void closeSystemMenu() {
+        if (m_systemMenu && m_systemMenuOpen) {
+            m_systemMenu->dismiss();
+            if (auto* raw = m_systemMenu.release()) {
+                raw->deleteLater();
+            }
+            m_systemMenuOpen = false;
+        }
+    }
+
+    Q_INVOKABLE void toggleSystemMenu() {
+        if (m_systemMenuOpen) {
+            closeSystemMenu();
+        } else {
+            openSystemMenu();
+        }
+    }
+
+    Q_INVOKABLE void openSearch() {
+        if (m_systemMenuOpen) {
+            closeSystemMenu();
+        }
+        m_searchOverlay = makeWindow(
+            QUrl(QStringLiteral("qrc:/qml/shell/SearchOverlay.qml")),
+            LayerWindow::Overlay,
+            LayerWindow::AnchorTop | LayerWindow::AnchorBottom | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+            -1,
+            QMargins(0, 0, 0, 0),
+            LayerWindow::KeyboardExclusive,
+            QStringLiteral("skew-search"),
+            QSize(0, 0));
+        if (m_searchOverlay) {
+            m_searchOverlay->present();
+            m_searchOpen = true;
+            if (auto* root = m_searchOverlay->rootObject()) {
+                QMetaObject::invokeMethod(root, "prepareOpen");
+            }
+        }
+    }
+
+    Q_INVOKABLE void closeSearch() {
+        if (m_searchOverlay && m_searchOpen) {
+            m_searchOverlay->dismiss();
+            if (auto* raw = m_searchOverlay.release()) {
+                raw->deleteLater();
+            }
+            m_searchOpen = false;
+        }
+    }
+
+    Q_INVOKABLE void toggleSearch() {
+        if (m_searchOpen) {
+            closeSearch();
+        } else {
+            openSearch();
+        }
+    }
+
+private:
+    std::unique_ptr<LayerWindow> makeWindow(
+        const QUrl& url,
+        LayerWindow::Layer layer,
+        LayerWindow::Anchors anchors,
+        int exclusiveZone,
+        const QMargins& margins,
+        LayerWindow::KeyboardMode kb,
+        const QString& scope,
+        const QSize& desiredSize) {
+        auto win = std::make_unique<LayerWindow>(m_engine);
+        win->setSource(url);
+        if (win->status() == QQuickView::Error) {
+            for (const auto& err : win->errors()) {
+                qWarning() << "skew-shell QML error in" << url << ":" << err.toString();
+            }
+            return nullptr;
+        }
+        win->configureLayer(layer, anchors, exclusiveZone, margins, kb, scope, desiredSize);
+        return win;
+    }
+
+    void clearChrome() {
+        for (auto& w : m_chrome) {
+            if (w) {
+                w->dismiss();
+            }
+        }
+        m_chrome.clear();
+    }
+
+    void applyMode(const QString& mode) {
+        const QString m = mode.toLower();
+        const bool isTiling = (m == QStringLiteral("tiling"));
+        m_tokens->setCompact(isTiling);
+        if (m == m_activeMode && !m_chrome.empty()) {
+            return;
+        }
+        m_activeMode = m;
+        clearChrome();
+
+        if (m == QStringLiteral("modern")) {
+            if (auto topBar = makeWindow(
+                    QUrl(QStringLiteral("qrc:/qml/shell/ModernTopBar.qml")),
+                    LayerWindow::Top,
+                    LayerWindow::AnchorTop | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+                    42,
+                    QMargins(8, 6, 8, 0),
+                    LayerWindow::KeyboardNone,
+                    QStringLiteral("skew-bar"),
+                    QSize(0, 36))) {
+                topBar->present();
+                m_chrome.push_back(std::move(topBar));
+            }
+            if (auto dock = makeWindow(
+                    QUrl(QStringLiteral("qrc:/qml/shell/ModernDock.qml")),
+                    LayerWindow::Top,
+                    LayerWindow::AnchorBottom,
+                    68,
+                    QMargins(0, 0, 0, 8),
+                    LayerWindow::KeyboardNone,
+                    QStringLiteral("skew-dock"),
+                    QSize(460, 60))) {
+                dock->present();
+                m_chrome.push_back(std::move(dock));
+            }
+        } else if (m == QStringLiteral("tiling")) {
+            if (auto bar = makeWindow(
+                    QUrl(QStringLiteral("qrc:/qml/shell/TilingBar.qml")),
+                    LayerWindow::Top,
+                    LayerWindow::AnchorTop | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+                    36,
+                    QMargins(8, 6, 8, 0),
+                    LayerWindow::KeyboardNone,
+                    QStringLiteral("skew-bar"),
+                    QSize(0, 30))) {
+                bar->present();
+                m_chrome.push_back(std::move(bar));
+            }
+        } else {
+            // Classic mode (default): floating bottom taskbar.
+            if (auto panel = makeWindow(
+                    QUrl(QStringLiteral("qrc:/qml/shell/ClassicPanel.qml")),
+                    LayerWindow::Top,
+                    LayerWindow::AnchorBottom | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+                    56,
+                    QMargins(8, 0, 8, 8),
+                    LayerWindow::KeyboardNone,
+                    QStringLiteral("skew-panel"),
+                    QSize(0, 48))) {
+                panel->present();
+                m_chrome.push_back(std::move(panel));
+            }
+        }
+    }
+
+    void syncDock() {
+        QVector<DockWindowEntry> list;
+        const auto& wins = m_client->windows()->entries();
+        list.reserve(wins.size());
+        for (const auto& w : wins) {
+            list.push_back({w.id, w.appId, w.title, w.focused});
+        }
+        m_dock->updateWindows(list);
+    }
+
+    QQmlApplicationEngine* m_engine = nullptr;
+    FormaTokens* m_tokens = nullptr;
+    SkewShellClient* m_client = nullptr;
+    SessionActions* m_actions = nullptr;
+    SearchModel* m_search = nullptr;
+    DockAppsModel* m_dock = nullptr;
+
+    QString m_activeMode;
+    std::vector<std::unique_ptr<LayerWindow>> m_chrome;
+    std::unique_ptr<LayerWindow> m_systemMenu;
+    std::unique_ptr<LayerWindow> m_searchOverlay;
+    bool m_systemMenuOpen = false;
+    bool m_searchOpen = false;
+};
+
+int main(int argc, char* argv[]) {
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "wayland");
+    }
+    bool isGallery = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--gallery") == 0) {
+            isGallery = true;
+            break;
+        }
+    }
+#if !HAVE_LAYERSHELLQT6
+    if (!isGallery && qEnvironmentVariableIsEmpty("QT_WAYLAND_SHELL_INTEGRATION")) {
+        std::error_code ec;
+        const auto exeDir = std::filesystem::canonical("/proc/self/exe", ec).parent_path();
+        if (!ec && !exeDir.empty()) {
+            const QByteArray existing = qgetenv("QT_PLUGIN_PATH");
+            const QByteArray dirBytes = QByteArray::fromStdString(exeDir.string());
+            qputenv("QT_PLUGIN_PATH", existing.isEmpty() ? dirBytes : dirBytes + ":" + existing);
+        }
+        qputenv("QT_WAYLAND_SHELL_INTEGRATION", "skew-layer-shell");
+    }
+#else
+    Q_UNUSED(isGallery);
+#endif
+
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("skew-shell"));
+    app.setOrganizationName(QStringLiteral("Skew Linux"));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("Skew Shell — Forma desktop chrome and overlays"));
+    parser.addHelpOption();
+    QCommandLineOption galleryOpt(QStringLiteral("gallery"), QStringLiteral("Open the Skew Forma component gallery."));
+    QCommandLineOption lightOpt(QStringLiteral("light"), QStringLiteral("Start in light appearance (gallery)."));
+    QCommandLineOption darkOpt(QStringLiteral("dark"), QStringLiteral("Start in dark appearance (gallery)."));
+    QCommandLineOption densityOpt(QStringLiteral("density"), QStringLiteral("Density: comfortable or compact."), QStringLiteral("density"));
+    QCommandLineOption roundnessOpt(QStringLiteral("roundness"), QStringLiteral("Roundness multiplier 0.0..1.5."), QStringLiteral("value"));
+    QCommandLineOption motionOpt(QStringLiteral("motion"), QStringLiteral("Motion level: off|reduced|default|playful."), QStringLiteral("level"));
+    QCommandLineOption openMenuOpt(QStringLiteral("open-system-menu"), QStringLiteral("Open the Super+Esc system menu on startup."));
+    QCommandLineOption openSearchOpt(QStringLiteral("open-search"), QStringLiteral("Open the Super+Space search overlay on startup."));
+    parser.addOptions({galleryOpt, lightOpt, darkOpt, densityOpt, roundnessOpt, motionOpt, openMenuOpt, openSearchOpt});
+    parser.process(app);
+
+    static FormaTokens tokens;
+    FormaSpring::setGlobalTokens(&tokens);
+
+    qmlRegisterSingletonInstance("Skew.Forma", 1, 0, "Forma", &tokens);
+    qmlRegisterType<FormaSpring>("Skew.Forma", 1, 0, "FormaSpring");
+
+    QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
+    engine.addImportPath(QStringLiteral("qrc:/qml"));
+
+    if (parser.isSet(galleryOpt)) {
+        // Gallery owns its theme preview controls unless overridden on CLI.
+        tokens.setRemoteSyncEnabled(false);
+        if (parser.isSet(lightOpt)) {
+            tokens.setDark(false);
+        } else if (parser.isSet(darkOpt)) {
+            tokens.setDark(true);
+        }
+        if (parser.isSet(densityOpt)) {
+            tokens.setCompact(parser.value(densityOpt).toLower() == QStringLiteral("compact"));
+        }
+        if (parser.isSet(roundnessOpt)) {
+            bool ok = false;
+            double r = parser.value(roundnessOpt).toDouble(&ok);
+            if (ok) {
+                tokens.setRoundness(r);
+            }
+        }
+        if (parser.isSet(motionOpt)) {
+            tokens.setMotionLevel(parser.value(motionOpt));
+        }
+
+        engine.load(QUrl(QStringLiteral("qrc:/qml/gallery/GalleryWindow.qml")));
+        if (engine.rootObjects().isEmpty()) {
+            return 1;
+        }
+        return app.exec();
+    }
+
+    SkewShellClient client(&tokens);
+    SessionActions actions;
+    SearchModel search(&actions);
+    DockAppsModel dock;
+    ShellOrchestrator orchestrator(&engine, &tokens, &client, &actions, &search, &dock);
+
+    QQmlContext* ctx = engine.rootContext();
+    ctx->setContextProperty(QStringLiteral("Shell"), &client);
+    ctx->setContextProperty(QStringLiteral("SearchModel"), &search);
+    ctx->setContextProperty(QStringLiteral("SessionActions"), &actions);
+    ctx->setContextProperty(QStringLiteral("DockAppsModel"), &dock);
+    ctx->setContextProperty(QStringLiteral("ShellUI"), &orchestrator);
+
+    if (!client.connectWayland()) {
+        qWarning() << "skew-shell: zskew_shell_manager_v1 not advertised; running with default Forma tokens";
+    }
+    orchestrator.start(parser.isSet(openMenuOpt), parser.isSet(openSearchOpt));
+
+    return app.exec();
+}
+
+#include "main.moc"

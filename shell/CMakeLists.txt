@@ -1,0 +1,129 @@
+cmake_minimum_required(VERSION 3.22)
+project(skew-shell LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
+find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg WaylandClient DBus)
+
+set(HAVE_LAYERSHELLQT6 0)
+find_package(LayerShellQt QUIET)
+if(LayerShellQt_FOUND AND LayerShellQt_VERSION VERSION_GREATER_EQUAL "6.0")
+    message(STATUS "skew-shell: using LayerShellQt ${LayerShellQt_VERSION}")
+    set(HAVE_LAYERSHELLQT6 1)
+else()
+    message(STATUS "skew-shell: using Qt6::WaylandClientPrivate wlr-layer-shell fallback")
+endif()
+
+set(PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../protocols")
+set(GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${GEN_DIR}")
+
+function(add_wayland_protocol NAME XML_FILE)
+    set(HDR "${GEN_DIR}/${NAME}-client-protocol.h")
+    set(SRC "${GEN_DIR}/${NAME}-protocol.c")
+    add_custom_command(
+        OUTPUT "${HDR}"
+        COMMAND "${WAYLAND_SCANNER}" client-header "${XML_FILE}" "${HDR}"
+        DEPENDS "${XML_FILE}"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT "${SRC}"
+        COMMAND "${WAYLAND_SCANNER}" private-code "${XML_FILE}" "${SRC}"
+        DEPENDS "${XML_FILE}"
+        VERBATIM
+    )
+    set(${NAME}_HDR "${HDR}" PARENT_SCOPE)
+    set(${NAME}_SRC "${SRC}" PARENT_SCOPE)
+endfunction()
+
+add_wayland_protocol(skew-shell-v1 "${PROTO_DIR}/skew-shell-v1.xml")
+add_wayland_protocol(wlr-layer-shell-unstable-v1 "${PROTO_DIR}/wlr-layer-shell-unstable-v1.xml")
+pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
+add_wayland_protocol(xdg-shell "${WAYLAND_PROTOCOLS_DIR}/stable/xdg-shell/xdg-shell.xml")
+
+set(SOURCES
+    src/main.cpp
+    src/FormaTokens.h
+    src/FormaTokens.cpp
+    src/FormaSpring.h
+    src/FormaSpring.cpp
+    src/SkewSvgProvider.h
+    src/SkewSvgProvider.cpp
+    src/SkewShellClient.h
+    src/SkewShellClient.cpp
+    src/LayerWindow.h
+    src/LayerWindow.cpp
+    src/DesktopEntryScanner.h
+    src/DesktopEntryScanner.cpp
+    src/SearchModel.h
+    src/SearchModel.cpp
+    src/SessionActions.h
+    src/SessionActions.cpp
+    src/DockAppsModel.h
+    src/DockAppsModel.cpp
+    resources.qrc
+    "${skew-shell-v1_HDR}"
+    "${skew-shell-v1_SRC}"
+)
+
+add_executable(skew-shell ${SOURCES})
+
+target_include_directories(skew-shell PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${GEN_DIR}"
+    ${WAYLAND_CLIENT_INCLUDE_DIRS}
+)
+
+target_compile_definitions(skew-shell PRIVATE HAVE_LAYERSHELLQT6=${HAVE_LAYERSHELLQT6})
+
+target_link_libraries(skew-shell PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::GuiPrivate
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::Svg
+    Qt6::WaylandClient
+    Qt6::DBus
+    ${WAYLAND_CLIENT_LIBRARIES}
+)
+
+if(HAVE_LAYERSHELLQT6)
+    target_link_libraries(skew-shell PRIVATE LayerShellQt::Interface)
+else()
+    add_library(skew-layer-shell MODULE
+        src/WaylandLayerShellPlugin.cpp
+        src/skew-layer-shell.json
+        "${wlr-layer-shell-unstable-v1_HDR}"
+        "${wlr-layer-shell-unstable-v1_SRC}"
+        "${xdg-shell_HDR}"
+        "${xdg-shell_SRC}"
+    )
+    target_include_directories(skew-layer-shell PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${GEN_DIR}"
+        ${WAYLAND_CLIENT_INCLUDE_DIRS}
+    )
+    target_link_libraries(skew-layer-shell PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::WaylandClient
+        Qt6::WaylandClientPrivate
+        ${WAYLAND_CLIENT_LIBRARIES}
+    )
+    set_target_properties(skew-layer-shell PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/wayland-shell-integration"
+    )
+    install(TARGETS skew-layer-shell LIBRARY DESTINATION lib/qt6/plugins/wayland-shell-integration)
+endif()
+
+install(TARGETS skew-shell RUNTIME DESTINATION bin)

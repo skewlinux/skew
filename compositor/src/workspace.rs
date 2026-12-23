@@ -80,6 +80,12 @@ impl<W: Clone + PartialEq> Workspace<W> {
         }
     }
 
+    pub fn clear_force_floating(&mut self, w: &W) {
+        if let Some(i) = self.index_of(w) {
+            self.entries[i].force_floating = false;
+        }
+    }
+
     /// Add a window and focus it. New windows go to the end of the stack.
     pub fn add(&mut self, window: W) {
         if self.contains(&window) {

@@ -130,14 +130,17 @@ important to the user.
   fixed, its colour may follow the theme. Brand amber #FFB547 is the default accent,
   not a fixed scheme: all UI uses theme tokens (D-015).
 - Boot splash: distro/plymouth/ (D-014); test VM: distro/image/.
-- Status: M0–M4 done (M4 = Forma in the compositor); next is M5, the shell
-  (Super+Esc system menu, Super+Space search, desktop modes). Theme file:
-  `~/.config/skew/theme.forma.toml`.
+- Status: M0–M4 done (M4 = Forma in the compositor); M5 (`skew-shell` v0,
+  `Super+Esc` system menu, `Super+Space` search, Classic/Modern/Tiling modes,
+  component gallery) implemented and smoke-tested, with 3 visual polish items
+  pending (`.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
 - Build and test:
 
   ```bash
-  cargo fmt --all --check && cargo clippy --workspace -- -D warnings
+  cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
   cargo test --workspace
+  cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
   ./scripts/nested-smoke-test.sh   # runtime test: Xvfb, foot, weston-terminal (+ xdotool)
   ./scripts/headless-smoke-test.sh # no X/GPU: headless backend, two outputs
+  ./scripts/shell-smoke-test.sh    # runtime test: skew-shell modes, menus, search, gallery
   ```

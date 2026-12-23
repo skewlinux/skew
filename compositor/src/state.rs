@@ -37,7 +37,7 @@ use crate::{
     cursor::CursorState,
     focus::KeyboardFocusTarget,
     keymap::Keymap,
-    layout::{Direction, LayoutKind, Rect},
+    layout::{DesktopMode, Direction, LayoutKind, Rect},
     window::WindowExt,
     workspace::{Placement, Workspace},
 };
@@ -52,8 +52,14 @@ pub enum Action {
     SpawnTerminal,
     /// Spawn the configured browser.
     SpawnBrowser,
-    /// Spawn the configured launcher (search).
+    /// Spawn the configured launcher (or toggle Skew Shell search if default).
     SpawnLauncher,
+    /// Toggle Skew Shell search overlay (falls back to configured launcher).
+    ToggleSearch,
+    /// Toggle Skew Shell system menu (Super+Esc).
+    ToggleSystemMenu,
+    /// Switch desktop mode (classic, modern, tiling).
+    SetMode(DesktopMode),
     /// `None` toggles between floating and tiling.
     SetLayout(Option<LayoutKind>),
     ToggleFloating,
@@ -89,6 +95,10 @@ pub struct Skew {
     pub config_stamp: Option<(std::path::PathBuf, std::time::SystemTime)>,
     /// Active Forma theme (colours, roundness, motion).
     pub theme: crate::theme::ThemeState,
+    /// Active desktop mode (classic, modern, tiling).
+    pub mode: DesktopMode,
+    /// Private `skew-shell-v1` protocol state.
+    pub shell: crate::skew_shell::ShellState,
 
     pub space: Space<Window>,
     pub popups: PopupManager,
@@ -183,6 +193,8 @@ impl Skew {
         let xwayland_shell_state = XWaylandShellState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
+        let shell = crate::skew_shell::ShellState::init(&dh);
+        let mode = config.mode;
         let socket_name = Self::init_wayland_listener(display, event_loop);
         let workspaces = (0..WORKSPACE_COUNT)
             .map(|_| {
@@ -201,6 +213,8 @@ impl Skew {
             loop_signal: event_loop.get_signal(),
             config_stamp: config_stamp(&config),
             theme: crate::theme::ThemeState::load(),
+            mode,
+            shell,
             config,
             cli,
             keymap,
@@ -461,6 +475,29 @@ impl Skew {
             }
         }
         keyboard.set_focus(self, target, SERIAL_COUNTER.next_serial());
+        self.sync_shell();
+    }
+
+    /// Switch the desktop mode (classic, modern, tiling) live at runtime.
+    /// Clients keep running; floating geometry is remembered across switches.
+    pub fn set_mode(&mut self, mode: DesktopMode) {
+        let layout = mode.default_layout();
+        self.mode = mode;
+        self.config.default_layout = layout;
+        for ws in &mut self.workspaces {
+            ws.layout = layout;
+            if layout == LayoutKind::Floating {
+                let wins: Vec<_> = ws.windows().cloned().collect();
+                for w in wins {
+                    if ws.is_floating(&w) {
+                        // Clear any per-window floating exception when returning to floating mode.
+                        ws.clear_force_floating(&w);
+                    }
+                }
+            }
+        }
+        self.apply_all_decorations();
+        self.apply_layout();
     }
 
     /// Record the current on-screen geometry of a floating window.
@@ -498,6 +535,8 @@ impl Skew {
         self.anim.close(window, self.theme.theme.motion);
         if self.is_visible(idx) {
             self.apply_layout();
+        } else {
+            self.sync_shell();
         }
     }
 
@@ -608,6 +647,7 @@ impl Skew {
             }
             keyboard.change_repeat_info(new.keyboard.repeat_rate, new.keyboard.repeat_delay);
         }
+        let mode_changed = new.mode != self.config.mode;
         for ws in &mut self.workspaces {
             ws.tiling = new.tiling;
             if ws.is_empty() {
@@ -620,6 +660,10 @@ impl Skew {
         self.config_error = None;
         self.config_stamp = config_stamp(&self.config);
         self.set_output_scale(self.config.scale);
+        if mode_changed {
+            self.mode = self.config.mode;
+        }
+        self.apply_all_decorations();
         self.apply_layout();
         Ok(())
     }
@@ -630,7 +674,31 @@ impl Skew {
             Action::Spawn(cmd) => self.spawn(&cmd)?,
             Action::SpawnTerminal => self.spawn(&self.config.terminal.clone())?,
             Action::SpawnBrowser => self.spawn(&self.config.browser.clone())?,
-            Action::SpawnLauncher => self.spawn(&self.config.launcher.clone())?,
+            Action::SpawnLauncher => {
+                if !self.config.launcher_custom && self.shell.has_clients() {
+                    self.shell
+                        .send_toggle_overlay(crate::skew_shell::OverlayKind::Search);
+                } else {
+                    self.spawn(&self.config.launcher.clone())?;
+                }
+            }
+            Action::ToggleSearch => {
+                if self.shell.has_clients() {
+                    self.shell
+                        .send_toggle_overlay(crate::skew_shell::OverlayKind::Search);
+                } else {
+                    self.spawn(&self.config.launcher.clone())?;
+                }
+            }
+            Action::ToggleSystemMenu => {
+                if self.shell.has_clients() {
+                    self.shell
+                        .send_toggle_overlay(crate::skew_shell::OverlayKind::SystemMenu);
+                } else {
+                    tracing::info!("system-menu requested but no skew-shell client is connected");
+                }
+            }
+            Action::SetMode(mode) => self.set_mode(mode),
             Action::FocusDir(dir) => {
                 let placed = self.targets.clone();
                 self.ws_mut().focus_direction(&placed, dir);
@@ -649,11 +717,13 @@ impl Skew {
             Action::SetLayout(kind) => {
                 let ws = self.ws_mut();
                 ws.layout = kind.unwrap_or(ws.layout.toggled());
+                self.apply_all_decorations();
                 self.apply_layout();
             }
             Action::ToggleFloating => {
                 if let Some(w) = self.ws().focused().cloned() {
                     self.ws_mut().toggle_force_floating(&w);
+                    self.apply_all_decorations();
                     self.apply_layout();
                 }
             }

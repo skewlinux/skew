@@ -93,6 +93,7 @@ impl CompositorHandler for Skew {
                             self.update_focus();
                         }
                     }
+                    self.sync_shell();
                 }
             }
         }
@@ -324,6 +325,22 @@ impl XdgDecorationHandler for Skew {
 delegate_xdg_decoration!(Skew);
 
 impl Skew {
+    pub fn apply_all_decorations(&self) {
+        for (i, ws) in self.workspaces.iter().enumerate() {
+            for w in ws.windows() {
+                if let Some(toplevel) = w.toplevel() {
+                    let tiled = !self.workspaces[i].is_floating(w);
+                    toplevel.with_pending_state(|s| {
+                        s.decoration_mode = Some(decoration_mode(tiled));
+                    });
+                    if toplevel.is_initial_configure_sent() {
+                        toplevel.send_pending_configure();
+                    }
+                }
+            }
+        }
+    }
+
     fn apply_decoration_policy(&mut self, toplevel: &ToplevelSurface) {
         let tiled = self
             .workspace_of_surface(toplevel.wl_surface())

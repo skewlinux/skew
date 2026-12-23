@@ -28,9 +28,18 @@ compositor/                skew-compositor (Rust, Smithay)
   src/keymap.rs            Shortcut presets (Skew/Omarchy/Hyprland/Windows/macOS), combo parsing
   src/grabs.rs             Interactive move grab
   src/ipc.rs               Debug IPC socket (JSON)
+  src/skew_shell.rs        `skew-shell-v1` protocol handler (modes, tokens, menu/search triggers)
   src/winit.rs             Nested backend + rendering
+protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
+shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend)
+  CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
+  src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models
+  qml/components/          13 shared `Forma*.qml` UI components
+  qml/gallery/             `GalleryWindow.qml` (all components, states, themes, densities)
+  qml/shell/               Mode profiles (`ClassicPanel`, `ModernTopBar`, `ModernDock`, `TilingBar`), `SystemMenu`, `SearchOverlay`
 data/compositor.toml       Annotated example config (validated by a unit test)
-scripts/nested-smoke-test.sh  Headless runtime test
+scripts/nested-smoke-test.sh  Headless runtime test (compositor + Xwayland + waybar)
+scripts/shell-smoke-test.sh   Headless runtime test (`skew-shell` modes, menus, search, theme reload, gallery)
 scripts/*package*             Release tag parser (+ tests) and .deb checker
 .github/workflows/packages.yml  Tag-triggered release of one .deb to skewlinux/packages
 .github/packages.tsv          Releasable packages and their build scripts
@@ -44,6 +53,5 @@ docs/                      Architecture, decisions, roadmap, design, building
 AGENTS.md                  Permanent agent instructions
 ```
 
-Planned top-level directories (create only when work starts): `forma/` (design
-tokens + colour crate), `shell/` (QML), `services/` (Go), `cli/` (Go `skew`),
-`distro/live/` (live ISO, M3).
+Planned top-level directories (create only when work starts): `services/` (Go),
+`cli/` (Go `skew`), `distro/live/` (live ISO, M7).

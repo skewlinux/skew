@@ -91,6 +91,9 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 LayoutKind::parse(other).ok_or("layout must be floating|tiling|toggle")?,
             )),
         },
+        "mode" => Action::SetMode(
+            crate::layout::DesktopMode::parse(arg).ok_or("mode must be classic|modern|tiling")?,
+        ),
         "workspace" => match arg {
             "next" => Action::WorkspaceRelative(1),
             "prev" => Action::WorkspaceRelative(-1),
@@ -121,6 +124,8 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
         "spawn-terminal" => Action::SpawnTerminal,
         "spawn-browser" => Action::SpawnBrowser,
         "spawn-launcher" => Action::SpawnLauncher,
+        "toggle-search" => Action::ToggleSearch,
+        "system-menu" | "toggle-system-menu" => Action::ToggleSystemMenu,
         "reload-config" => Action::ReloadConfig,
         "toggle-floating" => Action::ToggleFloating,
         "close" => Action::Close,
@@ -158,6 +163,8 @@ struct WorkspaceInfo {
 #[derive(Serialize)]
 struct Snapshot {
     ok: bool,
+    mode: crate::layout::DesktopMode,
+    shell_connected: bool,
     active_workspace: usize,
     config_path: Option<String>,
     config_error: Option<String>,
@@ -197,7 +204,7 @@ struct LayerInfo {
     namespace: String,
 }
 
-fn snapshot(state: &Skew) -> Snapshot {
+fn snapshot(state: &mut Skew) -> Snapshot {
     let workspaces = state
         .workspaces
         .iter()
@@ -234,8 +241,11 @@ fn snapshot(state: &Skew) -> Snapshot {
                 .collect(),
         })
         .collect();
+    let shell_connected = state.shell.has_clients();
     Snapshot {
         ok: true,
+        mode: state.mode,
+        shell_connected,
         active_workspace: state.active + 1,
         config_path: state.config.path.as_ref().map(|p| p.display().to_string()),
         config_error: state.config_error.clone(),
@@ -315,11 +325,26 @@ mod tests {
             parse_command("spawn foot -e sh"),
             Ok(Command::Action(Action::Spawn("foot -e sh".into())))
         );
+        assert_eq!(
+            parse_command("mode modern"),
+            Ok(Command::Action(Action::SetMode(
+                crate::layout::DesktopMode::Modern
+            )))
+        );
+        assert_eq!(
+            parse_command("system-menu"),
+            Ok(Command::Action(Action::ToggleSystemMenu))
+        );
+        assert_eq!(
+            parse_command("toggle-search"),
+            Ok(Command::Action(Action::ToggleSearch))
+        );
     }
 
     #[test]
     fn rejects_invalid() {
         assert!(parse_command("layout spiral").is_err());
+        assert!(parse_command("mode gaming").is_err());
         assert!(parse_command("workspace x").is_err());
         assert!(parse_command("spawn").is_err());
         assert!(parse_command("master-ratio NaN").is_err());

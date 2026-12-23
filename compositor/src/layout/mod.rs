@@ -67,6 +67,37 @@ impl LayoutKind {
     }
 }
 
+/// Top-level desktop mode: layout policy plus shell chrome profile.
+///
+/// Gaming mode is a separate gamescope session (D-008) and is not a
+/// compositor mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum DesktopMode {
+    #[default]
+    Classic,
+    Modern,
+    Tiling,
+}
+
+impl DesktopMode {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "classic" => Some(Self::Classic),
+            "modern" => Some(Self::Modern),
+            "tiling" => Some(Self::Tiling),
+            _ => None,
+        }
+    }
+
+    pub fn default_layout(self) -> LayoutKind {
+        match self {
+            Self::Classic | Self::Modern => LayoutKind::Floating,
+            Self::Tiling => LayoutKind::Tiling,
+        }
+    }
+}
+
 /// Screen direction for focus and swap commands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {

@@ -10,13 +10,13 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 │ Apps: Skew Control, Studio, Software, Play launcher, 3rd-party apps │ Qt6/QML, any toolkit
 ├──────────────────────────────────────────────────────────────────────┤
 │ Skew Shell (layer-shell clients): panels, dock, launcher, notifications,  │ Qt6/QML + LayerShellQt
-│ quick settings, overview, lock screen                                │ [planned]
+│ quick settings, overview, lock screen                                │ [partial: v0 + modes]
 ├────────────────────────┬─────────────────────────────────────────────┤
 │ skew-compositor       │ Session services (user D-Bus)               │
 │ Rust + Smithay         │ skew-settingsd, skew-themed, notifyd,     │
 │ window mgmt, layouts,  │ portal backend, studio daemon               │ Go (Rust where it shares
 │ rendering, animation,  ├─────────────────────────────────────────────┤ compositor code)
-│ input [impl: nested]   │ System services (system D-Bus, polkit)      │
+│ input [impl]           │ System services (system D-Bus, polkit)      │
 │                        │ snapshots, updates, hardware, VM lifecycle  │ [planned]
 ├────────────────────────┴─────────────────────────────────────────────┤
 │ Debian 13 base: systemd, PipeWire, NetworkManager, BlueZ, polkit,    │ upstream, unmodified
@@ -29,7 +29,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 | Component | Language | Owns | Talks via |
 |---|---|---|---|
 | `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
-| Skew Shell | Qt6/QML | Panels, dock, launcher, notifications UI, OSDs, lock screen | Wayland layer-shell, foreign-toplevel, ext-workspace, `skew-shell-v1`; D-Bus |
+| Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, component gallery (notifications/OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1` (foreign-toplevel, ext-workspace, D-Bus planned) |
 | `skew-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.skewlinux.Settings1` |
 | `skew-themed` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/Qt/terminal) | D-Bus `org.skewlinux.Theme1`, generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
@@ -43,7 +43,7 @@ Rules:
 
 ## 3. Compositor design
 
-### 3.1 Desktop modes = layout policy + shell profile
+### 3.1 Desktop modes = layout policy + shell profile **[partial: v0]**
 
 The three desktop experiences are **not** three compositors:
 
@@ -56,8 +56,11 @@ The three desktop experiences are **not** three compositors:
 
 A *layout policy* decides window geometry. A *shell profile* decides which
 layer-shell surfaces, shortcuts and decorations are active. Switching mode
-changes both at runtime; client processes are untouched because a layout
-switch only issues new `xdg_toplevel.configure` sizes and positions.
+changes both at runtime (`DesktopMode` + `skew-shell-v1` + `mode` IPC); client
+processes are untouched because a layout switch only issues new
+`xdg_toplevel.configure` sizes and positions. Runtime Classic/Modern/Tiling
+switching with `ClassicPanel`, `ModernTopBar`+`ModernDock`, and `TilingBar` is
+implemented; 3 visual polish issues remain in screenshot verification.
 
 ### 3.2 Window model **[impl]**
 
@@ -66,26 +69,26 @@ switch only issues new `xdg_toplevel.configure` sizes and positions.
 - `workspace.rs` — `Workspace<W>`: ordered windows, focus, layout kind, floating
   exceptions, remembered floating geometry. Generic, unit-tested.
 - `state.rs` — maps placements onto Smithay's `Space`, sends configures, manages focus.
-- 9 workspaces, each with an independent layout policy. Inactive workspaces are
-  unmapped from the `Space`; clients keep running.
+- 9 workspaces, each with an independent layout policy, per-output workspace sets.
+  Inactive workspaces are unmapped from the `Space`; clients keep running.
 
-Planned: per-output workspace sets (M3), more tiling layouts (dwindle, columns,
-monocle, groups/tabs), animated transitions (M4), layout-policy trait if a third
-policy needs per-policy state.
+Planned: more tiling layouts (dwindle, columns, monocle, groups/tabs),
+layout-policy trait if a third policy needs per-policy state.
 
 ### 3.3 Backends
 - winit (nested in X11/Wayland) **[impl]** — development and CI.
-- headless (offscreen, for multi-output tests) **[planned M2]**.
-- DRM/KMS + libinput + libseat **[planned M3]**.
+- headless (offscreen, for multi-output tests) **[impl]**.
+- DRM/KMS + libinput + libseat **[impl: VM-verified]**.
 
 ### 3.4 IPC
 - Debug socket `$XDG_RUNTIME_DIR/skew-<wayland-socket>.sock`, one line in, one JSON
   line out. `skew-compositor msg <cmd>` **[impl]**. Scripting/testing only.
-- Shell ↔ compositor: Wayland protocols (standard first; `skew-shell-v1` for mode
-  switching, overview, Forma tokens) **[planned M5]**.
+- Shell ↔ compositor: Wayland protocols (`wlr-layer-shell` **[impl]**;
+  `skew-shell-v1` for mode switching, system-menu/search triggers, live Forma
+  tokens **[impl]**, overview planned).
 - Desktop services: D-Bus (session bus for user, system bus + polkit for privileged).
 
-### 3.5 Rendering and motion (Forma in the compositor) **[planned M4]**
+### 3.5 Rendering and motion (Forma in the compositor) **[impl]**
 Rounded corners, borders, shadows and selective blur are compositor shaders
 (GLES), driven by Forma tokens. Window open/close/minimise, tiling rearrangement
 and workspace transitions are spring animations evaluated per output frame

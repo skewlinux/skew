@@ -58,7 +58,12 @@ pub fn parse_combo(s: &str) -> Result<Combo, String> {
             other => return Err(format!("unknown modifier '{other}' in '{s}'")),
         }
     }
-    let sym = xkb::keysym_from_name(key, xkb::KEYSYM_CASE_INSENSITIVE);
+    let key_name = if key.eq_ignore_ascii_case("esc") {
+        "Escape"
+    } else {
+        key
+    };
+    let sym = xkb::keysym_from_name(key_name, xkb::KEYSYM_CASE_INSENSITIVE);
     if sym.raw() == xkb::keysyms::KEY_NoSymbol {
         return Err(format!("unknown key '{key}' in '{s}'"));
     }
@@ -132,8 +137,10 @@ fn numbered(prefix: &str, command: &str) -> Vec<(String, String)> {
 const OMARCHY: &[(&str, &str)] = &[
     ("Super+Return", "spawn-terminal"),
     ("Super+Shift+Return", "spawn-browser"),
-    // Omarchy opens its Walker launcher here; Skew uses the configured launcher.
+    // Omarchy opens its Walker launcher here; Skew uses Skew Shell search (or configured launcher).
     ("Super+Space", "spawn-launcher"),
+    // System menu: power, Skew Control, desktop modes, and Switch to Gaming Mode.
+    ("Super+Escape", "system-menu"),
     ("Super+W", "close"),
     ("Super+Shift+V", "toggle-floating"),
     ("Super+Left", "focus left"),
@@ -166,6 +173,7 @@ const SKEW_EXTRAS: &[(&str, &str)] = &[
 /// Hyprland's example config (mainMod = Super).
 const HYPRLAND: &[(&str, &str)] = &[
     ("Super+Q", "spawn-terminal"),
+    ("Super+R", "spawn-launcher"),
     ("Super+C", "close"),
     ("Super+M", "quit"),
     ("Super+V", "toggle-floating"),
@@ -189,6 +197,7 @@ const WINDOWS: &[(&str, &str)] = &[
 /// macOS conventions with Cmd = Super. Cmd+Return (terminal) is an addition.
 const MACOS: &[(&str, &str)] = &[
     ("Super+Return", "spawn-terminal"),
+    ("Super+Space", "spawn-launcher"),
     ("Super+W", "close"),
     ("Super+Tab", "focus next"),
     ("Super+Shift+Tab", "focus prev"),
@@ -407,5 +416,31 @@ mod tests {
         assert!(Keymap::from_table([("Super+W", "explode")]).is_err());
         km.apply_overrides([("Alt+W", "")]).unwrap();
         assert_eq!(km.lookup(alt, ks::KEY_w), None, "empty command unbinds");
+    }
+
+    #[test]
+    fn system_menu_and_no_gaming_shortcut() {
+        let esc = parse_combo("Super+Esc").unwrap();
+        let escape = parse_combo("Super+Escape").unwrap();
+        assert_eq!(esc, escape);
+        for p in [Preset::Skew, Preset::Omarchy] {
+            let km = Keymap::preset(p).unwrap();
+            assert_eq!(
+                km.lookup(SUPER, escape.key),
+                Some(&Action::ToggleSystemMenu),
+                "{p:?} must bind Super+Escape (sym=0x{:x}, ks=0x{:x}) to system-menu",
+                escape.key,
+                ks::KEY_Escape
+            );
+        }
+        // Gaming mode deliberately has no direct keyboard shortcut.
+        for p in Preset::ALL {
+            for (combo, cmd) in p.table() {
+                assert!(
+                    !cmd.to_ascii_lowercase().contains("gaming"),
+                    "{p:?} {combo} must not bind gaming mode: {cmd}"
+                );
+            }
+        }
     }
 }

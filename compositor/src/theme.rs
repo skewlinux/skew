@@ -96,6 +96,7 @@ impl Skew {
         if self.theme.reload() {
             // Border colours are part of the layout's decorations.
             self.apply_layout();
+            self.sync_shell();
         }
     }
 }

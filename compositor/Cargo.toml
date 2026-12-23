@@ -14,6 +14,7 @@ tracing = "0.1"
 xcursor = "0.3"
 forma = { path = "../forma" }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+wayland-scanner = "0.31"
 
 [dependencies.smithay]
 version = "0.7.1"

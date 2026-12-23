@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- `skew-shell` (Qt6/QML) and `skew-shell-v1` Wayland protocol (`protocols/skew-shell-v1.xml`, `compositor/src/skew_shell.rs`): out-of-process shell with live Forma token propagation (`FormaTokens`, `FormaSpring` interruptible solver, `SkewSvgProvider` using canonical `branding/svg/skew-bird.svg`), `LayerWindow` (using `LayerShellQt >= 6.0` or the bundled `Qt6::WaylandClientPrivate` `wlr-layer-shell` plugin fallback), and `scripts/shell-smoke-test.sh`.
+- Runtime Desktop Modes (`Classic`, `Modern`, `Tiling`) with shell profiles (`ClassicPanel`, `ModernTopBar` + `ModernDock`, `TilingBar`), IPC commands (`mode`, `system-menu`, `toggle-search`), `Super+Escape` system menu (power actions via `org.freedesktop.login1` D-Bus / polkit, mode switch, "Switch to Gaming Mode"), and `Super+Space` search overlay over `.desktop` apps, settings, and actions.
+- 13 shared Forma QML components (`shell/qml/components/Forma*.qml`) and the component gallery (`GalleryWindow.qml`); `forma/tests/shell_defaults_sync.rs` keeps Rust and C++ Forma defaults aligned.
+- `skew-session` auto-starts `skew-shell`; `layer_shell.rs` `top_layer_hit`/`layer_is_exclusive` click-through fix; `Super+R` launcher binding in the Hyprland preset.
 - `forma` crate: Skew Forma colour schemes (Material 3, WCAG contrast enforcement), `.forma.toml` themes, shape tokens and springs; the compositor background follows `~/.config/skew/theme.forma.toml` live.
 - Workspace switches slide (new workspace in from the side of its number, old one out).
 - Tiled windows glide to their new place on a Forma spring when the layout changes, new windows fade in and closed ones fade out (from a snapshot of their last frame); all follow the theme's `motion` setting (`off` snaps).

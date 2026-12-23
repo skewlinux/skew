@@ -5,8 +5,7 @@ ideas (personal dynamic colour, expressive shape and motion) to a desktop, with
 macOS-level finish and Hyprland-style fluid window motion. It has to work for
 dense developer workflows, not just look good in screenshots.
 
-Status: **specification, not implemented**. The token crate and compositor
-rendering start in M4, the shell/components in M5, and the Appearance page in M6.
+Status: **M4 done** (`forma` crate + compositor frames/motion); **M5 implemented** (`skew-shell`, 13 `Forma*.qml` components, component gallery, 3 visual polish items pending from screenshot review). Appearance page and `skew-themed` remain M6.
 
 ## 1. Identity
 

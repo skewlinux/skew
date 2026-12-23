@@ -16,6 +16,7 @@ mod layout;
 mod render;
 mod scale;
 mod shaders;
+mod skew_shell;
 mod state;
 mod theme;
 mod window;
@@ -36,14 +37,16 @@ use crate::{
 
 const USAGE: &str = "\
 usage: skew-compositor [--config FILE] [--keymap skew|omarchy|hyprland|windows|macos]
-                        [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
+                        [--mode classic|modern|tiling] [--modifier super|alt|ctrl]
+                        [--terminal CMD] [-c CMD]...
                         [--backend winit|headless|drm] [--output WxH]...  (--output: headless only)
        skew-compositor msg <command>
 
-msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
-              move-to-workspace N | focus/swap next|prev|left|right|up|down |
-              master-ratio DELTA | toggle-floating | close | spawn CMD |
-              spawn-terminal | spawn-browser | spawn-launcher | reload-config | quit
+msg commands: state | mode classic|modern|tiling | layout floating|tiling|toggle |
+              workspace N|next|prev|back | move-to-workspace N |
+              focus/swap next|prev|left|right|up|down | master-ratio DELTA |
+              toggle-floating | close | spawn CMD | spawn-terminal | spawn-browser |
+              spawn-launcher | system-menu | toggle-search | reload-config | quit
 msg reads the socket path from $SKEW_SOCKET.";
 
 fn main() {
