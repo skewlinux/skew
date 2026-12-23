@@ -73,6 +73,7 @@ Plymouth.SetBootProgressFunction(boot_progress);
 
 fun tick() {
     if (global.stopped) return;
+    animate_prompt();
     if (global.frame < global.INTRO_FRAMES) {
         # Load one intro frame per tick; the previous one is released.
         global.art.SetImage(Image(global.DIR + "f" + global.frame + ".png"));
@@ -88,38 +89,107 @@ fun tick() {
 }
 Plymouth.SetRefreshFunction(tick);
 
-fun display_changed() { place(); layout_text(); }
+fun display_changed() { place(); place_prompt(); layout_text(); }
 Plymouth.SetDisplayHotplugFunction(display_changed);
 
-# ---- Text: prompts replace the dots; messages stack below them. -----------
+# ---- Prompts and messages --------------------------------------------------
+# Password prompts get a Skew input field: a short label ("Unlock <disk>"),
+# a rounded field (field.png) and one amber dot (dot.png) per typed character,
+# each popping in over a few frames. The field fades in. Questions show their
+# answer as text inside the field. Messages stack below. Plymouth cannot draw
+# shapes, so field and dot are pre-rendered (source/make-prompt-assets.py).
+
+FIELD_W = 288; FIELD_H = 44; DOT = 8; DOT_GAP = 6;
+MAX_DOTS = 16;           # more characters keep the row full rather than overflow
+POP_FRAMES = 6;          # dot pop-in duration (120 ms at 50 Hz)
+FADE_FRAMES = 10;        # field fade-in (200 ms)
+LABEL_Y = 340; FIELD_Y = 360; HINT_Y = 414; MESSAGE_Y = 386; MESSAGE_Y_PROMPT = 446;
+
+field_image = Image(DIR + "field.png");
+dot_image = Image(DIR + "dot.png");
 
 fun text_image(text) {
     return Image.Text(text, global.TEXT_R, global.TEXT_G, global.TEXT_B, 1,
                       "Sans " + (11 * global.SCALE));
 }
 
-prompt_sprite = Sprite();
-prompt_sprite.SetZ(10);
-hint_sprite = Sprite();
-hint_sprite.SetZ(10);
+fun sprite_at_z(z) { sp = Sprite(); sp.SetZ(z); sp.SetOpacity(0); return sp; }
+
+label_sprite = sprite_at_z(10);
+field_sprite = sprite_at_z(10);
+field_sprite.SetImage(field_image);
+entry_sprite = sprite_at_z(11);
+hint_sprite = sprite_at_z(10);
+dot_sprites = [];
+dot_born = [];
+for (i = 0; i < MAX_DOTS; i++) { dot_sprites[i] = sprite_at_z(11); dot_born[i] = -100; }
+dot_count = 0;
+prompt_frame = 0;        # ticks since the field appeared (drives the fade)
+prompt_kind = "";        # "", "password", "text"
+hint_text = "";
+
 messages = [];
 message_count = 0;
 message_sprites = [];
 MAX_MESSAGES = 4;
-for (i = 0; i < MAX_MESSAGES; i++) { message_sprites[i] = Sprite(); message_sprites[i].SetZ(10); }
+for (i = 0; i < MAX_MESSAGES; i++) message_sprites[i] = sprite_at_z(10);
+
+fun center_x(width) { return Window.GetX() + Math.Int(Window.GetWidth() / 2 - width / 2); }
 
 fun center_text(sprite, image, y) {
     sprite.SetImage(image);
-    sprite.SetPosition(Window.GetX() + Math.Int(Window.GetWidth() / 2 - image.GetWidth() / 2), y, 10);
+    sprite.SetPosition(center_x(image.GetWidth()), y, sprite.GetZ());
 }
 
+# ---- string helpers (the script language has no find) ----
+fun index_of(text, sub, from) {
+    n = text.Length(); m = sub.Length();
+    for (i = from; i + m <= n; i++) if (text.SubString(i, i + m) == sub) return i;
+    return -1;
+}
+
+fun ends_with(text, suffix) {
+    n = text.Length(); m = suffix.Length();
+    return n >= m && text.SubString(n - m, n) == suffix;
+}
+
+# Turn cryptsetup/systemd wording into a short label:
+#   "Please unlock disk sda3_crypt:"                        -> "Unlock sda3_crypt"
+#   "Please enter passphrase for disk Foo (luks-1234…):"    -> "Unlock Foo"
+#   names starting with "luks-" (just a UUID)               -> "Unlock disk"
+# Anything else is shown as given, without a trailing colon.
+fun friendly_name(name) {
+    if (name == "" || index_of(name, "luks-", 0) == 0) return "disk";
+    return name;
+}
+
+fun prompt_label(prompt) {
+    p = prompt;
+    if (ends_with(p, ":")) p = p.SubString(0, p.Length() - 1);
+    i = index_of(p, "unlock disk ", 0);
+    if (i >= 0) return "Unlock " + friendly_name(p.SubString(i + 12, p.Length()));
+    i = index_of(p, "passphrase for disk ", 0);
+    if (i >= 0) {
+        rest = p.SubString(i + 20, p.Length());
+        open = index_of(rest, " (", 0);
+        if (open >= 0) rest = rest.SubString(0, open);
+        on = index_of(rest, " on ", 0);
+        if (on >= 0) rest = rest.SubString(0, on);
+        return "Unlock " + friendly_name(rest);
+    }
+    if (p == "") return "Password";
+    return p;
+}
+
+# ---- layout ----
 fun layout_text() {
-    y = canvas_y() + 386 * global.SCALE;
+    if (global.prompt_kind == "") y = canvas_y() + global.MESSAGE_Y * global.SCALE;
+    else y = canvas_y() + global.MESSAGE_Y_PROMPT * global.SCALE;
     for (i = 0; i < global.MAX_MESSAGES; i++) {
         if (i < global.message_count) {
             im = text_image(global.messages[i]);
             center_text(global.message_sprites[i], im, y);
-            global.message_sprites[i].SetOpacity(1);
+            global.message_sprites[i].SetOpacity(0.7);
             y += im.GetHeight() + 4 * global.SCALE;
         } else {
             global.message_sprites[i].SetOpacity(0);
@@ -127,16 +197,68 @@ fun layout_text() {
     }
 }
 
-fun show_prompt(text, hint) {
+fun field_x() { return center_x(global.FIELD_W * global.SCALE); }
+fun field_y() { return canvas_y() + global.FIELD_Y * global.SCALE; }
+
+fun place_prompt() {
+    global.field_sprite.SetPosition(field_x(), field_y(), 10);
+    n = global.dot_count;
+    if (n > global.MAX_DOTS) n = global.MAX_DOTS;
+    row = (n * global.DOT + (n - 1) * global.DOT_GAP) * global.SCALE;
+    x0 = center_x(row);
+    for (i = 0; i < global.MAX_DOTS; i++) {
+        global.dot_sprites[i].SetX(x0 + i * (global.DOT + global.DOT_GAP) * global.SCALE);
+    }
+}
+
+fun show_field(label_text, hint) {
+    if (global.prompt_kind == "") global.prompt_frame = 0;
     global.prompting = 1;
     global.dots.SetOpacity(0);
-    center_text(global.prompt_sprite, text_image(text), canvas_y() + 352 * global.SCALE);
-    global.prompt_sprite.SetOpacity(1);
-    if (hint != "") {
-        center_text(global.hint_sprite, text_image(hint), canvas_y() + 372 * global.SCALE);
-        global.hint_sprite.SetOpacity(0.7);
-    } else {
-        global.hint_sprite.SetOpacity(0);
+    center_text(global.label_sprite, text_image(label_text), canvas_y() + global.LABEL_Y * global.SCALE);
+    if (hint != "") center_text(global.hint_sprite, text_image(hint), canvas_y() + global.HINT_Y * global.SCALE);
+    global.hint_text = hint;
+    place_prompt();
+    layout_text();
+}
+
+fun set_dots(count) {
+    for (i = global.dot_count; i < count && i < global.MAX_DOTS; i++) global.dot_born[i] = global.prompt_frame;
+    global.dot_count = count;
+    place_prompt();
+}
+
+# Called every tick: fade the field in, pop new dots, hide removed ones.
+fun animate_prompt() {
+    if (global.prompt_kind == "") return;
+    global.prompt_frame++;
+    a = global.prompt_frame / global.FADE_FRAMES;
+    if (a > 1) a = 1;
+    global.field_sprite.SetOpacity(a);
+    global.label_sprite.SetOpacity(0.75 * a);
+    if (global.hint_text != "") global.hint_sprite.SetOpacity(0.75 * a);
+    else global.hint_sprite.SetOpacity(0);
+    if (global.prompt_kind == "text") global.entry_sprite.SetOpacity(a);
+    dy = field_y() + Math.Int((global.FIELD_H - global.DOT) * global.SCALE / 2);
+    for (i = 0; i < global.MAX_DOTS; i++) {
+        sp = global.dot_sprites[i];
+        if (global.prompt_kind != "password" || i >= global.dot_count) { sp.SetOpacity(0); continue; }
+        age = global.prompt_frame - global.dot_born[i];
+        size = global.DOT * global.SCALE;
+        if (age < global.POP_FRAMES) {
+            # Ease-out pop from 40 % to full size, centred on the dot's slot.
+            t = age / global.POP_FRAMES;
+            k = 1 - (1 - t) * (1 - t);
+            s = Math.Int(size * (0.4 + 0.6 * k));
+            if (s < 1) s = 1;
+            sp.SetImage(global.dot_image.Scale(s, s));
+            sp.SetY(dy + Math.Int((size - s) / 2));
+            sp.SetOpacity(a * k);
+        } else {
+            sp.SetImage(global.dot_image);
+            sp.SetY(dy);
+            sp.SetOpacity(a);
+        }
     }
 }
 
@@ -145,30 +267,45 @@ fun capslock_hint() {
     return "";
 }
 
-fun display_normal() {
+fun hide_prompt() {
+    global.prompt_kind = "";
     global.prompting = 0;
-    global.prompt_sprite.SetOpacity(0);
+    global.dot_count = 0;
+    global.label_sprite.SetOpacity(0);
+    global.field_sprite.SetOpacity(0);
+    global.entry_sprite.SetOpacity(0);
     global.hint_sprite.SetOpacity(0);
+    for (i = 0; i < global.MAX_DOTS; i++) global.dot_sprites[i].SetOpacity(0);
+    layout_text();
+}
+
+fun display_normal() {
+    hide_prompt();
     if (global.frame >= global.INTRO_FRAMES && !global.stopped) global.dots.SetOpacity(1);
 }
 
 fun display_password(prompt, bullets) {
-    field = "";
-    for (n = 0; n < bullets; n++) field += "•";
-    if (prompt == "") prompt = "Password";
-    show_prompt(prompt + "  " + field, capslock_hint());
+    show_field(prompt_label(prompt), capslock_hint());
+    global.prompt_kind = "password";
+    set_dots(bullets);
 }
 
-fun display_question(prompt, entry) { show_prompt(prompt + "  " + entry, ""); }
+fun show_text_entry(prompt, entry) {
+    show_field(prompt_label(prompt), "");
+    global.prompt_kind = "text";
+    global.dot_count = 0;
+    if (entry == "") entry = " ";
+    im = text_image(entry);
+    global.entry_sprite.SetImage(im);
+    global.entry_sprite.SetPosition(center_x(im.GetWidth()),
+        field_y() + Math.Int((global.FIELD_H * global.SCALE - im.GetHeight()) / 2), 11);
+}
+
+fun display_question(prompt, entry) { show_text_entry(prompt, entry); }
 
 fun display_prompt(prompt, entry, is_secret) {
-    if (is_secret) {
-        field = "";
-        for (n = 0; n < String(entry).Length(); n++) field += "•";
-        show_prompt(prompt + "  " + field, capslock_hint());
-    } else {
-        show_prompt(prompt + "  " + entry, "");
-    }
+    if (is_secret) display_password(prompt, String(entry).Length());
+    else show_text_entry(prompt, entry);
 }
 
 fun display_message(text) {
@@ -192,7 +329,7 @@ fun hide_message(text) {
 }
 
 fun system_update(progress) {
-    show_prompt("Installing updates  " + Math.Int(progress) + "%", "Do not turn off your computer");
+    display_message("Installing updates " + Math.Int(progress) + "% - do not turn off your computer");
 }
 
 # On quit, freeze on the static logo + wordmark so a display manager that
@@ -201,8 +338,7 @@ fun quit() {
     global.stopped = 1;
     global.art.SetImage(global.base);
     global.dots.SetOpacity(0);
-    global.prompt_sprite.SetOpacity(0);
-    global.hint_sprite.SetOpacity(0);
+    hide_prompt();
     for (i = 0; i < global.MAX_MESSAGES; i++) global.message_sprites[i].SetOpacity(0);
 }
 

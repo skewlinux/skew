@@ -89,7 +89,9 @@ has no device-scale API and draws in logical pixels (plymouth upscales on HiDPI)
 so a 2x set is used only on large unscaled displays. Plymouth re-runs the script
 on every re-show (e.g. ESC and back); the boot-progress clock, which survives, is
 used to skip the intro when it already played. The theme selects itself only on
-first install so later user choices persist.
+first install so later user choices persist. Password prompts use a custom field
+(pre-rendered images, since the script plugin cannot draw shapes) and rewrite
+cryptsetup/systemd wording to a short "Unlock <disk>" label.
 
 ## D-015 Personalisation is a core architecture feature — Accepted (design), Planned (implementation)
 Owner requirement: no fixed colour scheme. Three modes — palette from a custom

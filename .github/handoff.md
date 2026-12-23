@@ -27,7 +27,9 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - wlr-layer-shell (exclusive zones shrink the tiling area) and xdg-decoration policy
   (tiled → server-side, floating → client-side).
 - Branding: canonical SVGs in `branding/svg/`, icons 16–512 px, os-release/issue overlay.
-- Boot splash `distro/plymouth/` → `skew-plymouth-theme` .deb; test VM builder `distro/image/`.
+- Boot splash `distro/plymouth/` → `skew-plymouth-theme` .deb, with a custom unlock
+  prompt (short "Unlock <disk>" label, rounded field, amber dots that pop in, fade-in,
+  Caps Lock hint; images from `source/make-prompt-assets.py`); test VM builder `distro/image/`.
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe, QEMU TCG)
 - fmt, clippy `-D warnings`: clean. `cargo test`: 33 passed.
@@ -43,7 +45,8 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   initramfs (frames, script/label/details plugins, fonts, drm renderer); real boot
   shows intro + loop; systemd ask-password (cryptsetup path) prompt in the splash,
   answer accepted; ESC → verbose log with prompt, ESC back → splash without replaying
-  the intro; Plymouth hands over to getty ("Skew Linux skew-vm tty1").
+  the intro; custom unlock field verified with typing, backspace and Caps Lock;
+  Plymouth hands over to getty ("Skew Linux skew-vm tty1").
 - Not verified: shutdown/reboot splash, `hide-message` (the Ubuntu plymouthd used in
   the X11 test never dispatches it to scripts), real LUKS, real HiDPI hardware
   (device scale 2), multi-monitor, display-manager handover (no DM in the image), UEFI/GRUB boot.
@@ -57,10 +60,9 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. Custom unlock-prompt design in the boot splash (owner request).
-2. Cursor rendering (client cursor surfaces + default xcursor).
-3. Headless backend for multi-output tests; fractional-scale protocol.
-4. Then M3 (real DRM session) — ask the owner before starting.
+1. Cursor rendering (client cursor surfaces + default xcursor).
+2. Headless backend for multi-output tests; fractional-scale protocol.
+3. Then M3 (real DRM session) — ask the owner before starting.
 Queued owner requests: theme engine with three personalisation modes (D-015, M4/M6);
 installer browser choice Chromium/Chrome (M7).
 

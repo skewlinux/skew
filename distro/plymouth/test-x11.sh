@@ -46,7 +46,7 @@ plymouth display-message --text="A start job is running for /dev/disk/by-uuid/â€
 shot 0.4 messages
 plymouth hide-message --text="A start job is running for /dev/disk/by-uuid/â€¦"
 # Password prompt: answer it through the X11 window, as a user would type.
-plymouth ask-for-password --prompt="Please unlock disk luks-root:" > "$OUT/answer.txt" & ASK=$!
+plymouth ask-for-password --prompt="Please enter passphrase for disk Samsung SSD (luks-3f2a9c):" > "$OUT/answer.txt" & ASK=$!
 sleep 0.5
 WIN=$(xdotool search --name . 2>/dev/null | head -1 || true)
 [ -n "$WIN" ] && xdotool windowfocus "$WIN" 2>/dev/null || true

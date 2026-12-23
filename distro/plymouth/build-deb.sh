@@ -18,7 +18,7 @@ cp -r "$HERE/skew/1x" "$HERE/skew/2x" "$THEME/"
 for d in 1x 2x; do
   for i in $(seq 0 89); do [ -f "$THEME/$d/f$i.png" ] || { echo "missing $d/f$i.png"; exit 1; }; done
   for i in $(seq 0 79); do [ -f "$THEME/$d/l$i.png" ] || { echo "missing $d/l$i.png"; exit 1; }; done
-  [ -f "$THEME/$d/base.png" ] || { echo "missing $d/base.png"; exit 1; }
+  for f in base field dot; do [ -f "$THEME/$d/$f.png" ] || { echo "missing $d/$f.png"; exit 1; }; done
 done
 
 sed "s/@VERSION@/$VERSION/" "$HERE/debian/control" > "$PKG/DEBIAN/control"
