@@ -43,6 +43,7 @@ compositor/                skew-compositor (Rust, Smithay)
 protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
 shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`
   src/control/             Skew Control: main, ThemeClient (org.skewlinux.Theme1 over QtDBus)
+  src/NotificationServer.* org.freedesktop.Notifications server + popup model (D-019)
   qml/control/             Skew Control window and pages (Appearance, Desktop, Keyboard)
   control.qrc, data/       Skew Control resources and .desktop entry
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)

@@ -76,6 +76,8 @@ set(SOURCES
     src/SessionActions.cpp
     src/DockAppsModel.h
     src/DockAppsModel.cpp
+    src/NotificationServer.h
+    src/NotificationServer.cpp
     resources.qrc
     "${skew-shell-v1_HDR}"
     "${skew-shell-v1_SRC}"

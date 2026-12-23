@@ -138,3 +138,15 @@ everything else (desktop mode, keyboard preset, compositor options). The service
 is D-Bus activated (`distro/session/dbus/`), re-reads the file on every call and
 polls it once a second, so CLI and editor changes are announced as well; it
 exits when the bus goes away. Interface: `docs/ARCHITECTURE.md` §2.
+
+## D-019 Notifications are served by skew-shell, not a separate notifyd — Accepted
+The popups are shell UI drawn with Forma, and the shell already holds the QML
+engine, layer-shell surfaces and theme. A separate daemon would need its own
+copy of all of that plus an IPC channel to the shell, for no isolation gain:
+the notification server has no privileges. So `skew-shell` owns
+`org.freedesktop.Notifications` (Desktop Notifications Spec 1.2: body, actions,
+urgency, replaces_id, expiry, close reasons). If another daemon (mako, dunst)
+already owns the name, the shell leaves it alone. Bodies are shown as plain
+text (markup tags stripped), text is length-capped and at most five popups
+are kept. Planned: icons/images, a history list, do-not-disturb.
+

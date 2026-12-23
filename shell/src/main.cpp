@@ -1,6 +1,7 @@
 #include "FormaSpring.h"
 #include "FormaTokens.h"
 #include "LayerWindow.h"
+#include "NotificationServer.h"
 #include "SearchModel.h"
 #include "SessionActions.h"
 #include "DockAppsModel.h"
@@ -15,6 +16,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegion>
 #include <QTimer>
 #include <QDebug>
 
@@ -33,6 +35,7 @@ public:
         SessionActions* actions,
         SearchModel* search,
         DockAppsModel* dock,
+        NotificationServer* notifications,
         QObject* parent = nullptr)
         : QObject(parent),
           m_engine(engine),
@@ -40,7 +43,9 @@ public:
           m_client(client),
           m_actions(actions),
           m_search(search),
-          m_dock(dock) {
+          m_dock(dock),
+          m_notifications(notifications) {
+        connect(m_notifications, &NotificationServer::countChanged, this, &ShellOrchestrator::syncNotifications);
         connect(m_client, &SkewShellClient::modeChanged, this, &ShellOrchestrator::applyMode);
         connect(m_client, &SkewShellClient::windowsChanged, this, &ShellOrchestrator::syncDock);
         connect(m_client, &SkewShellClient::toggleSearchRequested, this, &ShellOrchestrator::toggleSearch);
@@ -63,6 +68,7 @@ public:
         clearChrome();
         m_systemMenu.reset();
         m_searchOverlay.reset();
+        m_notificationWindow.reset();
         m_wallpaper.reset();
     }
 
@@ -170,7 +176,41 @@ public:
         }
     }
 
+    // Only the notification cards take pointer input; the rest of the column
+    // (which spans the output's height) stays click-through via the mask,
+    // which Qt's Wayland backend sends as the surface's input region.
+    Q_INVOKABLE void setNotificationInputHeight(int height) {
+        m_notificationInputHeight = height;
+        if (m_notificationWindow) {
+            m_notificationWindow->setMask(QRegion(0, 0, m_notificationWindow->width(), height));
+        }
+    }
+
 private:
+    // The popup surface exists only while there is something to show.
+    void syncNotifications() {
+        if (m_notifications->count() > 0 && !m_notificationWindow) {
+            m_notificationWindow = makeWindow(
+                QUrl(QStringLiteral("qrc:/qml/shell/NotificationPopups.qml")),
+                LayerWindow::Overlay,
+                LayerWindow::AnchorTop | LayerWindow::AnchorBottom | LayerWindow::AnchorRight,
+                0,  // respects the bars' exclusive zones
+                QMargins(),
+                LayerWindow::KeyboardNone,
+                QStringLiteral("skew-notifications"),
+                QSize(400, 0));
+            if (m_notificationWindow) {
+                m_notificationWindow->setMask(QRegion(0, 0, 400, m_notificationInputHeight));
+                m_notificationWindow->present();
+            }
+        } else if (m_notifications->count() == 0 && m_notificationWindow) {
+            m_notificationWindow->dismiss();
+            if (auto* raw = m_notificationWindow.release()) {
+                raw->deleteLater();
+            }
+        }
+    }
+
     std::unique_ptr<LayerWindow> makeWindow(
         const QUrl& url,
         LayerWindow::Layer layer,
@@ -282,6 +322,9 @@ private:
     SessionActions* m_actions = nullptr;
     SearchModel* m_search = nullptr;
     DockAppsModel* m_dock = nullptr;
+    NotificationServer* m_notifications = nullptr;
+    std::unique_ptr<LayerWindow> m_notificationWindow;
+    int m_notificationInputHeight = 1;
 
     QString m_activeMode;
     std::vector<std::unique_ptr<LayerWindow>> m_chrome;
@@ -379,7 +422,8 @@ int main(int argc, char* argv[]) {
     SessionActions actions;
     SearchModel search(&actions);
     DockAppsModel dock;
-    ShellOrchestrator orchestrator(&engine, &tokens, &client, &actions, &search, &dock);
+    NotificationServer notifications;
+    ShellOrchestrator orchestrator(&engine, &tokens, &client, &actions, &search, &dock, &notifications);
 
     QQmlContext* ctx = engine.rootContext();
     ctx->setContextProperty(QStringLiteral("Shell"), &client);
@@ -387,6 +431,8 @@ int main(int argc, char* argv[]) {
     ctx->setContextProperty(QStringLiteral("SessionActions"), &actions);
     ctx->setContextProperty(QStringLiteral("DockAppsModel"), &dock);
     ctx->setContextProperty(QStringLiteral("ShellUI"), &orchestrator);
+    ctx->setContextProperty(QStringLiteral("Notifications"), &notifications);
+    notifications.start();
 
     if (!client.connectWayland()) {
         qWarning() << "skew-shell: zskew_shell_manager_v1 not advertised; running with default Forma tokens";

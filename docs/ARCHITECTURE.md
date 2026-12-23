@@ -13,7 +13,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 │ quick settings, overview, lock screen                                │ [partial: v0 + modes]
 ├────────────────────────┬─────────────────────────────────────────────┤
 │ skew-compositor       │ Session services (user D-Bus)               │
-│ Rust + Smithay         │ skew-settingsd, skew-themed, notifyd,     │
+│ Rust + Smithay         │ skew-settingsd, skew-themed,              │
 │ window mgmt, layouts,  │ portal backend, studio daemon               │ Go (Rust where it shares
 │ rendering, animation,  ├─────────────────────────────────────────────┤ compositor code)
 │ input [impl]           │ System services (system D-Bus, polkit)      │
@@ -29,7 +29,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 | Component | Language | Owns | Talks via |
 |---|---|---|---|
 | `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
-| Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, component gallery (notifications/OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1` (foreign-toplevel, ext-workspace, D-Bus planned) |
+| Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, notification popups (`org.freedesktop.Notifications`, D-019), component gallery (OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1`, D-Bus |
 | Skew Control `[partial]` | Qt6/QML (`shell/`, shares Forma QML components via the `skew-forma-qt` library) | Settings app: Appearance, Desktop (mode, gaps, border, default apps) and Keyboard (preset, layouts, options, repeat) pages | D-Bus `org.skewlinux.Theme1`, `org.skewlinux.Settings1` |
 | `skew-settingsd` `[impl]` | Go (`settingsd/`) | Typed, validated access to `compositor.toml` (mode, keyboard, preset, gaps, default apps); one-line in-place edits keep comments | D-Bus `org.skewlinux.Settings1` |
 | `skew-themed` `[impl]` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/terminal; Qt planned) | D-Bus `org.skewlinux.Theme1` (D-018), generated files |

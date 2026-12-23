@@ -145,5 +145,6 @@ important to the user.
   ./scripts/theme-dbus-test.sh     # org.skewlinux.Theme1 D-Bus service (private bus)
   ./scripts/control-smoke-test.sh  # Skew Control pages (real clicks)
   ./scripts/settings-dbus-test.sh  # org.skewlinux.Settings1 (private bus, headless compositor)
+  ./scripts/notifications-test.sh  # org.freedesktop.Notifications popups (real clicks)
   (cd settingsd && go vet ./... && go test ./...)
   ```
