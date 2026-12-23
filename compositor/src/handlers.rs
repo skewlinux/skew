@@ -88,6 +88,9 @@ impl CompositorHandler for Skew {
                     self.resize_commit(&window);
                     if let Some(toplevel) = window.toplevel() {
                         if !toplevel.is_initial_configure_sent() {
+                            // The client's min size arrives with this first
+                            // commit; floating windows open at least that big.
+                            self.fit_min_size(&window);
                             // Pending state already holds the layout's size.
                             toplevel.send_configure();
                             self.update_focus();

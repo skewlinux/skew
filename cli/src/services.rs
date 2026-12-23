@@ -274,7 +274,11 @@ mod tests {
     #[test]
     fn copies_of_a_project_get_their_own_containers() {
         let a = container_name("shop", std::path::Path::new("/home/a/shop"), "db");
-        let b = container_name("shop", std::path::Path::new("/home/a/shop-restored/shop"), "db");
+        let b = container_name(
+            "shop",
+            std::path::Path::new("/home/a/shop-restored/shop"),
+            "db",
+        );
         assert_ne!(a, b);
         assert!(a.starts_with("skew-shop-") && a.ends_with("-db"));
     }

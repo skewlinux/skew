@@ -20,9 +20,44 @@ pub fn cascade_position(area: Rect, index: usize) -> Rect {
     Rect::new(x, y, w, h)
 }
 
+/// Grow a new floating window's rect to the client's minimum size
+/// (xdg_toplevel.set_min_size; 0 = no minimum), at most `area`, centred where
+/// it was. A compositor must not configure a toplevel below its minimum: the
+/// client draws at its minimum anyway and the rest is cut off (Calamares'
+/// pages at the default 800x520).
+pub fn fit_min_size(rect: Rect, min: (i32, i32), area: Rect) -> Rect {
+    let w = rect.w.max(min.0).min(area.w).max(1);
+    let h = rect.h.max(min.1).min(area.h).max(1);
+    if (w, h) == (rect.w, rect.h) {
+        return rect;
+    }
+    let cx = rect.x + rect.w / 2;
+    let cy = rect.y + rect.h / 2;
+    let x = (cx - w / 2).clamp(area.x, area.x + area.w - w);
+    let y = (cy - h / 2).clamp(area.y, area.y + area.h - h);
+    Rect::new(x, y, w, h)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn min_size_grows_and_stays_inside() {
+        let area = Rect::new(0, 40, 1280, 760);
+        let r = cascade_position(area, 0);
+        // No minimum, or a smaller one: unchanged.
+        assert_eq!(fit_min_size(r, (0, 0), area), r);
+        assert_eq!(fit_min_size(r, (300, 200), area), r);
+        // Larger: grown, centred, inside.
+        let g = fit_min_size(r, (960, 640), area);
+        assert_eq!((g.w, g.h), (960, 640));
+        assert!(g.x >= area.x && g.y >= area.y);
+        assert!(g.x + g.w <= area.x + area.w && g.y + g.h <= area.y + area.h);
+        // Larger than the area: capped to it.
+        let c = fit_min_size(r, (4000, 3000), area);
+        assert_eq!(c, area);
+    }
 
     #[test]
     fn cascade_stays_inside_area() {

@@ -709,6 +709,59 @@ impl Skew {
         self.apply_layout();
     }
 
+    /// Before a new toplevel's first configure: if it floats and its
+    /// minimum size (set before its first commit) is larger than the rect
+    /// the layout gave it, grow the rect (within the work area, title bar
+    /// included) and re-apply the layout.
+    pub fn fit_min_size(&mut self, window: &Window) {
+        let Some(toplevel) = window.toplevel() else {
+            return;
+        };
+        let min = smithay::wayland::compositor::with_states(toplevel.wl_surface(), |states| {
+            states
+                .cached_state
+                .get::<smithay::wayland::shell::xdg::SurfaceCachedState>()
+                .current()
+                .min_size
+        });
+        if min.w <= 0 && min.h <= 0 {
+            return;
+        }
+        let Some((ws, _)) = self.workspace_of_surface(toplevel.wl_surface()) else {
+            return;
+        };
+        if !self.workspaces[ws].is_floating(window) {
+            return;
+        }
+        let Some(rect) = self.targets.iter().find(|(w, _)| w == window).map(|t| t.1) else {
+            return;
+        };
+        let Some(output) = self
+            .visible
+            .iter()
+            .find(|(_, v)| *v == ws)
+            .and_then(|(name, _)| self.space.outputs().find(|o| &o.name() == name).cloned())
+        else {
+            return;
+        };
+        let Some(area) = self.layer_work_area(&output) else {
+            return;
+        };
+        let gap = self.config.tiling.outer_gap.max(0);
+        let bar = self.bar_height(window).unwrap_or(0);
+        let usable = Rect::new(
+            area.x + gap,
+            area.y + gap + bar,
+            (area.w - 2 * gap).max(1),
+            (area.h - 2 * gap - bar).max(1),
+        );
+        let fitted = crate::layout::fit_min_size(rect, (min.w, min.h), usable);
+        if fitted != rect {
+            self.workspaces[ws].set_floating_rect(window, fitted);
+            self.apply_layout();
+        }
+    }
+
     pub fn remember_floating_geometry(&mut self, window: &Window) {
         let Some(g) = self.space.element_geometry(window) else {
             return;

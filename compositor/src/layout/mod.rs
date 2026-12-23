@@ -8,7 +8,7 @@
 mod floating;
 mod tiling;
 
-pub use floating::cascade_position;
+pub use floating::{cascade_position, fit_min_size};
 pub use tiling::{master_stack, TilingParams};
 
 use serde::{Deserialize, Serialize};
