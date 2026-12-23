@@ -34,7 +34,8 @@ M4 Forma in the compositor: **done**. Next: M5 Shell v0 + desktop modes (docs/RO
   Caps Lock hint; images from `source/make-prompt-assets.py`); test VM builder `distro/image/`.
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe, QEMU TCG)
-- fmt, clippy `-D warnings`: clean. `cargo test`: 41 passed.
+- fmt, clippy `-D warnings`: clean. `cargo test`: 65 passed (forma 18, compositor 47).
+- `scripts/headless-smoke-test.sh`: PASS.
 - `scripts/nested-smoke-test.sh`: PASS (layouts, PIDs, workspaces, real keys incl.
   Super+Space/Super+Shift+Return/Super+W, Xwayland xterm, pointer drags: Super+drag
   move/resize incl. top-left anchoring and X11, foot title-bar move and border resize,
@@ -65,7 +66,8 @@ M4 Forma in the compositor: **done**. Next: M5 Shell v0 + desktop modes (docs/RO
 - Headless backend (`headless.rs`, `--backend headless --output WxH`...): no renderer/input,
   outputs side by side, 60 Hz frame timer; windows still use the first output (per-output
   workspaces = M3). IPC `outputs` + `layers`. `scripts/headless-smoke-test.sh` passes (no X).
-- Compositor background colour is a constant; theme engine (D-015) is spec only.
+- Theme engine: compositor follows `theme.forma.toml` live (M4); wallpaper-mode seeds and
+  the Appearance UI are M6.
 - Clipboard bridge untested (xwm only grants the focused X11 client).
 - IPC reads can block the loop up to 500 ms per misbehaving client (debug socket).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
@@ -100,7 +102,7 @@ GitHub. Needs secrets PACKAGES_TOKEN + MIRROR_TOKEN and a first commit in skewli
 TODO: skew-compositor / skew-session packaging.
 v2.0: Skew Code (separate `skew-code` repo, docs/plans/skew-code.md, D-016), deferred.
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (M5);
-theme engine with three personalisation modes (D-015, M4/M6); installer browser
+theme engine personalisation UI + wallpaper mode (D-015, M6); installer browser
 choice Chromium/Chrome (M7).
 
 ## Commands
