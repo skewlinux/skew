@@ -13,7 +13,7 @@
 - Super+Space (launcher) and Super+Shift+Return (browser) with `launcher`/`browser` settings.
 - Skew Linux branding: canonical SVGs, icon sizes, os-release/issue metadata.
 - Boot splash: `skew-plymouth-theme` package, X11 test harness, Debian 13 test-VM builder.
-- Pointer cursor rendering: client cursor surfaces, xcursor theme (`XCURSOR_THEME`, `XCURSOR_SIZE`) with a built-in fallback arrow; the host cursor is hidden in the nested window.
+- Pointer cursor rendering: client cursor surfaces, xcursor theme (`XCURSOR_THEME`, `XCURSOR_SIZE`) with a built-in fallback arrow; the host cursor is hidden in the nested window. wp-cursor-shape-v1 for named client cursors.
 - `skew-compositor`: `general.scale` output scale (0.5..=4.0, fractional, live reload) with
   wp-fractional-scale-v1 and wp-viewporter.
 

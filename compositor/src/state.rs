@@ -16,6 +16,7 @@ use smithay::{
     utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER},
     wayland::{
         compositor::{CompositorClientState, CompositorState},
+        cursor_shape::CursorShapeManagerState,
         fractional_scale::FractionalScaleManagerState,
         output::OutputManagerState,
         selection::{data_device::DataDeviceState, primary_selection::PrimarySelectionState},
@@ -106,6 +107,9 @@ pub struct Skew {
     pub fractional_scale_state: FractionalScaleManagerState,
     #[allow(dead_code)]
     pub viewporter_state: ViewporterState,
+    /// Held to keep the wp_cursor_shape_manager global alive.
+    #[allow(dead_code)]
+    pub cursor_shape_state: CursorShapeManagerState,
     pub seat_state: SeatState<Skew>,
     pub data_device_state: DataDeviceState,
     pub primary_selection_state: PrimarySelectionState,
@@ -146,6 +150,7 @@ impl Skew {
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let fractional_scale_state = FractionalScaleManagerState::new::<Self>(&dh);
         let viewporter_state = ViewporterState::new::<Self>(&dh);
+        let cursor_shape_state = CursorShapeManagerState::new::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
@@ -197,6 +202,7 @@ impl Skew {
             shm_state,
             output_manager_state,
             fractional_scale_state,
+            cursor_shape_state,
             viewporter_state,
             seat_state,
             data_device_state,

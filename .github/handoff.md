@@ -58,7 +58,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - Cursor rendering (`cursor.rs`): client cursor surfaces (hotspot) and xcursor theme
   (`XCURSOR_THEME`/`XCURSOR_SIZE`, loaded at size×scale) with built-in fallback arrow; host
   cursor hidden. Verified by screenshots at scale 1 and 1.5. Fallback arrow and animated
-  cursors only unit-tested; no wp-cursor-shape yet (clients' named cursors need it).
+  cursors only unit-tested. wp-cursor-shape-v1 done (foot's set_shape(text) verified).
 - Output scale (`general.scale`, fractional, live reload) + wp-fractional-scale/viewporter
   (`scale.rs`): verified via IPC + WAYLAND_DEBUG in the nested window; no real HiDPI hardware.
   `preferred_buffer_scale` inert (Smithay 0.7.1 advertises wl_compositor v5).
@@ -69,10 +69,11 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. Headless backend for multi-output tests (+ wp-cursor-shape-v1).
+1. Headless backend for multi-output tests.
 2. Then M3 (real DRM session) — ask the owner before starting.
-Release plan (ROADMAP v1.0): first public release is v1.0; release workflow builds
-amd64 + arm64 ISOs; Skew APT repo on Vercel (separate repo, owner's domain; pending).
+Release plan (ROADMAP v1.0): first public release is v1.0; pushing to a `deploy` branch
+builds amd64 + arm64 ISOs and publishes the release. Tell the owner BEFORE the first v1
+deploy so they can set up the Vercel mirror; Skew APT repo on Vercel (separate repo, owner's domain; pending).
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (no direct
 shortcut; M5, optional interim launcher menu if the owner wants it); theme engine with three personalisation modes (D-015, M4/M6);
 installer browser choice Chromium/Chrome (M7).

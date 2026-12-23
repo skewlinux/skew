@@ -425,3 +425,12 @@ mod tests {
         assert_eq!(picked, vec![48]);
     }
 }
+
+// wp-cursor-shape-v1: clients ask for a named shape instead of uploading a
+// cursor surface. Smithay validates the request (pointer focus, serial) and
+// turns it into `SeatHandler::cursor_image(CursorImageStatus::Named(..))`,
+// which `CursorState` already draws from the xcursor theme. The tablet
+// handler is required by Smithay's dispatch; we have no tablet support yet,
+// so its default (ignore tablet cursor changes) is fine.
+impl smithay::wayland::tablet_manager::TabletSeatHandler for crate::state::Skew {}
+smithay::delegate_cursor_shape!(crate::state::Skew);
