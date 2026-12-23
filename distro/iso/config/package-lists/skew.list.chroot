@@ -51,4 +51,6 @@ fonts-inter
 
 # Installer (Calamares helper, offline install) and the browser choice it offers.
 skew-installer
+skew-snapshots
+xwayland
 chromium
