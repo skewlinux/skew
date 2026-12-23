@@ -18,7 +18,8 @@ use smithay::reexports::calloop::{generic::Generic, EventLoop, Interest, Mode, P
 
 use crate::{
     layout::{Direction, LayoutKind, Rect},
-    state::{rect_of, toplevel_info, Action, Veyra},
+    state::{rect_of, Action, Veyra},
+    window::WindowExt,
 };
 
 pub fn socket_path(wayland_socket: &str) -> PathBuf {
@@ -131,6 +132,8 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
 struct WindowInfo {
     app_id: String,
     title: String,
+    /// True for Xwayland (X11) windows.
+    x11: bool,
     focused: bool,
     floating: bool,
     /// Rect the layout asked for (active workspace only).
@@ -170,11 +173,13 @@ fn snapshot(state: &Veyra) -> Snapshot {
             windows: ws
                 .windows()
                 .map(|w| {
-                    let (app_id, title) = toplevel_info(w);
+                    let (app_id, title) = w.info();
+                    let x11 = w.x11_surface().is_some();
                     let active = i == state.active;
                     WindowInfo {
                         app_id,
                         title,
+                        x11,
                         focused: ws.focused() == Some(w),
                         floating: ws.is_floating(w),
                         target: active

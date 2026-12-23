@@ -3,8 +3,8 @@
 
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
-    delegate_compositor, delegate_data_device, delegate_output, delegate_seat, delegate_shm,
-    delegate_xdg_shell,
+    delegate_compositor, delegate_data_device, delegate_output, delegate_primary_selection,
+    delegate_seat, delegate_shm, delegate_xdg_shell,
     desktop::{find_popup_root_surface, get_popup_toplevel_coords, PopupKind, Window},
     input::{
         pointer::{CursorImageStatus, Focus},
@@ -25,12 +25,16 @@ use smithay::{
             CompositorState,
         },
         output::OutputHandler,
+        seat::WaylandFocus,
         selection::{
             data_device::{
                 set_data_device_focus, ClientDndGrabHandler, DataDeviceHandler, DataDeviceState,
                 ServerDndGrabHandler,
             },
-            SelectionHandler,
+            primary_selection::{
+                set_primary_focus, PrimarySelectionHandler, PrimarySelectionState,
+            },
+            SelectionHandler, SelectionSource, SelectionTarget,
         },
         shell::xdg::{
             PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
@@ -39,9 +43,15 @@ use smithay::{
     },
 };
 
+use std::os::fd::OwnedFd;
+
+use smithay::xwayland::XWaylandClientData;
+
 use crate::{
+    focus::KeyboardFocusTarget,
     grabs::MoveGrab,
     state::{ClientState, Veyra},
+    window::WindowExt,
 };
 
 impl CompositorHandler for Veyra {
@@ -50,6 +60,10 @@ impl CompositorHandler for Veyra {
     }
 
     fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
+        // The Xwayland connection carries Smithay's own client data.
+        if let Some(x) = client.get_data::<XWaylandClientData>() {
+            return &x.compositor_state;
+        }
         &client
             .get_data::<ClientState>()
             .expect("client inserted with ClientState")
@@ -63,14 +77,17 @@ impl CompositorHandler for Veyra {
             while let Some(parent) = get_parent(&root) {
                 root = parent;
             }
-            if let Some((_, window)) = self.workspace_of_surface(&root) {
+            if let Some(window) = self.override_redirect.iter().find(|w| w.has_surface(&root)) {
+                window.on_commit();
+            } else if let Some((_, window)) = self.workspace_of_surface(&root) {
                 window.on_commit();
                 if root == *surface {
-                    let toplevel = window.toplevel().expect("xdg window");
-                    if !toplevel.is_initial_configure_sent() {
-                        // Pending state already holds the layout's size.
-                        toplevel.send_configure();
-                        self.update_focus();
+                    if let Some(toplevel) = window.toplevel() {
+                        if !toplevel.is_initial_configure_sent() {
+                            // Pending state already holds the layout's size.
+                            toplevel.send_configure();
+                            self.update_focus();
+                        }
                     }
                 }
             }
@@ -97,7 +114,7 @@ impl ShmHandler for Veyra {
 }
 
 impl SeatHandler for Veyra {
-    type KeyboardFocus = WlSurface;
+    type KeyboardFocus = KeyboardFocusTarget;
     type PointerFocus = WlSurface;
     type TouchFocus = WlSurface;
 
@@ -107,15 +124,53 @@ impl SeatHandler for Veyra {
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, _image: CursorImageStatus) {}
 
-    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
+    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&KeyboardFocusTarget>) {
         let dh = &self.display_handle;
-        let client = focused.and_then(|s| dh.get_client(s.id()).ok());
-        set_data_device_focus(dh, seat, client);
+        let client = focused
+            .and_then(|t| t.wl_surface())
+            .and_then(|s| dh.get_client(s.id()).ok());
+        set_data_device_focus(dh, seat, client.clone());
+        set_primary_focus(dh, seat, client);
     }
 }
 
 impl SelectionHandler for Veyra {
     type SelectionUserData = ();
+
+    // Bridge the Wayland clipboard/primary selection to Xwayland.
+    fn new_selection(
+        &mut self,
+        ty: SelectionTarget,
+        source: Option<SelectionSource>,
+        _seat: Seat<Self>,
+    ) {
+        if let Some(xwm) = self.xwm.as_mut() {
+            if let Err(err) = xwm.new_selection(ty, source.map(|s| s.mime_types())) {
+                tracing::warn!(?err, ?ty, "failed to set Xwayland selection");
+            }
+        }
+    }
+
+    fn send_selection(
+        &mut self,
+        ty: SelectionTarget,
+        mime_type: String,
+        fd: OwnedFd,
+        _seat: Seat<Self>,
+        _: &(),
+    ) {
+        if let Some(xwm) = self.xwm.as_mut() {
+            if let Err(err) = xwm.send_selection(ty, mime_type, fd, self.loop_handle.clone()) {
+                tracing::warn!(?err, "failed to send selection to Xwayland");
+            }
+        }
+    }
+}
+
+impl PrimarySelectionHandler for Veyra {
+    fn primary_selection_state(&self) -> &PrimarySelectionState {
+        &self.primary_selection_state
+    }
 }
 
 impl DataDeviceHandler for Veyra {
@@ -221,11 +276,7 @@ impl Veyra {
         let Ok(root) = find_popup_root_surface(&PopupKind::Xdg(popup.clone())) else {
             return;
         };
-        let Some(window) = self
-            .space
-            .elements()
-            .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
-        else {
+        let Some(window) = self.space.elements().find(|w| w.has_surface(&root)) else {
             return;
         };
         let (Some(output), Some(window_geo)) = (
@@ -251,3 +302,4 @@ delegate_seat!(Veyra);
 delegate_data_device!(Veyra);
 delegate_output!(Veyra);
 delegate_xdg_shell!(Veyra);
+delegate_primary_selection!(Veyra);

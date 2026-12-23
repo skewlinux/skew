@@ -4,8 +4,9 @@ use smithay::{
     desktop::{PopupManager, Space, Window, WindowSurfaceType},
     input::{keyboard::XkbConfig, Seat, SeatState},
     reexports::{
-        calloop::{generic::Generic, EventLoop, Interest, LoopSignal, Mode, PostAction},
-        wayland_protocols::xdg::shell::server::xdg_toplevel,
+        calloop::{
+            generic::Generic, EventLoop, Interest, LoopHandle, LoopSignal, Mode, PostAction,
+        },
         wayland_server::{
             backend::{ClientData, ClientId, DisconnectReason},
             protocol::wl_surface::WlSurface,
@@ -14,19 +15,23 @@ use smithay::{
     },
     utils::{Logical, Point, Rectangle, SERIAL_COUNTER},
     wayland::{
-        compositor::{with_states, CompositorClientState, CompositorState},
+        compositor::{CompositorClientState, CompositorState},
         output::OutputManagerState,
-        selection::data_device::DataDeviceState,
-        shell::xdg::{XdgShellState, XdgToplevelSurfaceData},
+        selection::{data_device::DataDeviceState, primary_selection::PrimarySelectionState},
+        shell::xdg::XdgShellState,
         shm::ShmState,
         socket::ListeningSocketSource,
+        xwayland_shell::XWaylandShellState,
     },
+    xwayland::X11Wm,
 };
 
 use crate::{
     config::{self, CliArgs, Config},
+    focus::KeyboardFocusTarget,
     keymap::Keymap,
     layout::{Direction, LayoutKind, Rect},
+    window::WindowExt,
     workspace::{Placement, Workspace},
 };
 
@@ -62,6 +67,7 @@ pub struct Veyra {
     pub start_time: Instant,
     pub socket_name: OsString,
     pub display_handle: DisplayHandle,
+    pub loop_handle: LoopHandle<'static, Veyra>,
     pub loop_signal: LoopSignal,
     pub config: Config,
     pub cli: CliArgs,
@@ -87,12 +93,20 @@ pub struct Veyra {
     pub output_manager_state: OutputManagerState,
     pub seat_state: SeatState<Veyra>,
     pub data_device_state: DataDeviceState,
+    pub primary_selection_state: PrimarySelectionState,
     pub seat: Seat<Self>,
+
+    pub xwayland_shell_state: XWaylandShellState,
+    pub xwm: Option<X11Wm>,
+    /// X display number once Xwayland is ready (`DISPLAY=:N` for children).
+    pub xdisplay: Option<u32>,
+    /// Override-redirect X11 windows (menus, tooltips): placed by the client.
+    pub override_redirect: Vec<Window>,
 }
 
 impl Veyra {
     pub fn new(
-        event_loop: &mut EventLoop<Self>,
+        event_loop: &mut EventLoop<'static, Self>,
         display: Display<Self>,
         cli: CliArgs,
         config: Config,
@@ -119,6 +133,8 @@ impl Veyra {
         }
         seat.add_pointer();
 
+        let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
+        let xwayland_shell_state = XWaylandShellState::new::<Self>(&dh);
         let socket_name = Self::init_wayland_listener(display, event_loop);
         let workspaces = (0..WORKSPACE_COUNT)
             .map(|_| {
@@ -133,6 +149,7 @@ impl Veyra {
             start_time: Instant::now(),
             socket_name,
             display_handle: dh,
+            loop_handle: event_loop.handle(),
             loop_signal: event_loop.get_signal(),
             config_stamp: config_stamp(&config),
             config,
@@ -151,11 +168,19 @@ impl Veyra {
             output_manager_state,
             seat_state,
             data_device_state,
+            primary_selection_state,
             seat,
+            xwayland_shell_state,
+            xwm: None,
+            xdisplay: None,
+            override_redirect: Vec::new(),
         }
     }
 
-    fn init_wayland_listener(display: Display<Self>, event_loop: &mut EventLoop<Self>) -> OsString {
+    fn init_wayland_listener(
+        display: Display<Self>,
+        event_loop: &mut EventLoop<'static, Self>,
+    ) -> OsString {
         let listening_socket =
             ListeningSocketSource::new_auto().expect("no free wayland socket name");
         let socket_name = listening_socket.socket_name().to_os_string();
@@ -199,7 +224,7 @@ impl Veyra {
     pub fn workspace_of_surface(&self, surface: &WlSurface) -> Option<(usize, Window)> {
         self.workspaces.iter().enumerate().find_map(|(i, ws)| {
             ws.windows()
-                .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == surface))
+                .find(|w| w.has_surface(surface))
                 .map(|w| (i, w.clone()))
         })
     }
@@ -229,7 +254,7 @@ impl Veyra {
 
         self.targets.clear();
         for p in placements {
-            configure_toplevel(&p.window, p.rect, p.tiled);
+            p.window.configure_rect(p.rect, p.tiled);
             // Space locations are in window-geometry coordinates: Smithay
             // subtracts the client's CSD/shadow offset itself when rendering.
             self.space
@@ -243,26 +268,21 @@ impl Veyra {
     pub fn update_focus(&mut self) {
         let focused = self.ws().focused().cloned();
         for w in self.ws().windows() {
-            w.set_activated(Some(w) == focused.as_ref());
-            if let Some(t) = w.toplevel() {
-                if t.is_initial_configure_sent() {
-                    t.send_pending_configure();
-                }
-            }
+            w.set_active(Some(w) == focused.as_ref());
         }
         if let Some(f) = &focused {
             if self.ws().is_floating(f) {
                 self.space.raise_element(f, true);
             }
         }
-        // Never send keyboard focus before the first configure: clients may
-        // not be ready for it (foot 1.16 crashes on wl_keyboard.enter then).
-        let surface = focused
-            .and_then(|w| w.toplevel().cloned())
-            .filter(|t| t.is_initial_configure_sent())
-            .map(|t| t.wl_surface().clone());
+        let target = focused.and_then(|w| w.focus_target());
         let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
-        keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
+        if let Some(KeyboardFocusTarget::X11(x11)) = &target {
+            if let Some(xwm) = self.xwm.as_mut() {
+                let _ = xwm.raise_window(x11);
+            }
+        }
+        keyboard.set_focus(self, target, SERIAL_COUNTER.next_serial());
     }
 
     /// Record the current on-screen geometry of a floating window.
@@ -283,12 +303,18 @@ impl Veyra {
     }
 
     pub fn remove_surface(&mut self, surface: &WlSurface) {
-        let Some((idx, window)) = self.workspace_of_surface(surface) else {
+        if let Some((_, window)) = self.workspace_of_surface(surface) {
+            self.remove_window(&window);
+        }
+    }
+
+    pub fn remove_window(&mut self, window: &Window) {
+        let Some(idx) = self.workspaces.iter().position(|ws| ws.contains(window)) else {
             return;
         };
-        self.workspaces[idx].remove(&window);
-        self.space.unmap_elem(&window);
-        self.targets.retain(|(w, _)| w != &window);
+        self.workspaces[idx].remove(window);
+        self.space.unmap_elem(window);
+        self.targets.retain(|(w, _)| w != window);
         if idx == self.active {
             self.apply_layout();
         }
@@ -415,8 +441,8 @@ impl Veyra {
             Action::Workspace(i) => self.switch_workspace(check_ws(i)?),
             Action::MoveToWorkspace(i) => self.move_focused_to_workspace(check_ws(i)?),
             Action::Close => {
-                if let Some(t) = self.ws().focused().and_then(|w| w.toplevel()) {
-                    t.send_close();
+                if let Some(w) = self.ws().focused() {
+                    w.close();
                 }
             }
             Action::Quit => self.loop_signal.stop(),
@@ -428,12 +454,17 @@ impl Veyra {
     pub fn spawn(&self, cmd: &str) -> Result<(), String> {
         let mut parts = cmd.split_whitespace();
         let prog = parts.next().ok_or("empty command")?;
-        std::process::Command::new(prog)
+        let mut command = std::process::Command::new(prog);
+        match self.xdisplay {
+            Some(n) => command.env("DISPLAY", format!(":{n}")),
+            // No Xwayland: don't leak the host's X display to children.
+            None => command.env_remove("DISPLAY"),
+        };
+        command
             .args(parts)
             .env("WAYLAND_DISPLAY", &self.socket_name)
             .env("GDK_BACKEND", "wayland")
             .env("QT_QPA_PLATFORM", "wayland")
-            .env_remove("DISPLAY")
             .spawn()
             .map(|_| ())
             .map_err(|e| format!("failed to spawn {prog}: {e}"))
@@ -475,51 +506,6 @@ fn check_ws(i: usize) -> Result<usize, String> {
         .contains(&i)
         .then(|| i - 1)
         .ok_or_else(|| format!("workspace must be 1..={WORKSPACE_COUNT}"))
-}
-
-fn configure_toplevel(window: &Window, rect: Rect, tiled: bool) {
-    let Some(toplevel) = window.toplevel() else {
-        return;
-    };
-    toplevel.with_pending_state(|s| {
-        s.size = Some((rect.w, rect.h).into());
-        for st in [
-            xdg_toplevel::State::TiledLeft,
-            xdg_toplevel::State::TiledRight,
-            xdg_toplevel::State::TiledTop,
-            xdg_toplevel::State::TiledBottom,
-        ] {
-            if tiled {
-                s.states.set(st);
-            } else {
-                s.states.unset(st);
-            }
-        }
-    });
-    if toplevel.is_initial_configure_sent() {
-        toplevel.send_pending_configure();
-    }
-}
-
-pub fn toplevel_info(window: &Window) -> (String, String) {
-    window
-        .toplevel()
-        .map(|t| {
-            with_states(t.wl_surface(), |states| {
-                states
-                    .data_map
-                    .get::<XdgToplevelSurfaceData>()
-                    .map(|d| {
-                        let d = d.lock().unwrap();
-                        (
-                            d.app_id.clone().unwrap_or_default(),
-                            d.title.clone().unwrap_or_default(),
-                        )
-                    })
-                    .unwrap_or_default()
-            })
-        })
-        .unwrap_or_default()
 }
 
 pub fn rect_of(r: Rectangle<i32, Logical>) -> Rect {

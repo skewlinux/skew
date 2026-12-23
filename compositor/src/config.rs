@@ -72,6 +72,8 @@ pub struct Config {
     pub default_layout: LayoutKind,
     pub tiling: TilingParams,
     pub keyboard: KeyboardConfig,
+    /// Start Xwayland for X11 apps (read at startup only).
+    pub xwayland: bool,
     /// File the config was loaded from, if any.
     pub path: Option<PathBuf>,
 }
@@ -87,6 +89,7 @@ impl Default for Config {
             default_layout: LayoutKind::Floating,
             tiling: TilingParams::default(),
             keyboard: KeyboardConfig::default(),
+            xwayland: true,
             path: None,
         }
     }
@@ -112,6 +115,7 @@ struct FileConfig {
 struct General {
     terminal: Option<String>,
     startup: Option<Vec<String>>,
+    xwayland: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -237,6 +241,7 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
         c.terminal = t;
     }
     c.startup = file.general.startup.unwrap_or_default();
+    c.xwayland = file.general.xwayland.unwrap_or(c.xwayland);
 
     let l = file.layout;
     c.default_layout = l.default.unwrap_or(c.default_layout);

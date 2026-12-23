@@ -143,6 +143,22 @@ if shutil.which("xdotool"):
     print("ok   key bindings via real key events (Super+L, Super+Right, Super+2)")
 else:
     print("skip key-event checks (xdotool not installed)")
+# Xwayland: an X11 client is managed like any other window.
+if shutil.which("Xwayland") and shutil.which("xterm"):
+    msg("workspace 4")
+    msg("spawn xterm")
+    ws = settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["x11"] and matches(ws["windows"][0]),
+                "xterm mapped through Xwayland", timeout=15)
+    msg("layout tiling")
+    o = windows()[0]["output"]
+    ws = settle(lambda ws: matches(ws["windows"][0]) and ws["windows"][0]["actual"]["w"] == o["w"] - 16,
+                "X11 window tiled to full width")
+    msg("close")
+    settle(lambda ws: not ws["windows"], "X11 window closed")
+    print("ok   Xwayland: X11 window mapped, tiled and closed")
+else:
+    print("skip Xwayland checks (Xwayland or xterm not installed)")
+
 # Live config reload: change gaps, add a binding, then break the file.
 cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "veyra", "compositor.toml")
 msg("workspace 1")

@@ -1,4 +1,5 @@
 mod config;
+mod focus;
 mod grabs;
 mod handlers;
 mod input;
@@ -6,8 +7,10 @@ mod ipc;
 mod keymap;
 mod layout;
 mod state;
+mod window;
 mod winit;
 mod workspace;
+mod xwayland;
 
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 
@@ -107,6 +110,10 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
     )?;
 
     winit::init(&mut event_loop, &mut state)?;
+
+    if state.config.xwayland {
+        state.start_xwayland();
+    }
 
     let socket = state.socket_name.to_string_lossy().into_owned();
     let ipc_path = ipc::socket_path(&socket);

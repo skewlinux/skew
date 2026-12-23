@@ -7,6 +7,8 @@
 terminal = "foot"
 # Commands run once at startup (not on reload).
 startup = []
+# Run X11 apps through Xwayland (startup only).
+xwayland = true
 
 [layout]
 # Layout for new/empty workspaces: "floating" or "tiling".
