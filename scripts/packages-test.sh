@@ -29,7 +29,7 @@ expected_files() {
     skew-settingsd) printf '%s\n' usr/bin/skew-settingsd \
       usr/share/dbus-1/services/org.skewlinux.Settings1.service ;;
     skew-session) printf '%s\n' usr/bin/skew-session usr/share/wayland-sessions/skew.desktop \
-      etc/xdg/foot/foot.ini ;;
+      etc/xdg/skew/foot/foot.ini ;;
     skew-plymouth-theme) echo usr/share/plymouth/themes/skew/skew.plymouth ;;
     skew-wallpapers) echo usr/share/backgrounds/skew/amber-horizon-bird.jpg ;;
     *) echo "no expectations for $1" >&2; return 1 ;;

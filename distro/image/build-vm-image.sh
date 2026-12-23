@@ -119,7 +119,7 @@ UNIT
   chroot "$TARGET" systemctl enable skew-session.service
   install -m 755 "$ROOT/distro/session/skew-session" "$TARGET/usr/bin/skew-session"
   install -Dm 644 "$ROOT/distro/session/skew.desktop" "$TARGET/usr/share/wayland-sessions/skew.desktop"
-  install -Dm 644 "$ROOT/distro/session/xdg/foot/foot.ini" "$TARGET/etc/xdg/foot/foot.ini"
+  install -Dm 644 "$ROOT/distro/session/xdg/foot/foot.ini" "$TARGET/etc/xdg/skew/foot/foot.ini"
 
   # SKEW_VM_GREETD=1: log in through greetd as an ordinary user (PAM, logind),
   # the way a display manager starts the session. Test VM only: autologin.

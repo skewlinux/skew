@@ -7,7 +7,7 @@
 //!
 //! - foot: `exports/foot.ini`, a `[colors]` section. Debian 13 ships foot 1.21,
 //!   which only knows `[colors]` (newer foot renamed it `[colors-dark]` but still
-//!   reads the old name). Skew's system `/etc/xdg/foot/foot.ini` includes it.
+//!   reads the old name). Skew's system `/etc/xdg/skew/foot/foot.ini` includes it.
 //!   foot reads colours at start, so new terminals pick up changes.
 //! - GTK 4 / libadwaita: `exports/gtk-4.css` overriding libadwaita's CSS colour
 //!   variables (libadwaita ≥ 1.6, Debian 13 has 1.7), imported from

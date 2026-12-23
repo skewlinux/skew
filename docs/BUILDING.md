@@ -118,7 +118,7 @@ arm64 (arm64 runners are free only once the repository is public). Packages in t
 | `skew-shell` | any | `skew-shell`, `skew-control`, Skew Control's desktop entry, bundled layer-shell plugin if LayerShellQt is absent |
 | `skew-themed` | any | `skew-themed`, `org.skewlinux.Theme1` and portal activation, `skew.portal`, `skew-portals.conf` |
 | `skew-settingsd` | any | `skew-settingsd` (static Go binary), `org.skewlinux.Settings1` activation |
-| `skew-session` | all | `skew-session`, `skew.desktop`, `/etc/xdg/foot/foot.ini`; depends on the four components above and the portal and terminal packages |
+| `skew-session` | all | `skew-session`, `skew.desktop`, `/etc/xdg/skew/foot/foot.ini` (foot defaults for Skew sessions); depends on the four components above and the portal and terminal packages |
 | `skew-plymouth-theme` | all | Boot splash |
 | `skew-wallpapers` | all | Official wallpapers |
 

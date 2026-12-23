@@ -6,6 +6,9 @@ set -eu
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=Skew
 export XDG_SESSION_DESKTOP=skew
+# Skew's system defaults for other apps (foot) live in /etc/xdg/skew, not in
+# files those apps' packages own; first in the search path, Skew sessions only.
+export XDG_CONFIG_DIRS="/etc/xdg/skew:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
 # Logs: one file per session, the previous one kept for crash reports.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
