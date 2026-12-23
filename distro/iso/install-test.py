@@ -129,9 +129,14 @@ class VM:
                   for a, v, m in (("x", x, 1280), ("y", y, 800))]
         self.cmd("input-send-event", events=events)
         time.sleep(1)
-        for down in (True, False):
-            self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
-            time.sleep(0.5)
+        # A quick click, like a person's: Qt drop-downs treat a release that
+        # comes more than ~400 ms after the list opened as the end of a
+        # press-drag-release and close the list again (seen in the VM, where
+        # the list opens ~0.4 s after the press).
+        self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.05)
+        self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}])
+        time.sleep(0.5)
         if wait:
             self.settle()
 
