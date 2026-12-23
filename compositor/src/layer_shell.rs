@@ -18,9 +18,9 @@ use smithay::{
     },
 };
 
-use crate::{layout::Rect, state::Veyra};
+use crate::{layout::Rect, state::Skew};
 
-impl WlrLayerShellHandler for Veyra {
+impl WlrLayerShellHandler for Skew {
     fn shell_state(&mut self) -> &mut WlrLayerShellState {
         &mut self.layer_shell_state
     }
@@ -66,9 +66,9 @@ impl WlrLayerShellHandler for Veyra {
         self.apply_layout();
     }
 }
-delegate_layer_shell!(Veyra);
+delegate_layer_shell!(Skew);
 
-impl Veyra {
+impl Skew {
     /// Handle a commit on a layer surface. Returns false if `surface` is not one.
     pub fn layer_commit(&mut self, surface: &WlSurface) -> bool {
         let Some(output) = self

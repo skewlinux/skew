@@ -1,5 +1,5 @@
 //! Wayland protocol handlers. Window-management decisions are delegated to
-//! `Veyra` methods in state.rs; this file only translates protocol events.
+//! `Skew` methods in state.rs; this file only translates protocol events.
 
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
@@ -54,11 +54,11 @@ use smithay::xwayland::XWaylandClientData;
 use crate::{
     focus::KeyboardFocusTarget,
     grabs::MoveGrab,
-    state::{ClientState, Veyra},
+    state::{ClientState, Skew},
     window::WindowExt,
 };
 
-impl CompositorHandler for Veyra {
+impl CompositorHandler for Skew {
     fn compositor_state(&mut self) -> &mut CompositorState {
         &mut self.compositor_state
     }
@@ -110,17 +110,17 @@ impl CompositorHandler for Veyra {
     }
 }
 
-impl BufferHandler for Veyra {
+impl BufferHandler for Skew {
     fn buffer_destroyed(&mut self, _buffer: &wl_buffer::WlBuffer) {}
 }
 
-impl ShmHandler for Veyra {
+impl ShmHandler for Skew {
     fn shm_state(&self) -> &ShmState {
         &self.shm_state
     }
 }
 
-impl SeatHandler for Veyra {
+impl SeatHandler for Skew {
     type KeyboardFocus = KeyboardFocusTarget;
     type PointerFocus = WlSurface;
     type TouchFocus = WlSurface;
@@ -141,7 +141,7 @@ impl SeatHandler for Veyra {
     }
 }
 
-impl SelectionHandler for Veyra {
+impl SelectionHandler for Skew {
     type SelectionUserData = ();
 
     // Bridge the Wayland clipboard/primary selection to Xwayland.
@@ -174,22 +174,22 @@ impl SelectionHandler for Veyra {
     }
 }
 
-impl PrimarySelectionHandler for Veyra {
+impl PrimarySelectionHandler for Skew {
     fn primary_selection_state(&self) -> &PrimarySelectionState {
         &self.primary_selection_state
     }
 }
 
-impl DataDeviceHandler for Veyra {
+impl DataDeviceHandler for Skew {
     fn data_device_state(&self) -> &DataDeviceState {
         &self.data_device_state
     }
 }
-impl ClientDndGrabHandler for Veyra {}
-impl ServerDndGrabHandler for Veyra {}
-impl OutputHandler for Veyra {}
+impl ClientDndGrabHandler for Skew {}
+impl ServerDndGrabHandler for Skew {}
+impl OutputHandler for Skew {}
 
-impl XdgShellHandler for Veyra {
+impl XdgShellHandler for Skew {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
         &mut self.xdg_shell_state
     }
@@ -278,7 +278,7 @@ impl XdgShellHandler for Veyra {
     fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}
 }
 
-impl Veyra {
+impl Skew {
     fn unconstrain_popup(&self, popup: &PopupSurface) {
         let Ok(root) = find_popup_root_surface(&PopupKind::Xdg(popup.clone())) else {
             return;
@@ -303,18 +303,18 @@ impl Veyra {
     }
 }
 
-delegate_compositor!(Veyra);
-delegate_shm!(Veyra);
-delegate_seat!(Veyra);
-delegate_data_device!(Veyra);
-delegate_output!(Veyra);
-delegate_xdg_shell!(Veyra);
-delegate_primary_selection!(Veyra);
+delegate_compositor!(Skew);
+delegate_shm!(Skew);
+delegate_seat!(Skew);
+delegate_data_device!(Skew);
+delegate_output!(Skew);
+delegate_xdg_shell!(Skew);
+delegate_primary_selection!(Skew);
 
 /// Decoration policy: tiled windows get server-side mode, so clients drop
 /// their title bars (the compositor draws only a border, M4); floating
 /// windows keep client-side decorations until Forma title bars exist.
-impl XdgDecorationHandler for Veyra {
+impl XdgDecorationHandler for Skew {
     fn new_decoration(&mut self, toplevel: ToplevelSurface) {
         self.apply_decoration_policy(&toplevel);
     }
@@ -328,9 +328,9 @@ impl XdgDecorationHandler for Veyra {
         self.apply_decoration_policy(&toplevel);
     }
 }
-delegate_xdg_decoration!(Veyra);
+delegate_xdg_decoration!(Skew);
 
-impl Veyra {
+impl Skew {
     fn apply_decoration_policy(&mut self, toplevel: &ToplevelSurface) {
         let tiled = self
             .workspace_of_surface(toplevel.wl_surface())

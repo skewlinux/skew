@@ -21,19 +21,19 @@ use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
 
 use crate::{
     config::{CliArgs, Config},
-    state::Veyra,
+    state::Skew,
 };
 
 const USAGE: &str = "\
-usage: veyra-compositor [--config FILE] [--keymap veyra|omarchy|hyprland|windows|macos]
+usage: skew-compositor [--config FILE] [--keymap skew|omarchy|hyprland|windows|macos]
                         [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
-       veyra-compositor msg <command>
+       skew-compositor msg <command>
 
 msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
               move-to-workspace N | focus/swap next|prev|left|right|up|down |
               master-ratio DELTA | toggle-floating | close | spawn CMD |
-              spawn-terminal | reload-config | quit
-msg reads the socket path from $VEYRA_SOCKET.";
+              spawn-terminal | spawn-browser | spawn-launcher | reload-config | quit
+msg reads the socket path from $SKEW_SOCKET.";
 
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
@@ -53,14 +53,16 @@ fn main() {
         }
     };
     if let Err(err) = run(cli) {
-        eprintln!("veyra-compositor: {err}");
+        eprintln!("skew-compositor: {err}");
         std::process::exit(1);
     }
 }
 
 fn msg(cmd: &str) -> i32 {
-    let Some(path) = std::env::var_os("VEYRA_SOCKET") else {
-        eprintln!("VEYRA_SOCKET is not set");
+    // VEYRA_SOCKET: pre-rename variable, still honoured for old scripts.
+    let Some(path) = std::env::var_os("SKEW_SOCKET").or_else(|| std::env::var_os("VEYRA_SOCKET"))
+    else {
+        eprintln!("SKEW_SOCKET is not set");
         return 2;
     };
     match ipc::send(&path.into(), cmd) {
@@ -84,8 +86,8 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
         tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
-    let mut event_loop: EventLoop<Veyra> = EventLoop::try_new()?;
-    let display: Display<Veyra> = Display::new()?;
+    let mut event_loop: EventLoop<Skew> = EventLoop::try_new()?;
+    let display: Display<Skew> = Display::new()?;
     // A broken config file must not lock the user out: fall back to
     // defaults + flags, and report the error over IPC/logs.
     let (config, config_error) = match config::load(&cli) {
@@ -98,7 +100,7 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
     };
     let keymap = config.build_keymap()?;
     tracing::info!(path = ?config.path, preset = ?config.keymap, bindings = keymap.len(), "config loaded");
-    let mut state = Veyra::new(&mut event_loop, display, cli, config, keymap, config_error);
+    let mut state = Skew::new(&mut event_loop, display, cli, config, keymap, config_error);
 
     // Live reload: poll the file's mtime once a second. Polling (not inotify)
     // also catches editors that replace the file and a config created later.
@@ -121,8 +123,8 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
     ipc::init(&mut event_loop, &ipc_path)?;
     // Children inherit these, so clients connect here and tools find the socket.
     std::env::set_var("WAYLAND_DISPLAY", &socket);
-    std::env::set_var("VEYRA_SOCKET", &ipc_path);
-    tracing::info!(wayland = %socket, ipc = %ipc_path.display(), "veyra-compositor ready");
+    std::env::set_var("SKEW_SOCKET", &ipc_path);
+    tracing::info!(wayland = %socket, ipc = %ipc_path.display(), "skew-compositor ready");
 
     for cmd in state.config.startup.clone() {
         if let Err(e) = state.spawn(&cmd) {

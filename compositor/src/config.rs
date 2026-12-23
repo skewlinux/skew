@@ -1,8 +1,8 @@
 //! Compositor configuration.
 //!
 //! Precedence: built-in defaults < `compositor.toml` < command-line flags.
-//! The file is `$XDG_CONFIG_HOME/veyra/compositor.toml` (else
-//! `~/.config/veyra/compositor.toml`), falling back to `/etc/veyra/compositor.toml`.
+//! The file is `$XDG_CONFIG_HOME/skew/compositor.toml` (else
+//! `~/.config/skew/compositor.toml`), falling back to `/etc/skew/compositor.toml`.
 //! Unknown keys and invalid values are errors, so typos are reported instead
 //! of silently ignored. See docs/CONFIGURATION.md.
 
@@ -67,6 +67,11 @@ pub struct Config {
     /// Custom bindings layered over the preset; an empty command unbinds.
     pub binds: Vec<(String, String)>,
     pub terminal: String,
+    /// Command for `spawn-browser` (Super+Shift+Return in the Skew preset).
+    pub browser: String,
+    /// Command for `spawn-launcher` (Super+Space): app/settings search. Until
+    /// Skew Shell's own search exists (M5) this is an external launcher.
+    pub launcher: String,
     /// Commands spawned once at startup (not on reload).
     pub startup: Vec<String>,
     pub default_layout: LayoutKind,
@@ -81,10 +86,12 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            keymap: Preset::Veyra,
+            keymap: Preset::Skew,
             modifier: Modifier::Super,
             binds: Vec::new(),
             terminal: "foot".into(),
+            browser: "chromium".into(),
+            launcher: "fuzzel".into(),
             startup: Vec::new(),
             default_layout: LayoutKind::Floating,
             tiling: TilingParams::default(),
@@ -114,6 +121,8 @@ struct FileConfig {
 #[serde(deny_unknown_fields)]
 struct General {
     terminal: Option<String>,
+    browser: Option<String>,
+    launcher: Option<String>,
     startup: Option<Vec<String>>,
     xwayland: Option<bool>,
 }
@@ -195,15 +204,30 @@ impl CliArgs {
 
 // ---- resolution -----------------------------------------------------------
 
+/// Config directory names, newest first. `veyra` is the project's former
+/// name; its files are still read so existing setups keep working.
+const CONFIG_DIRS: [&str; 2] = ["skew", "veyra"];
+
 /// Where to look for the config file, in order.
 pub fn default_paths() -> Vec<PathBuf> {
-    let user = std::env::var_os("XDG_CONFIG_HOME")
+    let user_base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .map(|d| d.join("veyra/compositor.toml"));
-    user.into_iter()
-        .chain([PathBuf::from("/etc/veyra/compositor.toml")])
-        .collect()
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+    let mut paths = Vec::new();
+    for dir in CONFIG_DIRS {
+        if let Some(base) = &user_base {
+            paths.push(base.join(dir).join("compositor.toml"));
+        }
+    }
+    for dir in CONFIG_DIRS {
+        paths.push(PathBuf::from("/etc").join(dir).join("compositor.toml"));
+    }
+    paths
+}
+
+/// Whether `path` is under a pre-rename (`veyra`) config directory.
+pub fn is_legacy_path(path: &Path) -> bool {
+    path.components().any(|c| c.as_os_str() == "veyra")
 }
 
 /// The file `load` would read: the `--config` path, else the first default that exists.
@@ -216,6 +240,12 @@ pub fn config_path(cli: &CliArgs) -> Option<PathBuf> {
 /// Load and validate the configuration.
 pub fn load(cli: &CliArgs) -> Result<Config, String> {
     let path = config_path(cli);
+    if let Some(p) = path.as_ref().filter(|p| is_legacy_path(p)) {
+        tracing::warn!(
+            path = %p.display(),
+            "reading config from the old 'veyra' directory; move it to ~/.config/skew/compositor.toml"
+        );
+    }
     let text = match &path {
         Some(p) => Some(std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?),
         None => None,
@@ -239,6 +269,12 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
 
     if let Some(t) = file.general.terminal {
         c.terminal = t;
+    }
+    if let Some(b) = file.general.browser {
+        c.browser = b;
+    }
+    if let Some(l) = file.general.launcher {
+        c.launcher = l;
     }
     c.startup = file.general.startup.unwrap_or_default();
     c.xwayland = file.general.xwayland.unwrap_or(c.xwayland);
@@ -266,7 +302,7 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
     let kb = file.keybindings;
     if let Some(p) = kb.preset {
         c.keymap = Preset::parse(&p).ok_or_else(|| {
-            format!("{where_}: keybindings.preset '{p}' is not one of veyra, omarchy, hyprland, windows, macos")
+            format!("{where_}: keybindings.preset '{p}' is not one of skew, omarchy, hyprland, windows, macos")
         })?;
     }
     c.modifier = kb.modifier.unwrap_or(c.modifier);
@@ -358,7 +394,7 @@ mod tests {
     #[test]
     fn defaults_without_file() {
         let c = resolve(None, None, &CliArgs::default()).unwrap();
-        assert_eq!(c.keymap, Preset::Veyra);
+        assert_eq!(c.keymap, Preset::Skew);
         assert_eq!(c.default_layout, LayoutKind::Floating);
     }
 
@@ -398,6 +434,18 @@ mod tests {
         assert_eq!(c.keyboard.layout, "us,de");
         assert_eq!(c.keyboard.options.as_deref(), Some("grp:alt_shift_toggle"));
         assert_eq!(c.binds.len(), 2);
+    }
+
+    #[test]
+    fn legacy_paths_are_searched_after_new_ones() {
+        let paths = default_paths();
+        let first_legacy = paths.iter().position(|p| is_legacy_path(p)).unwrap();
+        assert!(paths[..first_legacy]
+            .iter()
+            .all(|p| p.to_string_lossy().contains("/skew/")));
+        assert!(!is_legacy_path(Path::new(
+            "/home/u/.config/skew/compositor.toml"
+        )));
     }
 
     #[test]

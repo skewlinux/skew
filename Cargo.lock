@@ -1324,6 +1324,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "skew-compositor"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smithay",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1644,18 +1656,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "veyra-compositor"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "smithay",
- "toml",
- "tracing",
- "tracing-subscriber",
-]
 
 [[package]]
 name = "wasip2"

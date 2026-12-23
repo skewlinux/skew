@@ -46,6 +46,10 @@ pub enum Action {
     Spawn(String),
     /// Spawn the configured terminal.
     SpawnTerminal,
+    /// Spawn the configured browser.
+    SpawnBrowser,
+    /// Spawn the configured launcher (search).
+    SpawnLauncher,
     /// `None` toggles between floating and tiling.
     SetLayout(Option<LayoutKind>),
     ToggleFloating,
@@ -66,11 +70,11 @@ pub enum Action {
     Quit,
 }
 
-pub struct Veyra {
+pub struct Skew {
     pub start_time: Instant,
     pub socket_name: OsString,
     pub display_handle: DisplayHandle,
-    pub loop_handle: LoopHandle<'static, Veyra>,
+    pub loop_handle: LoopHandle<'static, Skew>,
     pub loop_signal: LoopSignal,
     pub config: Config,
     pub cli: CliArgs,
@@ -94,7 +98,7 @@ pub struct Veyra {
     /// Held to keep the wl_output/xdg-output globals alive.
     #[allow(dead_code)]
     pub output_manager_state: OutputManagerState,
-    pub seat_state: SeatState<Veyra>,
+    pub seat_state: SeatState<Skew>,
     pub data_device_state: DataDeviceState,
     pub primary_selection_state: PrimarySelectionState,
     pub seat: Seat<Self>,
@@ -114,7 +118,7 @@ pub struct Veyra {
     pub layer_focus: Option<WlSurface>,
 }
 
-impl Veyra {
+impl Skew {
     pub fn new(
         event_loop: &mut EventLoop<'static, Self>,
         display: Display<Self>,
@@ -419,6 +423,8 @@ impl Veyra {
         match action {
             Action::Spawn(cmd) => self.spawn(&cmd)?,
             Action::SpawnTerminal => self.spawn(&self.config.terminal.clone())?,
+            Action::SpawnBrowser => self.spawn(&self.config.browser.clone())?,
+            Action::SpawnLauncher => self.spawn(&self.config.launcher.clone())?,
             Action::FocusDir(dir) => {
                 let placed = self.targets.clone();
                 self.ws_mut().focus_direction(&placed, dir);

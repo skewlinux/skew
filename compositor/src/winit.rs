@@ -20,15 +20,15 @@ use smithay::{
     utils::Transform,
 };
 
-use crate::state::Veyra;
+use crate::state::Skew;
 
 /// Host window title; scripts/nested-smoke-test.sh looks the window up by it.
-pub const NESTED_WINDOW_TITLE: &str = "Veyra (nested)";
+pub const NESTED_WINDOW_TITLE: &str = "Skew (nested)";
 const BACKGROUND: [f32; 4] = [0.075, 0.08, 0.095, 1.0];
 
 pub fn init(
-    event_loop: &mut EventLoop<Veyra>,
-    state: &mut Veyra,
+    event_loop: &mut EventLoop<Skew>,
+    state: &mut Skew,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let attributes = WindowAttributes::default()
         .with_inner_size(LogicalSize::new(1280.0, 800.0))
@@ -44,11 +44,11 @@ pub fn init(
         PhysicalProperties {
             size: (0, 0).into(),
             subpixel: Subpixel::Unknown,
-            make: "Veyra".into(),
+            make: "Skew".into(),
             model: "Nested".into(),
         },
     );
-    let _global = output.create_global::<Veyra>(&state.display_handle);
+    let _global = output.create_global::<Skew>(&state.display_handle);
     // Flipped180 compensates for the GL framebuffer orientation of the winit backend.
     output.change_current_state(
         Some(mode),

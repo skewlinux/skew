@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
 # Runtime smoke test for milestone M1.
 #
-# Starts veyra-compositor nested inside a headless X server (Xvfb), launches
+# Starts skew-compositor nested inside a headless X server (Xvfb), launches
 # real Wayland clients, then drives layout switches over the IPC socket and
 # checks that (1) clients are arranged as requested, (2) floating geometry is
 # restored after a tiling round trip, and (3) the client processes survive
 # every switch. Requires: Xvfb, foot, weston-terminal, python3, Mesa (llvmpipe).
 #
-# Usage: scripts/nested-smoke-test.sh [path/to/veyra-compositor]
+# Usage: scripts/nested-smoke-test.sh [path/to/skew-compositor]
 set -euo pipefail
 
-if [ -z "${1:-}" ]; then cargo build -p veyra-compositor --quiet; fi
-BIN=${1:-target/debug/veyra-compositor}
-DISP=${VEYRA_TEST_DISPLAY:-:97}
+if [ -z "${1:-}" ]; then cargo build -p skew-compositor --quiet; fi
+BIN=${1:-target/debug/skew-compositor}
+DISP=${SKEW_TEST_DISPLAY:-:97}
 WORK=$(mktemp -d)
 export XDG_RUNTIME_DIR=$WORK
 export XDG_CONFIG_HOME=$WORK/config
-mkdir -p "$XDG_CONFIG_HOME/veyra"
+mkdir -p "$XDG_CONFIG_HOME/skew"
+# Launcher/browser stand-ins with known app ids, so the bindings can be checked.
+cat > "$XDG_CONFIG_HOME/skew/compositor.toml" <<'TOML'
+[general]
+launcher = "foot --app-id=skew-test-launcher"
+browser = "foot --app-id=skew-test-browser"
+TOML
 chmod 700 "$WORK"
 
 cleanup() {
@@ -35,12 +41,12 @@ DISPLAY=$DISP LIBGL_ALWAYS_SOFTWARE=1 RUST_LOG=${RUST_LOG:-info} \
 COMP_PID=$!
 
 for _ in $(seq 50); do
-  SOCK=$(ls "$WORK"/veyra-*.sock 2>/dev/null || true)
+  SOCK=$(ls "$WORK"/skew-*.sock 2>/dev/null || true)
   [ -n "$SOCK" ] && break
   sleep 0.2
 done
 [ -n "${SOCK:-}" ] || { echo "FAIL: compositor did not start"; cat "$WORK/comp.log"; exit 1; }
-export VEYRA_SOCKET=$SOCK
+export SKEW_SOCKET=$SOCK
 
 python3 - "$BIN" "$WORK/comp.log" "$DISP" <<'PY'
 import json, os, shutil, subprocess, sys, time
@@ -122,16 +128,16 @@ msg("focus left")
 ws = settle(lambda ws: ws["windows"][0]["focused"], "directional focus to master")
 print("ok   workspace back + directional focus")
 
-# Real key presses through X11 -> winit -> keymap (default Veyra/Omarchy preset).
+# Real key presses through X11 -> winit -> keymap (default Skew/Omarchy preset).
 if shutil.which("xdotool"):
     def key(combo):
         subprocess.run(["xdotool", "key", combo], check=True, env=xenv, timeout=5)
     xenv = {**os.environ, "DISPLAY": DISP}
-    win = subprocess.run(["xdotool", "search", "--name", "^Veyra \\(nested\\)$"], capture_output=True, text=True,
+    win = subprocess.run(["xdotool", "search", "--name", "^Skew \\(nested\\)$"], capture_output=True, text=True,
                          env=xenv, timeout=5).stdout.split()
     assert win, "nested compositor window not found on the X display"
     subprocess.run(["xdotool", "windowfocus", win[0]], check=True, env=xenv, timeout=5)
-    key("super+l")  # Veyra: toggle layout (tiling -> floating)
+    key("super+l")  # Skew: toggle layout (tiling -> floating)
     settle(lambda ws: ws["layout"] == "floating", "Super+L toggles layout")
     key("super+l")
     settle(lambda ws: ws["layout"] == "tiling", "Super+L toggles back")
@@ -140,7 +146,19 @@ if shutil.which("xdotool"):
     key("super+2")
     settle(lambda ws: ws["index"] == 2, "Super+2 switches workspace")
     assert pids() == start_pids
-    print("ok   key bindings via real key events (Super+L, Super+Right, Super+2)")
+    # Each spawned window takes focus, so Super+W closes exactly that window.
+    for combo, app in (("super+space", "skew-test-launcher"), ("super+shift+Return", "skew-test-browser")):
+        key(combo)
+        settle(lambda ws: any(w["app_id"] == app and w["focused"] for w in ws["windows"]), f"{combo} spawns {app}")
+        key("super+w")
+        settle(lambda ws: not any(w["app_id"] == app for w in ws["windows"]), f"Super+W closes {app}")
+    # The original clients are untouched; stand-in processes may outlive their windows.
+    assert start_pids <= pids(), (pids(), start_pids)
+    subprocess.run(["pkill", "-f", "app-id=skew-test-"])
+    end = time.time() + 5
+    while pids() != start_pids and time.time() < end:
+        time.sleep(0.1)
+    print("ok   key bindings via real key events (Super+L, Super+Right, Super+2, Super+Space, Super+Shift+Return, Super+W)")
 else:
     print("skip key-event checks (xdotool not installed)")
 # Xwayland: an X11 client is managed like any other window.
@@ -174,7 +192,7 @@ else:
     print("skip layer-shell checks (waybar or dbus-run-session not installed)")
 
 # Live config reload: change gaps, add a binding, then break the file.
-cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "veyra", "compositor.toml")
+cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "skew", "compositor.toml")
 msg("workspace 1")
 with open(cfg, "w") as f:
     f.write('[layout]\nouter_gap = 30\n[keybindings.bind]\n"Super+B" = "layout floating"\n')
@@ -190,7 +208,7 @@ while time.time() < end and windows()[0]["config_error"] is None:
 s, ws = windows()
 assert s["config_error"] and "outer_gap" in s["config_error"], s
 assert min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30, "bad config must not apply"
-assert pids() == start_pids
+assert start_pids <= pids(), (pids(), start_pids)
 print("ok   live config reload; invalid file rejected, previous config kept")
 print("PASS")
 PY

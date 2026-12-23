@@ -12,10 +12,10 @@ use smithay::{
 
 use crate::{
     keymap::{lower_latin, Mods},
-    state::{Action, Veyra},
+    state::{Action, Skew},
 };
 
-impl Veyra {
+impl Skew {
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
         match event {
             InputEvent::Keyboard { event, .. } => {

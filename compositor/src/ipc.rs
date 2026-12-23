@@ -18,7 +18,7 @@ use smithay::reexports::calloop::{generic::Generic, EventLoop, Interest, Mode, P
 
 use crate::{
     layout::{Direction, LayoutKind, Rect},
-    state::{rect_of, Action, Veyra},
+    state::{rect_of, Action, Skew},
     window::WindowExt,
 };
 
@@ -26,10 +26,10 @@ pub fn socket_path(wayland_socket: &str) -> PathBuf {
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    dir.join(format!("veyra-{wayland_socket}.sock"))
+    dir.join(format!("skew-{wayland_socket}.sock"))
 }
 
-pub fn init(event_loop: &mut EventLoop<Veyra>, path: &PathBuf) -> std::io::Result<()> {
+pub fn init(event_loop: &mut EventLoop<Skew>, path: &PathBuf) -> std::io::Result<()> {
     let _ = std::fs::remove_file(path);
     let listener = UnixListener::bind(path)?;
     listener.set_nonblocking(true)?;
@@ -50,7 +50,7 @@ pub fn init(event_loop: &mut EventLoop<Veyra>, path: &PathBuf) -> std::io::Resul
     Ok(())
 }
 
-fn handle_client(state: &mut Veyra, stream: UnixStream) -> std::io::Result<()> {
+fn handle_client(state: &mut Skew, stream: UnixStream) -> std::io::Result<()> {
     // Bounded blocking read: a stuck client cannot stall the compositor for long.
     stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_millis(500)))?;
@@ -119,6 +119,8 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 .ok_or("master-ratio needs a delta between -0.5 and 0.5")?,
         ),
         "spawn-terminal" => Action::SpawnTerminal,
+        "spawn-browser" => Action::SpawnBrowser,
+        "spawn-launcher" => Action::SpawnLauncher,
         "reload-config" => Action::ReloadConfig,
         "toggle-floating" => Action::ToggleFloating,
         "close" => Action::Close,
@@ -161,7 +163,7 @@ struct Snapshot {
     workspaces: Vec<WorkspaceInfo>,
 }
 
-fn snapshot(state: &Veyra) -> Snapshot {
+fn snapshot(state: &Skew) -> Snapshot {
     let workspaces = state
         .workspaces
         .iter()

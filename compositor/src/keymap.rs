@@ -79,8 +79,8 @@ pub fn lower_latin(sym: u32) -> u32 {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Preset {
-    /// Veyra defaults: Omarchy's bindings plus Veyra-only extras on free keys.
-    Veyra,
+    /// Skew defaults: Omarchy's bindings plus Skew-only extras on free keys.
+    Skew,
     Omarchy,
     Hyprland,
     Windows,
@@ -90,7 +90,7 @@ pub enum Preset {
 impl Preset {
     #[cfg(test)]
     pub const ALL: [Preset; 5] = [
-        Self::Veyra,
+        Self::Skew,
         Self::Omarchy,
         Self::Hyprland,
         Self::Windows,
@@ -99,7 +99,8 @@ impl Preset {
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
-            "veyra" => Some(Self::Veyra),
+            // "veyra" is the pre-rename name of the default preset.
+            "skew" | "veyra" => Some(Self::Skew),
             "omarchy" => Some(Self::Omarchy),
             "hyprland" => Some(Self::Hyprland),
             "windows" => Some(Self::Windows),
@@ -110,7 +111,7 @@ impl Preset {
 
     pub fn table(self) -> Vec<(&'static str, &'static str)> {
         match self {
-            Self::Veyra => [OMARCHY, VEYRA_EXTRAS, COMMON].concat(),
+            Self::Skew => [OMARCHY, SKEW_EXTRAS, COMMON].concat(),
             Self::Omarchy => [OMARCHY, COMMON].concat(),
             Self::Hyprland => [HYPRLAND, COMMON].concat(),
             Self::Windows => [WINDOWS, COMMON].concat(),
@@ -130,6 +131,9 @@ fn numbered(prefix: &str, command: &str) -> Vec<(String, String)> {
 /// config/hypr/bindings.conf, checked 2026-12-23). Workspaces 1-9 added in `Keymap::preset`.
 const OMARCHY: &[(&str, &str)] = &[
     ("Super+Return", "spawn-terminal"),
+    ("Super+Shift+Return", "spawn-browser"),
+    // Omarchy opens its Walker launcher here; Skew uses the configured launcher.
+    ("Super+Space", "spawn-launcher"),
     ("Super+W", "close"),
     ("Super+Shift+V", "toggle-floating"),
     ("Super+Left", "focus left"),
@@ -151,8 +155,8 @@ const OMARCHY: &[(&str, &str)] = &[
     ("Super+Equal", "master-ratio 0.05"),
 ];
 
-/// Veyra-only additions, all on keys Omarchy leaves unbound.
-const VEYRA_EXTRAS: &[(&str, &str)] = &[
+/// Skew-only additions, all on keys Omarchy leaves unbound.
+const SKEW_EXTRAS: &[(&str, &str)] = &[
     // Omarchy's newer tiling bindings use Super+L for "toggle layout".
     ("Super+L", "layout toggle"),
     ("Super+Ctrl+Alt+T", "layout tiling"),
@@ -209,7 +213,7 @@ impl Keymap {
             .map(|(k, c)| (k.to_string(), c.to_string()))
             .collect();
         match preset {
-            Preset::Veyra | Preset::Omarchy | Preset::Hyprland => {
+            Preset::Skew | Preset::Omarchy | Preset::Hyprland => {
                 table.extend(numbered("Super", "workspace"));
                 table.extend(numbered("Super+Shift", "move-to-workspace"));
             }
@@ -321,18 +325,18 @@ mod tests {
     }
 
     #[test]
-    fn veyra_is_omarchy_plus_extras() {
-        let veyra = Keymap::preset(Preset::Veyra).unwrap();
+    fn skew_is_omarchy_plus_extras() {
+        let skew = Keymap::preset(Preset::Skew).unwrap();
         let omarchy = Keymap::preset(Preset::Omarchy).unwrap();
         for (combo, action) in &omarchy.bindings {
             assert_eq!(
-                veyra.lookup(combo.mods, combo.key),
+                skew.lookup(combo.mods, combo.key),
                 Some(action),
                 "{combo:?}"
             );
         }
         assert_eq!(
-            veyra.lookup(SUPER, ks::KEY_l),
+            skew.lookup(SUPER, ks::KEY_l),
             Some(&Action::SetLayout(None))
         );
     }
@@ -345,6 +349,20 @@ mod tests {
             Some(&Action::SpawnTerminal)
         );
         assert_eq!(km.lookup(SUPER, ks::KEY_w), Some(&Action::Close));
+        assert_eq!(
+            km.lookup(SUPER, ks::KEY_space),
+            Some(&Action::SpawnLauncher)
+        );
+        assert_eq!(
+            km.lookup(
+                Mods {
+                    shift: true,
+                    ..SUPER
+                },
+                ks::KEY_Return
+            ),
+            Some(&Action::SpawnBrowser)
+        );
         assert_eq!(
             km.lookup(SUPER, ks::KEY_Left),
             Some(&Action::FocusDir(Direction::Left))

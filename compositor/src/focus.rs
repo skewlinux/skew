@@ -18,7 +18,7 @@ use smithay::{
     xwayland::X11Surface,
 };
 
-use crate::state::Veyra;
+use crate::state::Skew;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum KeyboardFocusTarget {
@@ -59,23 +59,23 @@ macro_rules! delegate {
     };
 }
 
-impl KeyboardTarget<Veyra> for KeyboardFocusTarget {
+impl KeyboardTarget<Skew> for KeyboardFocusTarget {
     fn enter(
         &self,
-        seat: &Seat<Veyra>,
-        data: &mut Veyra,
+        seat: &Seat<Skew>,
+        data: &mut Skew,
         keys: Vec<KeysymHandle<'_>>,
         serial: Serial,
     ) {
         delegate!(self, t => KeyboardTarget::enter(t, seat, data, keys, serial))
     }
-    fn leave(&self, seat: &Seat<Veyra>, data: &mut Veyra, serial: Serial) {
+    fn leave(&self, seat: &Seat<Skew>, data: &mut Skew, serial: Serial) {
         delegate!(self, t => KeyboardTarget::leave(t, seat, data, serial))
     }
     fn key(
         &self,
-        seat: &Seat<Veyra>,
-        data: &mut Veyra,
+        seat: &Seat<Skew>,
+        data: &mut Skew,
         key: KeysymHandle<'_>,
         state: KeyState,
         serial: Serial,
@@ -85,8 +85,8 @@ impl KeyboardTarget<Veyra> for KeyboardFocusTarget {
     }
     fn modifiers(
         &self,
-        seat: &Seat<Veyra>,
-        data: &mut Veyra,
+        seat: &Seat<Skew>,
+        data: &mut Skew,
         modifiers: ModifiersState,
         serial: Serial,
     ) {

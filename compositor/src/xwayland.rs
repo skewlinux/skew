@@ -1,4 +1,4 @@
-//! Xwayland: runs X11 applications as ordinary Veyra windows.
+//! Xwayland: runs X11 applications as ordinary Skew windows.
 //!
 //! Managed X11 windows join the same workspaces and layout policies as
 //! xdg-shell windows (see window.rs for the shared operations).
@@ -31,9 +31,9 @@ use smithay::{
     },
 };
 
-use crate::{focus::KeyboardFocusTarget, grabs::MoveGrab, layout::Rect, state::Veyra};
+use crate::{focus::KeyboardFocusTarget, grabs::MoveGrab, layout::Rect, state::Skew};
 
-impl Veyra {
+impl Skew {
     /// Spawn Xwayland. Failure is logged, not fatal: Wayland apps keep working.
     pub fn start_xwayland(&mut self) {
         let spawned = XWayland::spawn(
@@ -90,7 +90,7 @@ impl Veyra {
     }
 }
 
-impl XWaylandShellHandler for Veyra {
+impl XWaylandShellHandler for Skew {
     fn xwayland_shell_state(&mut self) -> &mut XWaylandShellState {
         &mut self.xwayland_shell_state
     }
@@ -101,7 +101,7 @@ impl XWaylandShellHandler for Veyra {
     }
 }
 
-impl XwmHandler for Veyra {
+impl XwmHandler for Skew {
     fn xwm_state(&mut self, _xwm: XwmId) -> &mut X11Wm {
         self.xwm
             .as_mut()
@@ -298,4 +298,4 @@ impl XwmHandler for Veyra {
     }
 }
 
-smithay::delegate_xwayland_shell!(Veyra);
+smithay::delegate_xwayland_shell!(Skew);

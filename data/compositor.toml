@@ -1,10 +1,14 @@
-# Veyra compositor configuration (example with defaults).
-# Copy to ~/.config/veyra/compositor.toml. Changes apply live within ~1 s;
+# Skew compositor configuration (example with defaults).
+# Copy to ~/.config/skew/compositor.toml. Changes apply live within ~1 s;
 # an invalid file is rejected and the previous config stays active
-# (see `veyra-compositor msg state` -> config_error).
+# (see `skew-compositor msg state` -> config_error).
 
 [general]
 terminal = "foot"
+# Super+Shift+Return. The installer will offer chromium or google-chrome (planned).
+browser = "chromium"
+# Super+Space: app/settings search. fuzzel is in Debian; Skew Shell search replaces it in M5.
+launcher = "fuzzel"
 # Commands run once at startup (not on reload).
 startup = []
 # Run X11 apps through Xwayland (startup only).
@@ -18,13 +22,13 @@ inner_gap = 8       # 0..=200
 master_ratio = 0.55 # 0.1..=0.9
 
 [keybindings]
-# veyra (= Omarchy + extras), omarchy, hyprland, windows, macos
-preset = "veyra"
+# skew (= Omarchy + extras), omarchy, hyprland, windows, macos
+preset = "skew"
 # Replace Super in every binding: "super", "alt" or "ctrl".
 modifier = "super"
 
 [keybindings.bind]
-# "Mods+Key" = "command" (commands: `veyra-compositor --help`); "" unbinds.
+# "Mods+Key" = "command" (commands: `skew-compositor --help`); "" unbinds.
 # "Super+B" = "spawn firefox"
 # "Super+W" = ""
 
