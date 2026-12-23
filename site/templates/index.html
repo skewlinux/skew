@@ -14,21 +14,7 @@
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="Skew Linux, back to top">
-      <img src="static/brand/skew-bird.svg" width="36" height="36" alt="">Skew Linux
-    </a>
-    <nav aria-label="Primary">
-      <ul>
-        <li><a href="#modes">Modes</a></li>
-        <li><a href="#screenshots">Screenshots</a></li>
-        <li><a href="#status">Status</a></li>
-        <li><a href="#download">Download</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
+{{template "navigation" ""}}
 
 <main id="main">
 
@@ -139,6 +125,7 @@
       <p class="label">03</p>
       <h2 id="screenshots-title">Screenshots</h2>
     </header>
+    <p class="note">Like the background? <a href="wallpapers/">Download the glass bird and five more Skew wallpapers</a>.</p>
     {{with .Hero}}
     <figure class="hero-shot">
       <a href="{{.URL}}"><img src="{{.URL}}" alt="{{.Caption}}: the Skew desktop with its wallpaper and panel" width="1280" height="800" loading="lazy"></a>
@@ -202,9 +189,10 @@
     </header>
     <div class="download">
       <p>There is no public release yet, so there is nothing to download. The first release will be v1.0, with installer images for amd64 and arm64.</p>
-      <p>Until then, the source and the progress notes are on GitHub.</p>
+      <p>Already running Linux? Try the compositor in a window on your current desktop.</p>
       <p class="actions">
-        <a class="button" href="https://github.com/skewlinux/skew">Go to the repository</a>
+        <a class="button" href="guide/">Try Skew from source</a>
+        <a href="https://github.com/skewlinux/skew/releases">Check releases</a>
       </p>
     </div>
   </div>
@@ -212,11 +200,6 @@
 
 </main>
 
-<footer class="site-footer">
-  <div class="wrap bar">
-    <p>Skew Linux &middot; Built on Debian 13</p>
-    <p><a href="https://github.com/skewlinux/skew">github.com/skewlinux/skew</a></p>
-  </div>
-</footer>
+{{template "footer" ""}}
 </body>
 </html>

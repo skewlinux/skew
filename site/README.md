@@ -13,7 +13,7 @@ go test ./...            # tests
 go vet ./...
 ```
 
-Endpoints: `/` (page), `/static/...` (embedded CSS, brand SVGs, wallpaper),
+Endpoints: `/` (home), `/guide/` (nested session), `/wallpapers/` (downloads), `/static/...` (embedded CSS, brand SVGs, wallpaper),
 `/screenshots/<file>` (gallery images only), `/healthz`.
 
 ## Export a static copy
@@ -22,7 +22,7 @@ Endpoints: `/` (page), `/static/...` (embedded CSS, brand SVGs, wallpaper),
 go run . -export ./public
 ```
 
-This writes `index.html`, `static/` and `screenshots/` into `./public`. Upload that
+This writes `index.html`, `guide/`, `wallpapers/`, `static/` and `screenshots/` into `./public`. Upload that
 folder to any static host. Nothing in it needs the Go server.
 
 ## Add screenshots

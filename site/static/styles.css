@@ -229,7 +229,7 @@ footer { padding: 48px 0; overflow-wrap: anywhere; }
   .site-header { top: 12px; }
   .site-header .bar { padding: 8px; gap: 4px; justify-content: center; border-radius: var(--lg); }
   nav ul { gap: 0; }
-  nav a { font-size: clamp(.72rem, 3vw, .875rem); padding: 8px 1.5vw; }
+  nav a { font-size: .875rem; padding: 8px 12px; }
   .hero { padding: 136px 0 48px; min-height: 0; }
   .hero::before {
     inset: 112px 0 auto;
@@ -242,4 +242,52 @@ footer { padding: 48px 0; overflow-wrap: anywhere; }
   h1 { font-size: clamp(2rem, 10.5vw, 4rem); }
   .actions a { padding: 12px 16px; font-size: .9375rem; gap: 8px; }
   .section-head { gap: 8px; }
+}
+
+/* Shared navigation and resources */
+nav ul, .resources { flex-wrap: wrap; justify-content: center; }
+.resources { display: flex; gap: 12px 24px; }
+.site-footer .bar { border-top: 1px solid var(--outline-variant); padding-top: 32px; gap: 24px; }
+.site-footer h2 { font-size: 1.25rem; margin-bottom: 8px; color: var(--on-surface); }
+.subpage .site-header { position: static; padding: 24px 0; }
+.subpage main { gap: 40px; }
+.subpage main > header { padding-top: 32px; }
+.subpage main > header p, .guide p { max-width: 64ch; color: var(--on-surface-variant); }
+.subpage main .kicker { color: var(--primary); }
+.subpage h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.guide { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 40px; align-items: start; }
+.guide h2:not(:first-child), .guide h3:not(:first-child) { margin-top: 36px; }
+.guide p, .subpage .download p { margin: 16px 0; }
+.guide aside { padding: 28px; }
+pre {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  border-radius: var(--md);
+  padding: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wallpapers figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.wallpapers figcaption a {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--full);
+  padding: 8px 16px;
+  text-decoration: none;
+}
+.wallpapers figcaption a:hover { background: var(--primary); color: var(--on-primary); }
+@media (max-width: 840px) {
+  .guide { grid-template-columns: minmax(0, 1fr); }
+  .resources { justify-content: start; }
+}
+@media (max-width: 540px) {
+  .hero { padding-top: 180px; }
+  .hero::before { top: 164px; }
 }
