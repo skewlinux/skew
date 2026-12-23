@@ -173,14 +173,30 @@ impl Skew {
                     return;
                 }
                 if event.state() == ButtonState::Pressed && !pointer.is_grabbed() {
-                    // Click to focus.
-                    let clicked = self
-                        .space
-                        .element_under(pointer.current_location())
-                        .map(|(w, _)| w.clone());
-                    if let Some(w) = clicked {
-                        self.ws_mut().focus(&w);
-                        self.update_focus();
+                    let loc = pointer.current_location();
+                    if let Some((layer_root, interactivity)) = self.top_layer_hit(loc) {
+                        use smithay::wayland::shell::wlr_layer::KeyboardInteractivity;
+                        if matches!(
+                            interactivity,
+                            KeyboardInteractivity::Exclusive | KeyboardInteractivity::OnDemand
+                        ) {
+                            self.layer_focus = Some(layer_root);
+                            self.update_focus();
+                        }
+                    } else {
+                        if let Some(focused_layer) = &self.layer_focus {
+                            if !self.layer_is_exclusive(focused_layer) {
+                                self.layer_focus = None;
+                            }
+                        }
+                        // Click to focus.
+                        let clicked = self.space.element_under(loc).map(|(w, _)| w.clone());
+                        if let Some(w) = clicked {
+                            self.ws_mut().focus(&w);
+                            self.update_focus();
+                        } else {
+                            self.update_focus();
+                        }
                     }
                 }
                 pointer.button(

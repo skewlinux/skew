@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="skew_shell_v1">
+  <copyright>
+    Copyright (C) 2026 Skew Linux Contributors
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+  </copyright>
+
+  <interface name="zskew_shell_manager_v1" version="1">
+    <description summary="private protocol between skew-compositor and skew-shell">
+      Exposes desktop mode switching, workspace/window state, live Forma theme
+      tokens, and overlay toggles (search, system menu) to the out-of-process
+      Skew Shell.
+    </description>
+
+    <enum name="desktop_mode">
+      <entry name="classic" value="0"/>
+      <entry name="modern" value="1"/>
+      <entry name="tiling" value="2"/>
+    </enum>
+
+    <enum name="layout_kind">
+      <entry name="floating" value="0"/>
+      <entry name="tiling" value="1"/>
+      <entry name="toggle" value="2"/>
+    </enum>
+
+    <enum name="overlay_kind">
+      <entry name="search" value="1"/>
+      <entry name="system_menu" value="2"/>
+    </enum>
+
+    <enum name="window_state">
+      <entry name="focused" value="1"/>
+      <entry name="floating" value="2"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the shell manager object"/>
+    </request>
+
+    <request name="set_mode">
+      <arg name="mode" type="uint"/>
+    </request>
+
+    <request name="activate_workspace">
+      <arg name="index" type="uint" summary="1-based workspace index (1..=9)"/>
+    </request>
+
+    <request name="set_layout">
+      <arg name="layout" type="uint"/>
+    </request>
+
+    <request name="activate_window">
+      <arg name="id" type="uint"/>
+    </request>
+
+    <request name="close_window">
+      <arg name="id" type="uint"/>
+    </request>
+
+    <request name="spawn">
+      <arg name="command" type="string"/>
+    </request>
+
+    <request name="quit_session">
+      <description summary="request the compositor to exit cleanly"/>
+    </request>
+
+    <event name="mode">
+      <arg name="mode" type="uint"/>
+    </event>
+
+    <event name="workspace_state">
+      <arg name="active" type="uint" summary="1-based active workspace index"/>
+      <arg name="occupied_mask" type="uint" summary="bit (index-1) set when workspace has windows"/>
+      <arg name="layout" type="uint"/>
+    </event>
+
+    <event name="window_info">
+      <arg name="id" type="uint"/>
+      <arg name="app_id" type="string"/>
+      <arg name="title" type="string"/>
+      <arg name="workspace" type="uint" summary="1-based workspace index"/>
+      <arg name="state" type="uint"/>
+    </event>
+
+    <event name="window_closed">
+      <arg name="id" type="uint"/>
+    </event>
+
+    <event name="windows_done"/>
+
+    <event name="theme_info">
+      <arg name="name" type="string"/>
+      <arg name="dark" type="uint" summary="1 for dark appearance, 0 for light"/>
+      <arg name="roundness_milli" type="uint" summary="roundness * 1000"/>
+      <arg name="motion" type="string" summary="off|reduced|default|playful"/>
+    </event>
+
+    <event name="theme_color">
+      <arg name="role" type="string"/>
+      <arg name="hex" type="string"/>
+    </event>
+
+    <event name="theme_done"/>
+
+    <event name="toggle_overlay">
+      <arg name="kind" type="uint"/>
+    </event>
+  </interface>
+</protocol>

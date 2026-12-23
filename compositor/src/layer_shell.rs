@@ -151,4 +151,42 @@ impl Skew {
                 .map(|(s, p)| (s, (p + origin).to_f64()))
         })
     }
+
+    /// If `pos` hits an `Overlay` or `Top` layer surface, return that layer's
+    /// root surface and its current keyboard interactivity.
+    pub fn top_layer_hit(
+        &self,
+        pos: Point<f64, Logical>,
+    ) -> Option<(WlSurface, KeyboardInteractivity)> {
+        let output = self.space.output_under(pos).next()?;
+        let output_loc = self.space.output_geometry(output)?.loc;
+        let map = layer_map_for_output(output);
+        [Layer::Overlay, Layer::Top].iter().find_map(|&layer| {
+            let surface = map.layer_under(layer, pos - output_loc.to_f64())?;
+            let geo = map.layer_geometry(surface)?;
+            let origin = geo.loc + output_loc;
+            surface.surface_under(pos - origin.to_f64(), WindowSurfaceType::ALL)?;
+            let root = surface.wl_surface().clone();
+            let interactivity = with_states(&root, |states| {
+                states
+                    .cached_state
+                    .get::<smithay::wayland::shell::wlr_layer::LayerSurfaceCachedState>()
+                    .current()
+                    .keyboard_interactivity
+            });
+            Some((root, interactivity))
+        })
+    }
+
+    /// Returns true if `surface` currently holds `KeyboardInteractivity::Exclusive`.
+    pub fn layer_is_exclusive(&self, surface: &WlSurface) -> bool {
+        with_states(surface, |states| {
+            states
+                .cached_state
+                .get::<smithay::wayland::shell::wlr_layer::LayerSurfaceCachedState>()
+                .current()
+                .keyboard_interactivity
+                == KeyboardInteractivity::Exclusive
+        })
+    }
 }

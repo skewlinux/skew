@@ -7,8 +7,11 @@
 terminal = "foot"
 # Super+Shift+Return. The installer will offer chromium or google-chrome (planned).
 browser = "chromium"
-# Super+Space: app/settings search. fuzzel is in Debian; Skew Shell search replaces it in M5.
-launcher = "fuzzel"
+# Super+Space: search overlay when Skew Shell runs; external launcher fallback otherwise.
+# Setting launcher explicitly keeps Super+Space spawning that command.
+# launcher = "fuzzel"
+# Desktop mode: "classic", "modern", or "tiling".
+mode = "classic"
 # Commands run once at startup (not on reload).
 startup = []
 # Run X11 apps through Xwayland (startup only).

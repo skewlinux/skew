@@ -12,6 +12,11 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
 mkdir -p "$state"
 [ -f "$state/session.log" ] && mv -f "$state/session.log" "$state/session.log.old"
 
+# Start Skew Shell automatically when installed (classic/modern/tiling chrome + overlays).
+if command -v skew-shell >/dev/null 2>&1; then
+  set -- -c skew-shell "$@"
+fi
+
 # Apps expect a D-Bus session bus. Under systemd-logind with dbus-user-session
 # one already exists; otherwise run the session inside its own bus.
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then

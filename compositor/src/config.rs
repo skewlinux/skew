@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use crate::{
     keymap::{Keymap, Preset},
-    layout::{LayoutKind, TilingParams},
+    layout::{DesktopMode, LayoutKind, TilingParams},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -69,9 +69,14 @@ pub struct Config {
     pub terminal: String,
     /// Command for `spawn-browser` (Super+Shift+Return in the Skew preset).
     pub browser: String,
-    /// Command for `spawn-launcher` (Super+Space): app/settings search. Until
-    /// Skew Shell's own search exists (M5) this is an external launcher.
+    /// Command for `spawn-launcher` (Super+Space): app/settings search. When
+    /// Skew Shell is connected and the user has not overridden `launcher`,
+    /// Super+Space toggles the shell's search overlay instead.
     pub launcher: String,
+    /// True when `general.launcher` was explicitly configured in the file.
+    pub launcher_custom: bool,
+    /// Desktop mode: classic, modern, or tiling.
+    pub mode: DesktopMode,
     /// Commands spawned once at startup (not on reload).
     pub startup: Vec<String>,
     pub default_layout: LayoutKind,
@@ -98,6 +103,8 @@ impl Default for Config {
             terminal: "foot".into(),
             browser: "chromium".into(),
             launcher: "fuzzel".into(),
+            launcher_custom: false,
+            mode: DesktopMode::Classic,
             startup: Vec::new(),
             default_layout: LayoutKind::Floating,
             tiling: TilingParams::default(),
@@ -131,6 +138,7 @@ struct General {
     terminal: Option<String>,
     browser: Option<String>,
     launcher: Option<String>,
+    mode: Option<DesktopMode>,
     startup: Option<Vec<String>>,
     xwayland: Option<bool>,
     scale: Option<f64>,
@@ -181,6 +189,7 @@ pub struct CliArgs {
     pub config: Option<PathBuf>,
     pub keymap: Option<Preset>,
     pub modifier: Option<Modifier>,
+    pub mode: Option<DesktopMode>,
     pub terminal: Option<String>,
     pub commands: Vec<String>,
     /// Explicit `--backend`; without it, `main` picks winit inside another
@@ -230,6 +239,13 @@ impl CliArgs {
                     let v = val("--keymap")?;
                     cli.keymap =
                         Some(Preset::parse(&v).ok_or_else(|| format!("unknown keymap '{v}'"))?);
+                }
+                "--mode" => {
+                    let v = val("--mode")?;
+                    cli.mode =
+                        Some(DesktopMode::parse(&v).ok_or_else(|| {
+                            format!("unknown mode '{v}' (classic|modern|tiling)")
+                        })?);
                 }
                 "--terminal" => cli.terminal = Some(val("--terminal")?),
                 "-c" | "--command" => cli.commands.push(val("--command")?),
@@ -329,7 +345,9 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
     }
     if let Some(l) = file.general.launcher {
         c.launcher = l;
+        c.launcher_custom = true;
     }
+    let file_mode = file.general.mode;
     c.startup = file.general.startup.unwrap_or_default();
     c.xwayland = file.general.xwayland.unwrap_or(c.xwayland);
     if let Some(s) = file.general.scale {
@@ -343,7 +361,12 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
     }
 
     let l = file.layout;
-    c.default_layout = l.default.unwrap_or(c.default_layout);
+    let explicit_mode = cli.mode.or(file_mode);
+    c.mode = explicit_mode.unwrap_or(match l.default {
+        Some(LayoutKind::Tiling) => DesktopMode::Tiling,
+        _ => DesktopMode::Classic,
+    });
+    c.default_layout = l.default.unwrap_or_else(|| c.mode.default_layout());
     for (name, v) in [("outer_gap", l.outer_gap), ("inner_gap", l.inner_gap)] {
         if let Some(v) = v {
             if !(0..=200).contains(&v) {
@@ -584,10 +607,40 @@ mod tests {
             "[keybindings.bind]\n\"Super+X\" = \"explode\"", // command
             "[input.keyboard]\nrepeat_rate = 0",
             "[general]\nscale = \"1.5\"", // type
+            "[general]\nmode = \"gaming\"",
             "not toml",
         ] {
             assert!(resolve(Some(bad), None, &none).is_err(), "accepted: {bad}");
         }
+    }
+
+    #[test]
+    fn mode_precedence_and_launcher_custom() {
+        let none = CliArgs::default();
+        let d = resolve(None, None, &none).unwrap();
+        assert_eq!(d.mode, DesktopMode::Classic);
+        assert_eq!(d.default_layout, LayoutKind::Floating);
+        assert!(!d.launcher_custom);
+
+        let inferred = resolve(Some("[layout]\ndefault = \"tiling\""), None, &none).unwrap();
+        assert_eq!(inferred.mode, DesktopMode::Tiling);
+        assert_eq!(inferred.default_layout, LayoutKind::Tiling);
+
+        let file_mode = resolve(Some("[general]\nmode = \"modern\""), None, &none).unwrap();
+        assert_eq!(file_mode.mode, DesktopMode::Modern);
+        assert_eq!(file_mode.default_layout, LayoutKind::Floating);
+
+        let file_tiling = resolve(Some("[general]\nmode = \"tiling\""), None, &none).unwrap();
+        assert_eq!(file_tiling.mode, DesktopMode::Tiling);
+        assert_eq!(file_tiling.default_layout, LayoutKind::Tiling);
+
+        let flags = cli(&["--mode", "tiling"]).unwrap();
+        let override_c = resolve(Some("[general]\nmode = \"modern\""), None, &flags).unwrap();
+        assert_eq!(override_c.mode, DesktopMode::Tiling);
+        assert_eq!(override_c.default_layout, LayoutKind::Tiling);
+
+        let custom_l = resolve(Some("[general]\nlauncher = \"fuzzel\""), None, &none).unwrap();
+        assert!(custom_l.launcher_custom);
     }
 }
 

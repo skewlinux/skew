@@ -39,7 +39,8 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 |---|---|
 | Super+Return | terminal (`terminal`) |
 | Super+Shift+Return | browser (`browser`, default chromium) |
-| Super+Space | search/launcher (`launcher`, default fuzzel; Omarchy uses Walker; Skew Shell search replaces it in M5) |
+| Super+Space | search/launcher (`spawn-launcher`: Skew Shell search when connected unless `general.launcher` is overridden; otherwise configured launcher, default fuzzel) |
+| Super+Escape | system menu (`system-menu`: power, Skew Control, desktop modes, and "Switch to Gaming Mode") |
 | Super+W | close window |
 | Super+Shift+V | toggle floating (tiling layout) |
 | Super+Arrows | focus left/right/up/down |
@@ -52,9 +53,7 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Super+Right-drag | resize a floating window from the nearest corner |
 | Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
 
-Planned (M5, Skew Shell): Super+Escape system menu with power options, Skew Control,
-desktop modes and "Switch to Gaming Mode"; the same entries are found by Super+Space
-search. Gaming mode deliberately has no direct shortcut (owner decision).
+Gaming mode deliberately has no direct shortcut (owner decision); it is entered only from the Super+Escape system menu or Super+Space search.
 
 Not yet bound: Super+K key help,
 Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
@@ -66,13 +65,14 @@ Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/m
 | Keys | Command |
 |---|---|
 | Super+Q | terminal |
+| Super+R | search/launcher (`spawn-launcher`) |
 | Super+C | close window |
 | Super+M | quit session |
 | Super+V | toggle floating |
 | Super+Arrows | focus |
 | Super+1..9 / Super+Shift+1..9 | workspace / move to workspace |
 
-Not yet bound: Super+R launcher, Super+E file manager, Super+P pseudo, Super+J split,
+Not yet bound: Super+E file manager, Super+P pseudo, Super+J split,
 Super+S special workspace, Super+mouse move/resize.
 
 ## Windows
@@ -92,11 +92,12 @@ Win+L lock, Win+Tab task view, Win+Shift+S screenshot, Win+1..9 taskbar apps.
 | Keys | Command |
 |---|---|
 | Cmd+Return | terminal (addition) |
+| Cmd+Space | search/launcher (`spawn-launcher`) |
 | Cmd+W | close window |
 | Cmd+Tab / Cmd+Shift+Tab, Cmd+` | cycle windows |
 | Ctrl+Right / Left, Ctrl+1..9 | next / previous / numbered Space |
 
-Not yet bound: Cmd+Space Spotlight, Cmd+Q quit app, Cmd+H hide, Cmd+M minimise,
+Not yet bound: Cmd+Q quit app, Cmd+H hide, Cmd+M minimise,
 Ctrl+Up Mission Control, Cmd+Shift+3/4/5 screenshots.
 
 ## All presets
