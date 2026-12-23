@@ -5,11 +5,8 @@
   <img src="branding/svg/skew-wordmark.svg" width="260" alt="Skew Linux">
 </picture>
 
-# Your desktop, reshaped in a keystroke.
-
-**Skew Linux** is a developer-focused, Debian 13 based Linux distribution with its own
-Wayland desktop, **Skew Desktop**. Change how your workspace is laid out without
-logging out and without restarting a single app.
+**Skew Linux** is a developer-focused Linux distribution built on Debian 13, with its
+own Wayland desktop, **Skew Desktop**. Offline-first, no accounts, no telemetry.
 
 ![Debian 13](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-native-FFB547)
@@ -20,8 +17,6 @@ logging out and without restarting a single app.
 
 </div>
 
-![Floating and tiling layouts](docs/images/m1-floating-vs-tiling.png)
-
 ---
 
 ## Why Skew
@@ -30,8 +25,9 @@ Most Linux desktops ask you to pick a lane: a floating desktop for browsing, a t
 manager for coding, a gaming session that is a different machine entirely. Skew takes
 the view that your machine should follow the work.
 
-- **Shape without restarts.** Each workspace flips between floating and tiling while
-  your apps keep running. Verified by an automated smoke test today.
+- **One desktop, three modes.** Classic, Modern and Tiling, switched at runtime with
+  your apps still running. Floating and tiling per workspace work today; the full
+  modes arrive with the shell.
 - **Offline first.** Nothing needs a network to work. No accounts, no sign-in, no
   telemetry. This is a design rule, not a setting.
 - **Modular.** Every part is a separate component with a clear boundary: the
@@ -64,13 +60,13 @@ What is true today, checked against the [roadmap](docs/ROADMAP.md) and the code.
 |---|---|---|
 | Nested compositor, floating ↔ tiling switch | Working | Clients survive layout and workspace switches (automated smoke test) |
 | Workspaces | Working | 9 workspaces, one shown per output |
-| Keyboard shortcut presets | Working | Skew (default), Omarchy, Hyprland, Windows, macOS |
+| Keyboard shortcut presets | Working | Several presets plus custom bindings ([KEYBINDINGS.md](docs/KEYBINDINGS.md)) |
 | Live config and theme reload | Working | TOML config, custom bindings, background follows the theme |
-| Theme-coloured borders on tiled windows | Working | Drawn from the active theme |
+| Tiled window frames | Working | Theme-coloured borders, rounded corners and soft shadows, clipped content |
 | Xwayland, layer-shell, cursor themes | Working | X11 apps via Xwayland; layer-shell surfaces; xcursor themes |
 | DRM/KMS session with greetd and VT switching | Working in a VM | Tested on virtio-gpu in a Debian 13 VM. Real GPUs and multi-monitor not yet tested |
 | Plymouth boot splash | Working | `skew-plymouth-theme` package ([D-014](docs/DECISIONS.md)) |
-| Rounded corners, shadows, animations | In progress | Forma spring engine and compositor effects (M4) |
+| Animations | In progress | Layout motion and open fade work; close and workspace-switch animations next (M4) |
 | Shell: panel, launcher, dock, system menu | Planned | QML shell, Super+Esc menu, Super+Space search (M5) |
 | Classic and Modern modes | Planned | Runtime mode switch lands with the shell (M5) |
 | Skew Control settings app | Planned | Appearance and Keyboard pages (M6) |
@@ -78,25 +74,6 @@ What is true today, checked against the [roadmap](docs/ROADMAP.md) and the code.
 | Skew's own APT repository and updates | Planned | Signed mirror, `apt upgrade` for every Skew component (M7) |
 | Skew Play (gaming mode) | Planned | Boot to gaming mode and back (M9) |
 | First public release | Planned | v1.0. There are no releases yet |
-
-## Keybindings
-
-The default **Skew** preset is [Omarchy](https://github.com/basecamp/omarchy)-compatible,
-with a few extras. Here is a taste; the full list is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
-
-| Keys | Action |
-|---|---|
-| `Super` + `Return` | Terminal |
-| `Super` + `Space` | Launcher |
-| `Super` + `W` | Close window |
-| `Super` + `L` | Toggle floating ↔ tiling for this workspace |
-| `Super` + `Arrows` | Move focus |
-| `Super` + `Shift` + `Arrows` | Swap windows |
-| `Super` + `1`…`9` | Go to workspace |
-| `Super` + `Shift` + `1`…`9` | Send window to workspace |
-| `Super` + `Left-drag` | Move a floating window (drop a tile on another to swap in tiling) |
-
-Gaming mode has no direct shortcut by design. It will be reached from the system menu or search.
 
 ## Quick start
 
