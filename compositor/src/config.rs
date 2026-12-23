@@ -189,6 +189,8 @@ pub enum Backend {
     #[default]
     Winit,
     Headless,
+    /// Real session on DRM/KMS + libinput (from a TTY or display manager).
+    Drm,
 }
 
 /// Parse `WIDTHxHEIGHT`, e.g. `1920x1080` (16..=16384 per side).
@@ -226,7 +228,8 @@ impl CliArgs {
                     cli.backend = match val("--backend")?.as_str() {
                         "winit" => Backend::Winit,
                         "headless" => Backend::Headless,
-                        v => return Err(format!("unknown backend '{v}' (winit|headless)")),
+                        "drm" | "tty" => Backend::Drm,
+                        v => return Err(format!("unknown backend '{v}' (winit|headless|drm)")),
                     }
                 }
                 "--output" => cli.outputs.push(parse_output_size(&val("--output")?)?),
@@ -430,7 +433,7 @@ mod tests {
         assert_eq!(c.outputs, vec![(1920, 1080), (800, 600)]);
         assert_eq!(cli(&[]).unwrap().backend, Backend::Winit);
         for bad in [
-            &["--backend", "drm"][..],
+            &["--backend", "kms"][..],
             &["--backend", "headless", "--output", "1920"],
             &["--backend", "headless", "--output", "0x600"],
             &["--output", "800x600"],

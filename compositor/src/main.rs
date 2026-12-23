@@ -1,5 +1,6 @@
 mod config;
 mod cursor;
+mod drm;
 mod focus;
 mod grabs;
 mod handlers;
@@ -31,7 +32,7 @@ use crate::{
 const USAGE: &str = "\
 usage: skew-compositor [--config FILE] [--keymap skew|omarchy|hyprland|windows|macos]
                         [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
-                        [--backend winit|headless] [--output WxH]...  (--output: headless only)
+                        [--backend winit|headless|drm] [--output WxH]...  (--output: headless only)
        skew-compositor msg <command>
 
 msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
@@ -119,6 +120,7 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
 
     match state.cli.backend {
         Backend::Winit => winit::init(&mut event_loop, &mut state)?,
+        Backend::Drm => drm::init(&mut event_loop, &mut state)?,
         Backend::Headless => {
             let outputs = state.cli.outputs.clone();
             headless::init(&mut event_loop, &mut state, &outputs)?

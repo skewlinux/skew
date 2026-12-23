@@ -1,7 +1,7 @@
 use smithay::{
     backend::input::{
         AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent,
-        KeyState, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
+        KeyState, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
     },
     input::{
         keyboard::FilterResult,
@@ -10,6 +10,9 @@ use smithay::{
     utils::{Logical, Point, SERIAL_COUNTER},
     wayland::shell::wlr_layer::Layer,
 };
+
+/// `XF86Switch_VT_1`; VT 1..=12 are consecutive keysyms.
+const XF86_SWITCH_VT_1: u32 = 0x1008_FE01;
 
 use crate::{
     config::Modifier,
@@ -33,6 +36,45 @@ impl Skew {
     /// Tiling layout: the window under the pointer gets keyboard focus.
     /// Floating layouts keep click-to-focus (clicks also raise), so moving
     /// the mouse across overlapping windows doesn't reshuffle them.
+    fn pointer_moved(&mut self, pos: Point<f64, Logical>, time: u32) {
+        let pointer = self.seat.get_pointer().expect("seat has pointer");
+        let under = self.surface_under(pos);
+        pointer.motion(
+            self,
+            under,
+            &MotionEvent {
+                location: pos,
+                serial: SERIAL_COUNTER.next_serial(),
+                time,
+            },
+        );
+        pointer.frame(self);
+        if !pointer.is_grabbed() {
+            self.focus_follows_mouse(pos);
+        }
+    }
+
+    /// Keep the pointer on some output: if `pos` is outside all of them,
+    /// clamp it into the nearest output's rectangle.
+    fn clamp_to_outputs(&self, pos: Point<f64, Logical>) -> Point<f64, Logical> {
+        let clamp = |g: smithay::utils::Rectangle<i32, Logical>| -> Point<f64, Logical> {
+            let x = pos
+                .x
+                .clamp(f64::from(g.loc.x), f64::from(g.loc.x + g.size.w) - 1.0);
+            let y = pos
+                .y
+                .clamp(f64::from(g.loc.y), f64::from(g.loc.y + g.size.h) - 1.0);
+            (x, y).into()
+        };
+        let dist = |p: Point<f64, Logical>| (p.x - pos.x).powi(2) + (p.y - pos.y).powi(2);
+        self.space
+            .outputs()
+            .filter_map(|o| self.space.output_geometry(o))
+            .map(clamp)
+            .min_by(|a, b| dist(*a).total_cmp(&dist(*b)))
+            .unwrap_or(pos)
+    }
+
     fn focus_follows_mouse(&mut self, pos: Point<f64, Logical>) {
         if self.ws().layout != LayoutKind::Tiling || self.layer_focus.is_some() {
             return;
@@ -66,6 +108,18 @@ impl Skew {
                     serial,
                     time,
                     |state, mods, handle| {
+                        // Ctrl+Alt+Fn: xkb maps it to XF86Switch_VT_n. Only a real
+                        // session (DRM backend) can switch; nested, it is ignored.
+                        let vt = handle.modified_sym().raw().wrapping_sub(XF86_SWITCH_VT_1);
+                        if pressed && vt < 12 {
+                            if let Some(session) = state.session.as_mut() {
+                                use smithay::backend::session::Session as _;
+                                if let Err(err) = session.change_vt(vt as i32 + 1) {
+                                    tracing::warn!(?err, "VT switch failed");
+                                }
+                                return FilterResult::Intercept(None);
+                            }
+                        }
                         // Level-1 keysym so Shift+1 still reads as `1` (layout-aware for latin keys).
                         let sym = handle
                             .raw_latin_sym_or_raw_current_sym()
@@ -85,6 +139,15 @@ impl Skew {
                     }
                 }
             }
+            // Real mice (libinput): relative deltas, kept inside the outputs.
+            InputEvent::PointerMotion { event, .. } => {
+                let pointer = self.seat.get_pointer().expect("seat has pointer");
+                let pos = self.clamp_to_outputs(
+                    pointer.current_location()
+                        + Point::<f64, Logical>::from((event.delta_x(), event.delta_y())),
+                );
+                self.pointer_moved(pos, event.time_msec());
+            }
             InputEvent::PointerMotionAbsolute { event, .. } => {
                 let Some(output) = self.space.outputs().next() else {
                     return;
@@ -93,21 +156,7 @@ impl Skew {
                     return;
                 };
                 let pos = event.position_transformed(geo.size) + geo.loc.to_f64();
-                let pointer = self.seat.get_pointer().expect("seat has pointer");
-                let under = self.surface_under(pos);
-                pointer.motion(
-                    self,
-                    under,
-                    &MotionEvent {
-                        location: pos,
-                        serial: SERIAL_COUNTER.next_serial(),
-                        time: event.time_msec(),
-                    },
-                );
-                pointer.frame(self);
-                if !pointer.is_grabbed() {
-                    self.focus_follows_mouse(pos);
-                }
+                self.pointer_moved(pos, event.time_msec());
             }
             InputEvent::PointerButton { event, .. } => {
                 let pointer = self.seat.get_pointer().expect("seat has pointer");

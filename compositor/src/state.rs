@@ -132,6 +132,10 @@ pub struct Skew {
     pub layer_focus: Option<WlSurface>,
     /// Pointer image: client cursor surfaces, the xcursor theme, or hidden.
     pub cursor: CursorState,
+    /// Seat session (DRM backend only): device access and VT switching.
+    pub session: Option<smithay::backend::session::libseat::LibSeatSession>,
+    /// DRM backend state, reachable from timers and input handlers.
+    pub drm: Option<crate::drm::Shared>,
 }
 
 impl Skew {
@@ -217,6 +221,8 @@ impl Skew {
             xdg_decoration_state,
             layer_focus: None,
             cursor: CursorState::new(),
+            session: None,
+            drm: None,
         }
     }
 

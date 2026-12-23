@@ -71,6 +71,38 @@ WantedBy=sysinit.target
 UNIT
 chroot "$TARGET" systemctl enable skew-test-prompt.service
 
+# Optional: the compositor as a real DRM session (M3 test). Pass the binary in
+# SKEW_VM_COMPOSITOR; boot with `skew.session` on the kernel command line.
+if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
+  chroot "$TARGET" apt-get install -y -q --no-install-recommends \
+    seatd libseat1 libinput10 libgbm1 libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri \
+    libxkbcommon0 xkb-data foot adwaita-icon-theme
+  install -m 755 "$SKEW_VM_COMPOSITOR" "$TARGET/usr/bin/skew-compositor"
+  chroot "$TARGET" systemctl enable seatd.service
+  cat > "$TARGET/etc/systemd/system/skew-session.service" <<'UNIT'
+[Unit]
+Description=Skew compositor on tty1 (DRM backend test)
+ConditionKernelCommandLine=skew.session
+After=seatd.service plymouth-quit-wait.service systemd-user-sessions.service
+Wants=seatd.service
+Conflicts=getty@tty1.service
+
+[Service]
+Environment=XDG_RUNTIME_DIR=/run/skew LIBSEAT_BACKEND=seatd RUST_LOG=info
+RuntimeDirectory=skew
+RuntimeDirectoryMode=0700
+TTYPath=/dev/tty1
+StandardInput=tty
+StandardOutput=append:/var/log/skew-session.log
+StandardError=inherit
+ExecStart=/usr/bin/skew-compositor --backend drm -c foot
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  chroot "$TARGET" systemctl enable skew-session.service
+fi
+
 cleanup; mounted=()
 cp -L "$TARGET/vmlinuz" "$OUT/vmlinuz"
 cp -L "$TARGET/initrd.img" "$OUT/initrd.img"
