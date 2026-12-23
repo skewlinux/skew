@@ -57,9 +57,16 @@ done
 ok "ReadAll org.freedesktop.* has color-scheme, accent-color, contrast, reduced-motion"
 
 # Check 3: ReadAll of an unserved namespace is empty.
-out="$(portal org.freedesktop.impl.portal.Settings.ReadAll "['org.gnome.*']" 2>&1)" \
-  || fail "ReadAll gnome: $out"
-case "$out" in "({},)"|"(@a{sa{sv}} {},)") ok "ReadAll org.gnome.* is empty" ;; *) fail "ReadAll org.gnome.*: got $out" ;; esac
+out="$(portal org.freedesktop.impl.portal.Settings.ReadAll "['org.kde.*']" 2>&1)" \
+  || fail "ReadAll kde: $out"
+case "$out" in "({},)"|"(@a{sa{sv}} {},)") ok "ReadAll org.kde.* is empty" ;; *) fail "ReadAll org.kde.*: got $out" ;; esac
+
+# Check 3b: GTK reads the title-bar button layout from here (D-026): it must
+# include minimize, or GTK/libadwaita apps fall back to "menu:close".
+out="$(portal org.freedesktop.impl.portal.Settings.Read org.gnome.desktop.wm.preferences button-layout 2>&1)" \
+  || fail "Read button-layout: $out"
+case "$out" in *"icon:minimize,maximize,close"*) ok "Read button-layout has minimize, maximize, close" ;;
+  *) fail "Read button-layout: got $out" ;; esac
 
 # Check 4: Read of an unknown key fails.
 if out="$(portal org.freedesktop.impl.portal.Settings.Read org.freedesktop.appearance no-such-key 2>&1)"; then

@@ -4,8 +4,12 @@
 //! Chromium and Flatpak apps follow Skew's dark/light setting, accent colour
 //! and reduced motion without knowing about Skew.
 //!
-//! Only the `org.freedesktop.appearance` namespace is served; any other is
-//! unknown here and the portal falls back to the next backend (gtk) for it.
+//! Served namespaces: `org.freedesktop.appearance`, and from
+//! `org.gnome.desktop.wm.preferences` only `button-layout`, which GTK 4 reads
+//! through this portal as `gtk-decoration-layout` (gdkdisplay-wayland.c). Its
+//! fallback is "menu:close", so GTK/libadwaita apps drawing their own title
+//! bar would show no minimize button in Skew. Any other namespace is unknown
+//! here and the portal falls back to the next backend (gtk) for it.
 
 use crate::ops;
 use forma::{Appearance, MotionLevel, Theme};
@@ -19,6 +23,19 @@ use zbus::{
 pub const BUS_NAME: &str = "org.freedesktop.impl.portal.desktop.skew";
 pub const OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
 const NAMESPACE: &str = "org.freedesktop.appearance";
+const WM_NAMESPACE: &str = "org.gnome.desktop.wm.preferences";
+/// Same buttons as Skew's own title bars: app icon left; minimize, maximize,
+/// close right (D-026). In Tiling mode the compositor ignores minimize
+/// requests, so the button does nothing there.
+const BUTTON_LAYOUT: &str = "icon:minimize,maximize,close";
+
+/// The `org.gnome.desktop.wm.preferences` keys served here.
+pub fn wm_preferences() -> HashMap<String, OwnedValue> {
+    HashMap::from([(
+        "button-layout".to_owned(),
+        OwnedValue::from(zbus::zvariant::Str::from_static(BUTTON_LAYOUT)),
+    )])
+}
 
 pub struct PortalSettings {
     pub path: PathBuf,
@@ -80,15 +97,19 @@ impl PortalSettings {
         if matches(&namespaces, NAMESPACE) {
             out.insert(NAMESPACE.to_owned(), self.values()?);
         }
+        if matches(&namespaces, WM_NAMESPACE) {
+            out.insert(WM_NAMESPACE.to_owned(), wm_preferences());
+        }
         Ok(out)
     }
 
     fn read(&self, namespace: &str, key: &str) -> fdo::Result<OwnedValue> {
         let unknown = || fdo::Error::Failed(format!("unknown setting {namespace} {key}"));
-        if namespace != NAMESPACE {
-            return Err(unknown());
+        match namespace {
+            NAMESPACE => self.values()?.remove(key).ok_or_else(unknown),
+            WM_NAMESPACE => wm_preferences().remove(key).ok_or_else(unknown),
+            _ => Err(unknown()),
         }
-        self.values()?.remove(key).ok_or_else(unknown)
     }
 
     #[zbus(signal)]
@@ -124,6 +145,17 @@ pub async fn announce_changes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn button_layout_has_minimize() {
+        let wm = wm_preferences();
+        let layout = <&str>::try_from(&wm["button-layout"]).unwrap();
+        assert_eq!(layout, "icon:minimize,maximize,close");
+        assert!(matches(
+            &["org.gnome.desktop.wm.*".to_owned()],
+            WM_NAMESPACE
+        ));
+    }
 
     #[test]
     fn appearance_keys_follow_the_theme() {
