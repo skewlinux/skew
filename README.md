@@ -5,6 +5,8 @@
   <img src="branding/svg/skew-wordmark.svg" width="260" alt="Skew Linux">
 </picture>
 
+### One system, every workflow.
+
 **Skew Linux** is a developer-focused Linux distribution built on Debian 13, with its
 own Wayland desktop, **Skew Desktop**. Offline-first, no accounts, no telemetry.
 
