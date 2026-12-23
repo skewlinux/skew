@@ -259,3 +259,29 @@ error and pkexec keeps waiting, the right one grants, Escape refuses and closes 
 dialog, the password appears in no log). Not verified: a real logind session
 (`UnixSessionSubject` registration), PackageKit or NetworkManager as the requester,
 and a Skew session on real hardware.
+
+
+## D-025 Skew Control uses PackageKit for system updates — Accepted
+
+**Context.** Debian 13 provides PackageKit 1.3.1 with an APT backend and Qt 6
+bindings. Its transactions expose package IDs, security classifications,
+progress and restart requests while keeping package management outside the desktop.
+
+**Decision.** `skew-control --section updates` runs as the desktop user.
+`UpdatesClient` refreshes the cache, asks PackageKit for updates and looks up
+installed versions by package name and architecture. The install action submits
+the listed package IDs to `updatePackages` with the trusted-packages flag.
+The client outlives the page so changing pages preserves transaction state.
+
+**Consequences and risks.**
+- PackageKit and polkit decide authorisation. Debian allows refresh and
+  `system-update` for the active local user without a password. Requests for
+  admin authentication, including installs and removals, go to the existing
+  shell agent (D-023). Skew adds no polkit rules.
+- Snapper's APT hook owns snapshots (D-022). Control shows a notice when
+  `/etc/snapper/configs/root` exists. This check cannot confirm that a snapshot
+  succeeded. Granting snapper `ALLOW_GROUPS` would also allow privileged file
+  changes through `undochange`.
+- Without `libpackagekitqt6-dev` the build omits the Updates entry. The Debian
+  build includes the binding and requires the `packagekit` daemon when linked,
+  since Debian's binding only suggests it.

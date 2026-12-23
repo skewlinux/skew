@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added (M7)
+- Skew Control gained an Updates page (D-025) to check for and install system updates through PackageKit, compare versions, spot security updates and follow progress and restart requests.
 - skew-shell polkit authentication agent (D-023): admin requests (pkexec, PackageKit, NetworkManager) get a Forma password dialog on an exclusive overlay; three tries, Escape cancels, one request at a time. Built when PolkitQt6-1 is installed (Debian 13: `libpolkit-qt6-1-dev`); skew-session depends on `polkitd`. Verified by `sudo scripts/polkit-agent-test.sh target/trixie-clean`.
 - Debian 13 packages for every Skew component (`distro/packages/`), built in a clean trixie chroot; Rust pinned to 1.97.0.
 - `skew-installer` package: Calamares installer for the live image with Skew branding and two Skew steps, the keyboard shortcut preset and the web browser (Chromium from Debian, Google Chrome from Google's repository only if picked, or none). Login goes through greetd; the live image's autologin is removed unless chosen.

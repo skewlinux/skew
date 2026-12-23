@@ -7,6 +7,7 @@
 #include "SkewSvgProvider.h"
 #include "SettingsClient.h"
 #include "ThemeClient.h"
+#include "UpdatesClient.h"
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
@@ -23,13 +24,16 @@ int main(int argc, char* argv[]) {
     // map the window to its launcher.
     app.setDesktopFileName(QStringLiteral("org.skewlinux.Control"));
 
+    UpdatesClient updates;
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Skew Control: system settings"));
     parser.addHelpOption();
     // `--section` is what the shell passes (SessionActions::openSettings); an
     // unknown section (e.g. "general") opens the first page.
-    QCommandLineOption pageOpt(QStringLiteral("section"), QStringLiteral("Page to open: appearance, desktop or keyboard."),
-                               QStringLiteral("section"), QStringLiteral("appearance"));
+    const auto pageHelp = updates.available()
+        ? QStringLiteral("Page to open: appearance, desktop, keyboard or updates.")
+        : QStringLiteral("Page to open: appearance, desktop or keyboard.");
+    QCommandLineOption pageOpt(QStringLiteral("section"), pageHelp, QStringLiteral("section"), QStringLiteral("appearance"));
     parser.addOption(pageOpt);
     parser.process(app);
 
@@ -45,6 +49,7 @@ int main(int argc, char* argv[]) {
     engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("Theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("Settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("Updates"), &updates);
     engine.rootContext()->setContextProperty(QStringLiteral("initialPage"), parser.value(pageOpt));
     engine.load(QUrl(QStringLiteral("qrc:/qml/control/ControlWindow.qml")));
     if (engine.rootObjects().isEmpty()) {
