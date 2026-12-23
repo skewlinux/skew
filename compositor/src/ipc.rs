@@ -162,6 +162,8 @@ struct Snapshot {
     keymap: String,
     bindings: usize,
     output: Option<Rect>,
+    /// Output scale factor (general.scale); `output` is in logical pixels.
+    output_scale: f64,
     workspaces: Vec<WorkspaceInfo>,
 }
 
@@ -208,6 +210,7 @@ fn snapshot(state: &Skew) -> Snapshot {
         keymap: format!("{:?}", state.config.keymap).to_lowercase(),
         bindings: state.keymap.len(),
         output: state.work_area(),
+        output_scale: state.output_scale(),
         workspaces,
     }
 }

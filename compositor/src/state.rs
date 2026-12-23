@@ -16,6 +16,7 @@ use smithay::{
     utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER},
     wayland::{
         compositor::{CompositorClientState, CompositorState},
+        fractional_scale::FractionalScaleManagerState,
         output::OutputManagerState,
         selection::{data_device::DataDeviceState, primary_selection::PrimarySelectionState},
         shell::{
@@ -24,6 +25,7 @@ use smithay::{
         },
         shm::ShmState,
         socket::ListeningSocketSource,
+        viewporter::ViewporterState,
         xwayland_shell::XWaylandShellState,
     },
     xwayland::X11Wm,
@@ -31,6 +33,7 @@ use smithay::{
 
 use crate::{
     config::{self, CliArgs, Config},
+    cursor::CursorState,
     focus::KeyboardFocusTarget,
     keymap::Keymap,
     layout::{Direction, LayoutKind, Rect},
@@ -98,6 +101,11 @@ pub struct Skew {
     /// Held to keep the wl_output/xdg-output globals alive.
     #[allow(dead_code)]
     pub output_manager_state: OutputManagerState,
+    /// Held to keep the wp_fractional_scale_manager and wp_viewporter globals alive.
+    #[allow(dead_code)]
+    pub fractional_scale_state: FractionalScaleManagerState,
+    #[allow(dead_code)]
+    pub viewporter_state: ViewporterState,
     pub seat_state: SeatState<Skew>,
     pub data_device_state: DataDeviceState,
     pub primary_selection_state: PrimarySelectionState,
@@ -118,6 +126,8 @@ pub struct Skew {
     pub xdg_decoration_state: XdgDecorationState,
     /// Layer surface holding exclusive keyboard focus (launcher, lock screen).
     pub layer_focus: Option<WlSurface>,
+    /// Pointer image: client cursor surfaces, the xcursor theme, or hidden.
+    pub cursor: CursorState,
 }
 
 impl Skew {
@@ -134,6 +144,8 @@ impl Skew {
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
+        let fractional_scale_state = FractionalScaleManagerState::new::<Self>(&dh);
+        let viewporter_state = ViewporterState::new::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
@@ -184,6 +196,8 @@ impl Skew {
             xdg_shell_state,
             shm_state,
             output_manager_state,
+            fractional_scale_state,
+            viewporter_state,
             seat_state,
             data_device_state,
             primary_selection_state,
@@ -196,6 +210,7 @@ impl Skew {
             layer_shell_state,
             xdg_decoration_state,
             layer_focus: None,
+            cursor: CursorState::new(),
         }
     }
 
@@ -417,6 +432,7 @@ impl Skew {
         self.keymap = keymap;
         self.config_error = None;
         self.config_stamp = config_stamp(&self.config);
+        self.set_output_scale(self.config.scale);
         self.apply_layout();
         Ok(())
     }

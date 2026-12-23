@@ -13,6 +13,8 @@ launcher = "fuzzel"
 startup = []
 # Run X11 apps through Xwayland (startup only).
 xwayland = true
+# Output scale, 0.5..=4.0; fractional values such as 1.5 are fine. Applies live.
+scale = 1.0
 
 [layout]
 # Layout for new/empty workspaces: "floating" or "tiling".

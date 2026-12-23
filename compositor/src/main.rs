@@ -1,4 +1,5 @@
 mod config;
+mod cursor;
 mod focus;
 mod grabs;
 mod handlers;
@@ -8,6 +9,7 @@ mod ipc;
 mod keymap;
 mod layer_shell;
 mod layout;
+mod scale;
 mod state;
 mod window;
 mod winit;

@@ -5,14 +5,11 @@ use std::time::Duration;
 
 use smithay::{
     backend::{
-        renderer::{
-            damage::OutputDamageTracker, element::surface::WaylandSurfaceRenderElement,
-            gles::GlesRenderer,
-        },
+        renderer::{damage::OutputDamageTracker, gles::GlesRenderer},
         winit::{self, WinitEvent},
     },
     desktop::space::render_output,
-    output::{Mode, Output, PhysicalProperties, Subpixel},
+    output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
     reexports::{
         calloop::EventLoop,
         winit::{dpi::LogicalSize, window::WindowAttributes},
@@ -20,7 +17,7 @@ use smithay::{
     utils::Transform,
 };
 
-use crate::state::Skew;
+use crate::{cursor::CursorRenderElement, state::Skew};
 
 /// Host window title; scripts/nested-smoke-test.sh looks the window up by it.
 pub const NESTED_WINDOW_TITLE: &str = "Skew (nested)";
@@ -35,6 +32,8 @@ pub fn init(
         .with_title(NESTED_WINDOW_TITLE)
         .with_visible(true);
     let (mut backend, winit) = winit::init_from_attributes::<GlesRenderer>(attributes)?;
+    // The compositor draws the pointer itself, so only one cursor is visible.
+    backend.window().set_cursor_visible(false);
     let mode = Mode {
         size: backend.window_size(),
         refresh: 60_000,
@@ -53,18 +52,21 @@ pub fn init(
     output.change_current_state(
         Some(mode),
         Some(Transform::Flipped180),
-        None,
+        Some(Scale::Fractional(state.config.scale)),
         Some((0, 0).into()),
     );
     output.set_preferred(mode);
     state.space.map_output(&output, (0, 0));
 
     let mut damage_tracker = OutputDamageTracker::from_output(&output);
+    // Smithay's damage tracker does not compare scales; start over when it changes.
+    let mut rendered_scale = output.current_scale().fractional_scale();
 
     event_loop
         .handle()
         .insert_source(winit, move |event, _, state| match event {
             WinitEvent::Resized { size, .. } => {
+                // Only the mode changes; the output keeps its configured scale.
                 output.change_current_state(
                     Some(Mode {
                         size,
@@ -78,19 +80,32 @@ pub fn init(
             }
             WinitEvent::Input(event) => state.process_input_event(event),
             WinitEvent::Redraw => {
+                let scale = output.current_scale().fractional_scale();
+                if scale != rendered_scale {
+                    damage_tracker = OutputDamageTracker::from_output(&output);
+                    rendered_scale = scale;
+                }
+                let elapsed = state.start_time.elapsed();
+                let pointer = state
+                    .seat
+                    .get_pointer()
+                    .expect("seat has pointer")
+                    .current_location();
                 let result =
                     backend
                         .bind()
                         .map_err(|e| e.to_string())
                         .and_then(|(renderer, mut fb)| {
-                            render_output::<_, WaylandSurfaceRenderElement<GlesRenderer>, _, _>(
+                            let cursor_elements =
+                                state.cursor.elements(renderer, pointer, scale, elapsed);
+                            render_output::<_, CursorRenderElement<GlesRenderer>, _, _>(
                                 &output,
                                 renderer,
                                 &mut fb,
                                 1.0,
                                 0,
                                 [&state.space],
-                                &[],
+                                &cursor_elements,
                                 &mut damage_tracker,
                                 BACKGROUND,
                             )
@@ -105,13 +120,14 @@ pub fn init(
                     }
                     Err(err) => tracing::warn!(%err, "render failed"),
                 }
-                let elapsed = state.start_time.elapsed();
+                state.cursor.send_frames(&output, elapsed);
                 state.space.elements().for_each(|w| {
                     w.send_frame(&output, elapsed, Some(Duration::ZERO), |_, _| {
                         Some(output.clone())
                     })
                 });
                 state.space.refresh();
+                state.sync_surface_scales();
                 state.popups.cleanup();
                 let _ = state.display_handle.flush_clients();
                 backend.window().request_redraw();

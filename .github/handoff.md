@@ -34,7 +34,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   Caps Lock hint; images from `source/make-prompt-assets.py`); test VM builder `distro/image/`.
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe, QEMU TCG)
-- fmt, clippy `-D warnings`: clean. `cargo test`: 34 passed.
+- fmt, clippy `-D warnings`: clean. `cargo test`: 41 passed.
 - `scripts/nested-smoke-test.sh`: PASS (layouts, PIDs, workspaces, real keys incl.
   Super+Space/Super+Shift+Return/Super+W, Xwayland xterm, pointer drags: Super+drag
   move/resize incl. top-left anchoring and X11, foot title-bar move and border resize,
@@ -55,17 +55,22 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   (device scale 2), multi-monitor, display-manager handover (no DM in the image), UEFI/GRUB boot.
 
 ## Known issues / gaps
-- Cursor rendering, fractional scale,
-  headless multi-output backend: not done (M2).
+- Cursor rendering (`cursor.rs`): client cursor surfaces (hotspot) and xcursor theme
+  (`XCURSOR_THEME`/`XCURSOR_SIZE`, loaded at size×scale) with built-in fallback arrow; host
+  cursor hidden. Verified by screenshots at scale 1 and 1.5. Fallback arrow and animated
+  cursors only unit-tested; no wp-cursor-shape yet (clients' named cursors need it).
+- Output scale (`general.scale`, fractional, live reload) + wp-fractional-scale/viewporter
+  (`scale.rs`): verified via IPC + WAYLAND_DEBUG in the nested window; no real HiDPI hardware.
+  `preferred_buffer_scale` inert (Smithay 0.7.1 advertises wl_compositor v5).
+- Headless multi-output backend: not done (M2).
 - Compositor background colour is a constant; theme engine (D-015) is spec only.
 - Clipboard bridge untested (xwm only grants the focused X11 client).
 - IPC reads can block the loop up to 500 ms per misbehaving client (debug socket).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. Cursor rendering (client cursor surfaces + default xcursor).
-2. Headless backend for multi-output tests; fractional-scale protocol.
-3. Then M3 (real DRM session) — ask the owner before starting.
+1. Headless backend for multi-output tests (+ wp-cursor-shape-v1).
+2. Then M3 (real DRM session) — ask the owner before starting.
 Release plan (ROADMAP v1.0): first public release is v1.0; release workflow builds
 amd64 + arm64 ISOs; Skew APT repo on Vercel (separate repo, owner's domain; pending).
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (no direct

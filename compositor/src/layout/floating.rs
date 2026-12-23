@@ -13,12 +13,11 @@ pub fn cascade_position(area: Rect, index: usize) -> Rect {
     let h = DEFAULT_FLOATING_SIZE.1.min(area.h);
     let max_steps = (((area.w - w).min(area.h - h)) / CASCADE_STEP).max(1) as usize;
     let step = (index % max_steps) as i32 * CASCADE_STEP;
-    Rect::new(
-        area.x + CASCADE_STEP + step,
-        area.y + CASCADE_STEP + step,
-        w,
-        h,
-    )
+    // Clamp the offset too: a fixed default size can be taller than an area
+    // that is not 1280x800 (e.g. a 1.5x output), and must still fit.
+    let x = area.x + (CASCADE_STEP + step).min(area.w - w);
+    let y = area.y + (CASCADE_STEP + step).min(area.h - h);
+    Rect::new(x, y, w, h)
 }
 
 #[cfg(test)]
@@ -31,8 +30,19 @@ mod tests {
         for i in 0..100 {
             let r = cascade_position(area, i);
             assert!(r.x >= area.x && r.y >= area.y, "{r:?}");
-            assert!(r.x + r.w <= area.x + area.w + CASCADE_STEP, "{r:?}");
-            assert!(r.y + r.h <= area.y + area.h + CASCADE_STEP, "{r:?}");
+            assert!(r.x + r.w <= area.x + area.w, "{r:?}");
+            assert!(r.y + r.h <= area.y + area.h, "{r:?}");
+        }
+    }
+
+    #[test]
+    fn cascade_fits_area_smaller_than_default_size() {
+        // 1280x800 logical at scale 1.5 leaves about 853x533 for windows.
+        let area = Rect::new(0, 0, 853, 533);
+        for i in 0..100 {
+            let r = cascade_position(area, i);
+            assert!(r.x >= 0 && r.y >= 0, "{r:?}");
+            assert!(r.x + r.w <= area.w && r.y + r.h <= area.h, "{r:?}");
         }
     }
 

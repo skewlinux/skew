@@ -13,6 +13,7 @@ compositor/                skew-compositor (Rust, Smithay)
   src/workspace.rs         Generic workspace model (unit-tested)
   src/layout/              Pure layout policies: floating.rs, tiling.rs
   src/handlers.rs          Wayland protocol handlers
+  src/scale.rs             Output scale, wp-fractional-scale-v1, wp-viewporter
   src/input.rs             Input routing
   src/keymap.rs            Shortcut presets (Skew/Omarchy/Hyprland/Windows/macOS), combo parsing
   src/grabs.rs             Interactive move grab

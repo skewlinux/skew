@@ -79,6 +79,8 @@ pub struct Config {
     pub keyboard: KeyboardConfig,
     /// Start Xwayland for X11 apps (read at startup only).
     pub xwayland: bool,
+    /// Output scale factor, 0.5..=4.0 (fractional values allowed). Applied live.
+    pub scale: f64,
     /// File the config was loaded from, if any.
     pub path: Option<PathBuf>,
 }
@@ -97,6 +99,7 @@ impl Default for Config {
             tiling: TilingParams::default(),
             keyboard: KeyboardConfig::default(),
             xwayland: true,
+            scale: 1.0,
             path: None,
         }
     }
@@ -125,6 +128,7 @@ struct General {
     launcher: Option<String>,
     startup: Option<Vec<String>>,
     xwayland: Option<bool>,
+    scale: Option<f64>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -204,6 +208,9 @@ impl CliArgs {
 
 // ---- resolution -----------------------------------------------------------
 
+/// Accepted output scale range (inclusive), matching docs/CONFIGURATION.md.
+pub const SCALE_RANGE: (f64, f64) = (0.5, 4.0);
+
 /// Config directory names, newest first. `veyra` is the project's former
 /// name; its files are still read so existing setups keep working.
 const CONFIG_DIRS: [&str; 2] = ["skew", "veyra"];
@@ -278,6 +285,15 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
     }
     c.startup = file.general.startup.unwrap_or_default();
     c.xwayland = file.general.xwayland.unwrap_or(c.xwayland);
+    if let Some(s) = file.general.scale {
+        if !(SCALE_RANGE.0..=SCALE_RANGE.1).contains(&s) {
+            return Err(format!(
+                "{where_}: general.scale must be {}..={}, got {s}",
+                SCALE_RANGE.0, SCALE_RANGE.1
+            ));
+        }
+        c.scale = s;
+    }
 
     let l = file.layout;
     c.default_layout = l.default.unwrap_or(c.default_layout);
@@ -449,6 +465,29 @@ mod tests {
     }
 
     #[test]
+    fn scale_defaults_and_accepts_range() {
+        let none = CliArgs::default();
+        assert_eq!(resolve(None, None, &none).unwrap().scale, 1.0);
+        for good in ["0.5", "1.5", "2", "4.0"] {
+            let text = format!("[general]\nscale = {good}");
+            let c = resolve(Some(&text), None, &none)
+                .unwrap_or_else(|e| panic!("rejected scale {good}: {e}"));
+            assert_eq!(c.scale, good.parse::<f64>().unwrap());
+        }
+    }
+
+    #[test]
+    fn rejects_out_of_range_scale() {
+        let none = CliArgs::default();
+        for bad in ["0.4", "0", "-1", "4.01", "10", "nan", "inf"] {
+            let text = format!("[general]\nscale = {bad}");
+            let err =
+                resolve(Some(&text), None, &none).expect_err(&format!("accepted scale {bad}"));
+            assert!(err.contains("general.scale"), "unclear error: {err}");
+        }
+    }
+
+    #[test]
     fn rejects_invalid_files() {
         let none = CliArgs::default();
         for bad in [
@@ -461,6 +500,7 @@ mod tests {
             "[keybindings.bind]\n\"Hyper+X\" = \"close\"",   // combo
             "[keybindings.bind]\n\"Super+X\" = \"explode\"", // command
             "[input.keyboard]\nrepeat_rate = 0",
+            "[general]\nscale = \"1.5\"", // type
             "not toml",
         ] {
             assert!(resolve(Some(bad), None, &none).is_err(), "accepted: {bad}");

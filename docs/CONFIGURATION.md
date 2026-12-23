@@ -13,6 +13,10 @@ defaults is [data/compositor.toml](../data/compositor.toml).
   `skew-compositor msg reload-config`. Bindings, gaps, master ratio, keyboard layout
   and repeat apply at once. `layout.default` applies only to empty workspaces, so
   arranged workspaces aren't rearranged under you. `startup` runs only at launch.
+- **Scale:** `general.scale` (0.5..=4.0, default 1.0; fractional values such as 1.5
+  are allowed) sets the output scale and applies live. Clients get the exact value via
+  wp-fractional-scale-v1 and map buffers with wp-viewporter; the integer `wl_output.scale`
+  is rounded up. Layouts use logical pixels, so 1280x800 physical at 1.5 is about 853x533 logical.
 - **Errors:** if the file is invalid at startup, the compositor runs with defaults;
   on reload, the previous config stays. Either way `msg state` shows `config_error`.
 
