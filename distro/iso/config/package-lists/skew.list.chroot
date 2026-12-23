@@ -51,6 +51,12 @@ fonts-inter
 
 # Installer (Calamares helper, offline install) and the browser choice it offers.
 skew-installer
+# Tools Calamares runs on the live system; none is pulled in without
+# recommends: unpackfs needs unsquashfs, the partition step needs mkfs for the
+# EFI system partition (FAT) and for XFS.
+squashfs-tools
+dosfstools
+xfsprogs
 skew-snapshots
 xwayland
 chromium

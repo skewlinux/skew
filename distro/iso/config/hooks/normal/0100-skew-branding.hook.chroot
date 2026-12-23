@@ -21,4 +21,6 @@ done
 rm -f /etc/os-release
 ln -s ../usr/lib/os-release /etc/os-release
 
-rm -rf /usr/share/skew
+# Only the staging directory: /usr/share/skew also holds packaged files
+# (skew-installer's Calamares configuration).
+rm -rf "$STAGE"

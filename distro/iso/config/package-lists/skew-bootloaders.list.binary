@@ -2,9 +2,9 @@
 # the live system). Debian's Calamares helper (calamares-sources-media +
 # bootloader-config) installs GRUB from the medium, so an offline install needs
 # these in the pool: GRUB for UEFI, the BIOS modules (grub-pc-bin), shim for Secure
-# Boot, efibootmgr. grub-pc itself is left out: it conflicts with grub-efi-amd64,
-# grub-pc-bin provides the BIOS (i386-pc) modules. Whether Calamares needs more for BIOS
-# installs is not verified here.
+# Boot, efibootmgr. grub-pc itself, which bootloader-config installs on BIOS
+# machines, conflicts with grub-efi-amd64 and is listed separately in
+# skew-bootloaders-bios.list.binary.
 grub-efi
 grub-efi-amd64
 grub-efi-amd64-signed
