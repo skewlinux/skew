@@ -1,7 +1,7 @@
 # Project structure
 
 ```
-.github/site/             Showcase website (Go, stdlib only): serves or exports a static site;
+site/                     Showcase website (Go, stdlib only): serves or exports a static site;
                            screenshots/ is the gallery source (see its README)
 Cargo.toml                 Rust workspace
 forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG

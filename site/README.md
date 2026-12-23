@@ -7,7 +7,7 @@ no JavaScript, no web fonts, no third-party requests. Module:
 ## Run
 
 ```bash
-cd .github/site
+cd site
 go run .                 # http://localhost:8080 (or $PORT, or -addr :9000)
 go test ./...            # tests
 go vet ./...
