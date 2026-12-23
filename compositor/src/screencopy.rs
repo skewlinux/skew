@@ -324,6 +324,11 @@ pub fn fail_output(state: &mut Skew, output: &Output) {
 }
 
 impl GlobalDispatch<ZwlrScreencopyManagerV1, ()> for Skew {
+    // Sandboxed clients capture through xdg-desktop-portal instead (see `security`).
+    fn can_view(client: Client, _global_data: &()) -> bool {
+        crate::security::is_unrestricted(&client)
+    }
+
     fn bind(
         _state: &mut Self,
         _handle: &DisplayHandle,

@@ -17,6 +17,7 @@ mod layout;
 mod render;
 mod scale;
 mod screencopy;
+mod security;
 mod shaders;
 mod skew_shell;
 mod state;

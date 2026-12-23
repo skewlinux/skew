@@ -15,6 +15,7 @@
 - Notifications: `skew-shell` is the `org.freedesktop.Notifications` server (D-019). Forma popups at the top right with actions, critical urgency styling, expiry and the spec's close reasons; only the cards take clicks. Tested by `scripts/notifications-test.sh`.
 - `skew-settingsd` (`org.skewlinux.Settings1`, Go): validated settings for desktop mode, default apps, scale, shortcut preset, keyboard layout/options/repeat and tiling gaps; edits change one line of `compositor.toml` and keep comments. Skew Control gained Desktop and Keyboard pages on it. Tested by `scripts/settings-dbus-test.sh`.
 - Theme exports: foot colours (ANSI hues harmonised to the theme) and GTK 3/4 + libadwaita colours, rewritten by `skew-themed` on every change and at login.
+- Sandboxed clients (`wp_security_context_manager_v1`, Flatpak): apps connected through a security context no longer see the shell, screencopy, layer-shell or security-context globals, so screen capture goes through the portal. Tested by `compositor/tests/security_context.rs`.
 
 ### Fixed
 - Changing `general.mode` in `compositor.toml` now performs a full mode switch (layouts, decorations, shell profile); before, only an internal flag changed.

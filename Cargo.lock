@@ -1945,6 +1945,8 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
  "wayland-scanner",
  "xcursor",
 ]

@@ -163,7 +163,12 @@ else uses maintained upstream backends, selected in
 own file chooser or screen-cast backend would duplicate those for no gain.
 Screenshot/ScreenCast use the compositor's `zwlr_screencopy_manager_v1` v3
 (`compositor/src/screencopy.rs`, shm only), the protocol Debian 13's
-xdg-desktop-portal-wlr 0.7.1 and grim speak. Known gap: the global is open to
-every client; once `wp-security-context` is supported, sandboxed clients must
-be denied it so they go through the portal (which asks the user).
+xdg-desktop-portal-wlr 0.7.1 and grim speak. Sandboxed clients are denied it:
+the compositor implements `wp_security_context_manager_v1` (`compositor/src/security.rs`),
+and a client accepted through a security context (Flatpak) does not see the
+screencopy global, nor `zskew_shell_manager_v1`, `zwlr_layer_shell_v1` or the
+security-context manager itself. Such apps capture the screen through the portal,
+which asks the user. Tested end to end by `compositor/tests/security_context.rs`
+(real compositor, headless backend). Not restricted: the XWayland shell global,
+because Smithay offers no client filter for it and only Xwayland binds it.
 

@@ -328,6 +328,11 @@ impl Skew {
 use crate::window::WindowExt;
 
 impl GlobalDispatch<ZskewShellManagerV1, ()> for Skew {
+    // Sandboxed clients must not see the shell manager (see `security`).
+    fn can_view(client: Client, _global_data: &()) -> bool {
+        crate::security::is_unrestricted(&client)
+    }
+
     fn bind(
         state: &mut Self,
         _handle: &DisplayHandle,

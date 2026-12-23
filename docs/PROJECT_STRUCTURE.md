@@ -41,6 +41,7 @@ compositor/                skew-compositor (Rust, Smithay)
   src/grabs.rs             Interactive move grab
   src/ipc.rs               Debug IPC socket (JSON)
   src/skew_shell.rs        `skew-shell-v1` protocol handler (modes, tokens, menu/search triggers)
+  src/security.rs          wp-security-context-v1: sandboxed clients lose the privileged globals
   src/winit.rs             Nested backend + rendering
 protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
 shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`

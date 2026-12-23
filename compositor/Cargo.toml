@@ -21,3 +21,7 @@ wayland-scanner = "0.31"
 version = "0.7.1"
 default-features = false
 features = ["backend_winit", "backend_drm", "backend_gbm", "backend_egl", "backend_libinput", "backend_session_libseat", "backend_udev", "wayland_frontend", "desktop", "renderer_gl", "xwayland"]
+
+[dev-dependencies]
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }

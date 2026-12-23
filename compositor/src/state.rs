@@ -19,6 +19,7 @@ use smithay::{
         cursor_shape::CursorShapeManagerState,
         fractional_scale::FractionalScaleManagerState,
         output::OutputManagerState,
+        security_context::{SecurityContext, SecurityContextState},
         selection::{data_device::DataDeviceState, primary_selection::PrimarySelectionState},
         shell::{
             wlr_layer::WlrLayerShellState,
@@ -152,6 +153,9 @@ pub struct Skew {
     pub resizing: Option<crate::interactive::Resizing>,
 
     pub layer_shell_state: WlrLayerShellState,
+    /// Held to keep the `wp_security_context_manager_v1` global alive.
+    #[allow(dead_code)]
+    pub security_context_state: SecurityContextState,
     /// Held to keep the xdg-decoration global alive.
     #[allow(dead_code)]
     pub xdg_decoration_state: XdgDecorationState,
@@ -199,7 +203,11 @@ impl Skew {
 
         let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
         let xwayland_shell_state = XWaylandShellState::new::<Self>(&dh);
-        let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
+        // Panels and overlays are the shell's; sandboxed apps never see the layer shell.
+        let layer_shell_state =
+            WlrLayerShellState::new_with_filter::<Self, _>(&dh, crate::security::is_unrestricted);
+        let security_context_state =
+            SecurityContextState::new::<Self, _>(&dh, crate::security::is_unrestricted);
         let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
         let shell = crate::skew_shell::ShellState::init(&dh);
         let screencopy = crate::screencopy::ScreencopyState::init(&dh);
@@ -258,6 +266,7 @@ impl Skew {
             override_redirect: Vec::new(),
             resizing: None,
             layer_shell_state,
+            security_context_state,
             xdg_decoration_state,
             layer_focus: None,
             cursor: CursorState::new(),
@@ -953,6 +962,8 @@ pub fn rect_of(r: Rectangle<i32, Logical>) -> Rect {
 #[derive(Default)]
 pub struct ClientState {
     pub compositor_state: CompositorClientState,
+    /// Set for clients accepted through a `wp_security_context_v1` listener.
+    pub security_context: Option<SecurityContext>,
 }
 
 impl ClientData for ClientState {
