@@ -259,3 +259,53 @@ error and pkexec keeps waiting, the right one grants, Escape refuses and closes 
 dialog, the password appears in no log). Not verified: a real logind session
 (`UnixSessionSubject` registration), PackageKit or NetworkManager as the requester,
 and a Skew session on real hardware.
+
+## D-024 `skew` CLI v0 and the project trust model — Accepted
+
+**Context.** M8 (Skew Studio) needs a project file, toolchain detection and Podman
+services. D-010 proposed hash-pinned, per-project trust for project definitions;
+ARCHITECTURE.md §2 sketched a Go + Qt CLI around `skew.toml`.
+
+**Decision.** The first slice is the `cli/` crate (`skew-cli`, binary `skew`), in Rust
+with clap (derive), in the same workspace as the compositor and themed. It implements
+`init`, `status`, `trust`, `untrust`, `services list|up|down`. The project file is
+`DIR/.skew/project.toml` (name, toolchains, services, created). Services are
+`[[services]]` tables: name, image, ports (`HOST:CONTAINER`, optionally `IPV4:` prefix and
+`/tcp|/udp`), env. Podman runs as `podman run -d --name skew-<project>-<service> ...` and
+`podman rm -f`, from an argv array with no shell. Every string is validated first; a
+project file that fails validation never loads.
+
+Trust (implements D-010): a per-user store at `$XDG_DATA_HOME/skew/trusted.toml`
+(mode 0600, atomic writes) holds the canonical project directory and the SHA-256 of
+that project's `project.toml` bytes. `services up` refuses unless the current bytes
+match. `services down` needs no trust: stopping runs nothing from the project and only
+removes containers named `skew-<project>-<service>`. Ports without an address are
+published on 127.0.0.1 only (Podman's default is every interface, which would expose a
+dev database and its password to the local network). Editing the file revokes trust, and moving the directory does too.
+Nothing inside a project can write the store. `init` never grants trust; `skew trust`
+prints the services it approves. `status` and `services list` only read.
+
+**Deviations from the design docs, chosen on purpose.**
+- File location: `.skew/project.toml` instead of the `skew.toml` named in D-010 and
+  ARCHITECTURE.md. A hidden directory keeps the project's own root uncluttered and leaves
+  room for future state. ARCHITECTURE.md §2 and §7 still say `skew.toml` and must be
+  updated when M8 is accepted.
+- Language: Rust instead of Go (D-005). The CLI shares the workspace, lint and test setup
+  with the other system tools, and the trust and argv logic needs no Go services. The
+  Go-based services remain as D-005 says. ARCHITECTURE.md §2 still says Go + Qt.
+
+**Consequences and risks.**
+- Ports without an address are published on all interfaces (Podman's default). Use
+  `127.0.0.1:HOST:CONTAINER` to keep a service local.
+- Trust checks a hash, not the content. A reviewed project file cannot change without the
+  user re-running `skew trust`, but the services it approves run with the user's rights
+  under Podman.
+- A corrupt trust store is an error, never treated as empty, so revoked trust cannot
+  quietly come back.
+- Not in v0: `open`, `stop`, `export`, `restore`, toolchain installation, secrets, and
+  upward search for the project root (commands take DIR, default `.`).
+
+Verified: `cargo test -p skew-cli` (22 unit tests: round-trip, toolchain detection,
+trust including the changed-hash case, argument validation, podman argv), and a manual run
+against a stub `podman` (argv, `trust`/`untrust`, refusal after an edit). Not verified:
+a real Podman container start (no podman on the build host).

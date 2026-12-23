@@ -29,6 +29,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
   - **Sandboxed clients** (D-020): `compositor/src/security.rs`, wp-security-context; sandboxed clients don't see screencopy, skew-shell, layer shell or the security-context manager. Verified by `compositor/tests/security_context.rs` (with a negative control).
   - **Showcase site** (`site/`, Go stdlib): serves on `$PORT` (default 8080), `-export DIR` for static hosting; screenshots from `site/screenshots/`. Vercel uses its preset (no vercel.json). Verified: 11 Go tests, Playwright both schemes/widths, zero third-party requests. Owner's domain: skewlinux.dev (www recommended as primary). APT mirror: `mirror.skewlinux.dev` (skewlinux/skew-mirror).
 
+- **M8 (Skew Studio + `skew` CLI)**: **In progress**. `cli/` (crate `skew-cli`, D-024): `skew init|status|trust|untrust|services list|up|down`; project file `.skew/project.toml`; per-user hash-pinned trust in `$XDG_DATA_HOME/skew/trusted.toml`. Verified: `cargo test -p skew-cli` (22 tests), clippy clean, manual run against a stub podman. Not verified: a real Podman container. Not done: `open`, `stop`, `export`, `restore`, Studio UI, packaging. Next: decide whether `services up` should prefer a bound address (`127.0.0.1`) by default; add `open`/`stop` once designed.
+
 ## Verified working
 - **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
   - `protocols/skew-shell-v1.xml`, `protocols/wlr-layer-shell-unstable-v1.xml`.

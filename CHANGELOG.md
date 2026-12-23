@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added (M8)
+- `skew` CLI v0 (`cli/`, crate `skew-cli`, D-024): `skew init` creates `.skew/project.toml` (toolchains detected from Cargo.toml, go.mod, package.json, pyproject.toml); `skew status`; `skew trust` / `untrust` for a per-user, hash-pinned trust store; `skew services list|up|down` runs the project's Podman services only in trusted, unchanged projects. Podman gets argv arrays, never a shell. Not yet: `open`, `stop`, `export`, `restore`, packaging.
+
 ### Added (M7)
 - skew-shell polkit authentication agent (D-023): admin requests (pkexec, PackageKit, NetworkManager) get a Forma password dialog on an exclusive overlay; three tries, Escape cancels, one request at a time. Built when PolkitQt6-1 is installed (Debian 13: `libpolkit-qt6-1-dev`); skew-session depends on `polkitd`. Verified by `sudo scripts/polkit-agent-test.sh target/trixie-clean`.
 - Debian 13 packages for every Skew component (`distro/packages/`), built in a clean trixie chroot; Rust pinned to 1.97.0.

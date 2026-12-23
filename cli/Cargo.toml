@@ -1,0 +1,20 @@
+[package]
+name = "skew-cli"
+version = "0.1.0"
+description = "The `skew` command: project files, trust and Podman services (M8 v0, D-024)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "skew"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std", "display"] }
+
+[dev-dependencies]
+tempfile = "3"

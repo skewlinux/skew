@@ -4,6 +4,12 @@
 site/                     Showcase website (Go, stdlib only): serves or exports a static site;
                            screenshots/ is the gallery source (see its README)
 Cargo.toml                 Rust workspace
+cli/                       skew-cli: the `skew` command (Rust, clap; D-024). project.toml,
+                           trust store, toolchain status, Podman services (M8 v0)
+  src/project.rs           project.toml: parse, validate, detect toolchains, hash
+  src/trust.rs             per-user trust store: evaluate, trust, untrust, require_trusted
+  src/services.rs          service validation and podman argv (pure, unit-tested)
+  src/commands.rs          init, status, trust, services (print text, run podman)
 forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG
                            contrast), .forma.toml themes, shape tokens, springs
   palettes/                Built-in handcrafted palettes (default: skew-amber)
@@ -85,4 +91,4 @@ AGENTS.md                  Permanent agent instructions
 ```
 
 Planned top-level directories (create only when work starts): `services/` (Go),
-`cli/` (Go `skew`), `distro/live/` (live ISO, M7).
+`distro/live/` (live ISO, M7).
