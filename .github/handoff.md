@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-23 23:20 (install-test fix loop; see "Exact next action")_
+_Last updated: 2026-12-24 00:00 (install-test fix loop, round 3 next; see "Exact next action")_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew` (branch `main`).
 
@@ -77,7 +77,11 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 
 ## Exact next action
 1. Done 2026-12-23: .debs rebuilt (SKEW_EXTRA_CA=/root/.ccr/ca-bundle.crt needed behind the cloud proxy), xwayland + skew-snapshots on the ISO, ISO rebuilt, `test-iso.sh` PASS. The update manager was merged after that build: rebuild skew-shell + ISO before the install test. Done: ISO rebuilt with the update page and the greetd fix (cd21be9), `test-iso.sh` PASS.
-2. Install test round 1 (2026-12-23, ISO 0.7.0 from 20:24): BIOS + ext4 16/16, UEFI + Btrfs + rollback 27/27 (3779ebc; both resumed with `--from-disk`). Fixed since, not yet in an ISO: Btrfs default + `nottyautologin` (6d70353), floating windows open at least at their xdg min size (5a024a2: Calamares was cut off at 800x520), welcome-page lockup on #0E0E10 + light About/Debug sidebar text (721fcb0). Still open: Calamares QComboBox drop-downs never open on the DRM backend in the VM (keyboard selection works). They do open, and select, under the nested winit backend with a Qt test program; probe in the live VM (`/tmp/.../probe/probe.py`, not committed) showed no popup after 25 s. Being debugged with WAYLAND_DEBUG on Calamares. Next: rebuild debs (`sudo SKEW_EXTRA_CA=/root/.ccr/ca-bundle.crt distro/packages/build-in-trixie.sh`) and the ISO, then run `sudo distro/iso/install-test.sh --fs btrfs --firmware uefi --rollback` and `--fs ext4 --firmware bios` start to finish.
+2. Install test rounds (QEMU TCG, `distro/iso/install-test.sh`):
+   - Round 1 (ISO 0.7.0 from 20:24): BIOS + ext4 16/16, UEFI + Btrfs + rollback 27/27 (3779ebc; both resumed with `--from-disk`).
+   - Round 2 (ISO 068a6a55, 23:44, with the fixes below): UEFI + Btrfs stopped at "installer maximised": the window now opens at its minimum size (1024 px), so the test's fixed click on the maximize button missed. Fixed by maximising through the new `skew-compositor msg toggle-maximize` (5fdc218). Welcome page verified: dark lockup tile, readable About/Debug.
+   - Fixed between rounds: Btrfs default + `nottyautologin` (6d70353); floating windows open at least at their xdg min size (5a024a2); welcome lockup on #0E0E10 + light About/Debug (721fcb0); "drop-downs never open" was the test's 500 ms press, not a bug (ccdcb6c, verified in the live VM with WAYLAND_DEBUG); ISO leaves skew-play out of the live system, backports source over http (d449b65).
+   - Next: round 3 on a rebuilt ISO: `sudo distro/iso/install-test.sh --fs btrfs --firmware uefi --rollback`, then `--fs ext4 --firmware bios`, both start to finish.
 3. In the installed Btrfs VM, run `skew-control --section updates` as the active user. Check and install an update, verify polkit behaviour and compare the snapper snapshot list before and after the transaction.
 4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
 5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
