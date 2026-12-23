@@ -38,6 +38,7 @@ impl WindowExt for Window {
         if let Some(toplevel) = self.toplevel() {
             toplevel.with_pending_state(|s| {
                 s.size = Some((rect.w, rect.h).into());
+                s.decoration_mode = Some(crate::handlers::decoration_mode(tiled));
                 for st in [
                     xdg_toplevel::State::TiledLeft,
                     xdg_toplevel::State::TiledRight,

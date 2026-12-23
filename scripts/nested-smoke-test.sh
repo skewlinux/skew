@@ -159,6 +159,20 @@ if shutil.which("Xwayland") and shutil.which("xterm"):
 else:
     print("skip Xwayland checks (Xwayland or xterm not installed)")
 
+# Layer shell: a panel's exclusive zone shrinks the tiling area; closing it restores it.
+if shutil.which("waybar") and shutil.which("dbus-run-session"):
+    msg("workspace 1")
+    top = lambda ws: min(w["target"]["y"] for w in ws["windows"] if not w["floating"])
+    gap = top(windows()[1])
+    msg("spawn dbus-run-session waybar")
+    ws = settle(lambda ws: top(ws) > gap + 10 and all(matches(w, tol=24) for w in ws["windows"]),
+                "windows moved below waybar", timeout=15)
+    subprocess.run(["pkill", "-x", "waybar"])
+    settle(lambda ws: top(ws) == gap, "work area restored after waybar exit")
+    print("ok   layer-shell panel reserves space (exclusive zone) and releases it")
+else:
+    print("skip layer-shell checks (waybar or dbus-run-session not installed)")
+
 # Live config reload: change gaps, add a binding, then break the file.
 cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "veyra", "compositor.toml")
 msg("workspace 1")

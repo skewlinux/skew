@@ -13,12 +13,15 @@ use smithay::{
             Display, DisplayHandle,
         },
     },
-    utils::{Logical, Point, Rectangle, SERIAL_COUNTER},
+    utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER},
     wayland::{
         compositor::{CompositorClientState, CompositorState},
         output::OutputManagerState,
         selection::{data_device::DataDeviceState, primary_selection::PrimarySelectionState},
-        shell::xdg::XdgShellState,
+        shell::{
+            wlr_layer::WlrLayerShellState,
+            xdg::{decoration::XdgDecorationState, XdgShellState},
+        },
         shm::ShmState,
         socket::ListeningSocketSource,
         xwayland_shell::XWaylandShellState,
@@ -102,6 +105,13 @@ pub struct Veyra {
     pub xdisplay: Option<u32>,
     /// Override-redirect X11 windows (menus, tooltips): placed by the client.
     pub override_redirect: Vec<Window>,
+
+    pub layer_shell_state: WlrLayerShellState,
+    /// Held to keep the xdg-decoration global alive.
+    #[allow(dead_code)]
+    pub xdg_decoration_state: XdgDecorationState,
+    /// Layer surface holding exclusive keyboard focus (launcher, lock screen).
+    pub layer_focus: Option<WlSurface>,
 }
 
 impl Veyra {
@@ -135,6 +145,8 @@ impl Veyra {
 
         let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
         let xwayland_shell_state = XWaylandShellState::new::<Self>(&dh);
+        let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
+        let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
         let socket_name = Self::init_wayland_listener(display, event_loop);
         let workspaces = (0..WORKSPACE_COUNT)
             .map(|_| {
@@ -174,6 +186,9 @@ impl Veyra {
             xwm: None,
             xdisplay: None,
             override_redirect: Vec::new(),
+            layer_shell_state,
+            xdg_decoration_state,
+            layer_focus: None,
         }
     }
 
@@ -232,8 +247,7 @@ impl Veyra {
     /// Usable area of the (single, for now) output.
     pub fn work_area(&self) -> Option<Rect> {
         let output = self.space.outputs().next()?;
-        let g = self.space.output_geometry(output)?;
-        Some(Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h))
+        self.layer_work_area(output)
     }
 
     /// Re-arrange the active workspace and push the result to clients and the space.
@@ -275,7 +289,12 @@ impl Veyra {
                 self.space.raise_element(f, true);
             }
         }
-        let target = focused.and_then(|w| w.focus_target());
+        // An exclusive layer surface (launcher, lock screen) keeps keyboard focus.
+        let layer = self.layer_focus.clone().filter(|s| s.alive());
+        let target = match layer {
+            Some(surface) => Some(KeyboardFocusTarget::Wayland(surface)),
+            None => focused.and_then(|w| w.focus_target()),
+        };
         let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
         if let Some(KeyboardFocusTarget::X11(x11)) = &target {
             if let Some(xwm) = self.xwm.as_mut() {
@@ -471,6 +490,21 @@ impl Veyra {
     }
 
     pub fn surface_under(
+        &self,
+        pos: Point<f64, Logical>,
+    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+        use smithay::wayland::shell::wlr_layer::Layer;
+        // Stacking: overlay/top layers, then windows, then bottom/background.
+        if let Some(hit) = self.layer_surface_under(pos, &[Layer::Overlay, Layer::Top]) {
+            return Some(hit);
+        }
+        if let Some(hit) = self.window_surface_under(pos) {
+            return Some(hit);
+        }
+        self.layer_surface_under(pos, &[Layer::Bottom, Layer::Background])
+    }
+
+    fn window_surface_under(
         &self,
         pos: Point<f64, Logical>,
     ) -> Option<(WlSurface, Point<f64, Logical>)> {

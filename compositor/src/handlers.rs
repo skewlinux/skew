@@ -4,14 +4,17 @@
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
     delegate_compositor, delegate_data_device, delegate_output, delegate_primary_selection,
-    delegate_seat, delegate_shm, delegate_xdg_shell,
+    delegate_seat, delegate_shm, delegate_xdg_decoration, delegate_xdg_shell,
     desktop::{find_popup_root_surface, get_popup_toplevel_coords, PopupKind, Window},
     input::{
         pointer::{CursorImageStatus, Focus},
         Seat, SeatHandler, SeatState,
     },
     reexports::{
-        wayland_protocols::xdg::shell::server::xdg_toplevel,
+        wayland_protocols::xdg::{
+            decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
+            shell::server::xdg_toplevel,
+        },
         wayland_server::{
             protocol::{wl_buffer, wl_seat, wl_surface::WlSurface},
             Client, Resource,
@@ -37,7 +40,8 @@ use smithay::{
             SelectionHandler, SelectionSource, SelectionTarget,
         },
         shell::xdg::{
-            PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
+            decoration::XdgDecorationHandler, PopupSurface, PositionerState, ToplevelSurface,
+            XdgShellHandler, XdgShellState,
         },
         shm::{ShmHandler, ShmState},
     },
@@ -72,6 +76,9 @@ impl CompositorHandler for Veyra {
 
     fn commit(&mut self, surface: &WlSurface) {
         on_commit_buffer_handler::<Self>(surface);
+        if self.layer_commit(surface) {
+            return;
+        }
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();
             while let Some(parent) = get_parent(&root) {
@@ -303,3 +310,42 @@ delegate_data_device!(Veyra);
 delegate_output!(Veyra);
 delegate_xdg_shell!(Veyra);
 delegate_primary_selection!(Veyra);
+
+/// Decoration policy: tiled windows get server-side mode, so clients drop
+/// their title bars (the compositor draws only a border, M4); floating
+/// windows keep client-side decorations until Forma title bars exist.
+impl XdgDecorationHandler for Veyra {
+    fn new_decoration(&mut self, toplevel: ToplevelSurface) {
+        self.apply_decoration_policy(&toplevel);
+    }
+
+    fn request_mode(&mut self, toplevel: ToplevelSurface, _mode: DecorationMode) {
+        // The protocol lets the compositor decide; requests don't override policy.
+        self.apply_decoration_policy(&toplevel);
+    }
+
+    fn unset_mode(&mut self, toplevel: ToplevelSurface) {
+        self.apply_decoration_policy(&toplevel);
+    }
+}
+delegate_xdg_decoration!(Veyra);
+
+impl Veyra {
+    fn apply_decoration_policy(&mut self, toplevel: &ToplevelSurface) {
+        let tiled = self
+            .workspace_of_surface(toplevel.wl_surface())
+            .is_some_and(|(i, w)| !self.workspaces[i].is_floating(&w));
+        toplevel.with_pending_state(|s| s.decoration_mode = Some(decoration_mode(tiled)));
+        if toplevel.is_initial_configure_sent() {
+            toplevel.send_pending_configure();
+        }
+    }
+}
+
+pub fn decoration_mode(tiled: bool) -> DecorationMode {
+    if tiled {
+        DecorationMode::ServerSide
+    } else {
+        DecorationMode::ClientSide
+    }
+}
