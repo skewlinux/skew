@@ -247,7 +247,10 @@ def install(a, out, disk):
         vm.settle()
         vm.shot("welcome")
         require("live: installer window opens", light((600, 400)), "see /tmp/calamares.log on the live system")
-        vm.click(815, 47)                        # maximise
+        # Maximise through the compositor, not the title bar button: where
+        # the button is depends on the size the window opened at.
+        vm.run("SKEW_SOCKET=$(ls /run/user/1000/skew-*.sock | head -1) skew-compositor msg toggle-maximize")
+        vm.settle()
         require("live: installer maximised", light((1240, 100)))
         NEXT = (1127, 710)
         vm.click(*NEXT)                          # welcome

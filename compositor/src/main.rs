@@ -49,7 +49,7 @@ usage: skew-compositor [--config FILE] [--keymap skew|omarchy|hyprland|windows|m
 msg commands: state | mode classic|modern|tiling | layout floating|tiling|toggle |
               workspace N|next|prev|back | move-to-workspace N |
               focus/swap next|prev|left|right|up|down | master-ratio DELTA |
-              toggle-floating | close | spawn CMD | spawn-terminal | spawn-browser |
+              toggle-floating | toggle-maximize | close | spawn CMD | spawn-terminal | spawn-browser |
               spawn-launcher | system-menu | toggle-search | reload-config | quit
 msg reads the socket path from $SKEW_SOCKET.";
 

@@ -128,6 +128,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
         "system-menu" | "toggle-system-menu" => Action::ToggleSystemMenu,
         "reload-config" => Action::ReloadConfig,
         "toggle-floating" => Action::ToggleFloating,
+        "toggle-maximize" => Action::ToggleMaximize,
         "close" => Action::Close,
         "spawn" if !arg.is_empty() => Action::Spawn(arg.to_string()),
         "quit" => Action::Quit,
@@ -342,6 +343,10 @@ mod tests {
         assert_eq!(
             parse_command("toggle-search"),
             Ok(Command::Action(Action::ToggleSearch))
+        );
+        assert_eq!(
+            parse_command("toggle-maximize"),
+            Ok(Command::Action(Action::ToggleMaximize))
         );
     }
 

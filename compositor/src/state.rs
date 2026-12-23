@@ -64,6 +64,9 @@ pub enum Action {
     /// `None` toggles between floating and tiling.
     SetLayout(Option<LayoutKind>),
     ToggleFloating,
+    /// Maximize or restore the focused floating window (the title bar's
+    /// maximize button); tiled windows are left alone.
+    ToggleMaximize,
     FocusStep(isize),
     SwapStep(isize),
     FocusDir(Direction),
@@ -992,6 +995,13 @@ impl Skew {
                     self.ws_mut().toggle_force_floating(&w);
                     self.apply_all_decorations();
                     self.apply_layout();
+                }
+            }
+            Action::ToggleMaximize => {
+                if let Some(w) = self.ws().focused().cloned() {
+                    if self.ws().is_floating(&w) {
+                        self.toggle_maximize(&w);
+                    }
                 }
             }
             Action::FocusStep(d) => {
