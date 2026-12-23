@@ -1,8 +1,8 @@
-# Veyra OS — Agent Instructions
+# Skew Linux — Agent Instructions
 
 ## Project
 
-Veyra is a developer-focused Linux distribution with
+Skew is a developer-focused Linux distribution with
 a custom adaptive Wayland desktop environment.
 
 ## Before starting
@@ -52,7 +52,7 @@ Record significant decisions in docs/DECISIONS.md.
 Update docs/PROJECT_STRUCTURE.md whenever component
 boundaries or important directories change.
 
-## Design (Veyra Forma)
+## Design (Skew Forma)
 
 All UI follows docs/DESIGN.md. Use Forma tokens for colours, shape, spacing,
 typography, elevation and motion; never hardcode them in components. New
@@ -119,7 +119,13 @@ important to the user.
 - Base distribution: Debian 13 stable + backports (docs/DECISIONS.md D-001).
 - Gaming mode: the SteamOS gaming-mode stack (Steam `-gamepadui` inside a
   gamescope session), not a custom UI (docs/DECISIONS.md D-008).
-- Shortcuts: Veyra default preset = Omarchy's bindings (docs/KEYBINDINGS.md, D-012).
+- Shortcuts: Skew default preset = Omarchy's bindings (docs/KEYBINDINGS.md, D-012).
+- Naming: Skew Linux (formerly Veyra OS, D-013). Use Skew names only; `veyra`
+  survives solely as a legacy config/env fallback in the compositor.
+- Branding: canonical SVGs in branding/svg/ (never redraw them); bird geometry is
+  fixed, its colour may follow the theme. Brand amber #FFB547 is the default accent,
+  not a fixed scheme: all UI uses theme tokens (D-015).
+- Boot splash: distro/plymouth/ (D-014); test VM: distro/image/.
 - Build and test:
 
   ```bash

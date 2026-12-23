@@ -1,6 +1,6 @@
-# Veyra Forma — design language
+# Skew Forma — design language
 
-Forma is Veyra's design system. It applies Material You / Material 3 Expressive
+Forma is Skew's design system. It applies Material You / Material 3 Expressive
 ideas (personal dynamic colour, expressive shape and motion) to a desktop, with
 macOS-level finish and Hyprland-style fluid window motion. It has to work for
 dense developer workflows, not just look good in screenshots.
@@ -10,18 +10,20 @@ rendering start in M4, the shell/components in M5, and the Appearance page in M6
 
 ## 1. Identity
 
-Taken from the logo (`branding/assets/veyra-logo.svg`):
-- **Two voices.** Teal `#40CDB2` (secondary) and violet `#9172F8` (primary seed).
-  Without wallpaper colour, the default scheme comes from violet with teal as the
-  tertiary accent.
-- **Asymmetric soft geometry.** The logo mixes tight and generous radii on one
-  shape. Forma does the same: large radii outside, tight radii inside, and
+Taken from the Skew bird (`branding/svg/skew-bird.svg`, see branding/README.md):
+- **Brand colours.** Amber `#FFB547` is the default seed/accent; near-black
+  `#0E0E10` and warm white `#FFF4DF` anchor the default dark scheme. These are
+  defaults, not a fixed scheme: the whole desktop follows the active theme (§3).
+  The bird's geometry never changes; its colour may follow the theme (the boot
+  splash stays amber because it runs before any user theme exists).
+- **Asymmetric soft geometry.** The bird's three pieces mix tight and generous
+  radii. Forma does the same: large radii outside, tight radii inside, and
   occasionally one emphasised corner (active tiles, the focused dock item).
-- **Leaning motion.** The diagonal stroke suggests forward motion: transitions
+- **Leaning motion.** The bird's forward lean and the slanted wordmark suggest forward motion: transitions
   travel along a direction (workspace slides, dock-directed minimise) instead of
   just fading.
 
-Recognisable without the logo: tonal surfaces carrying a violet/teal hue,
+Recognisable without the logo: tonal surfaces carrying the theme's hue (amber by default),
 nested corner radii, springy but brief motion, and thin accent borders in tiling.
 
 ## 2. Tokens (single source of truth)
@@ -50,7 +52,7 @@ the Roundness slider scales everything from 0 (sharp) to 1.5×.
 
 ## 3. Dynamic colour
 
-Pipeline (`veyra-themed`, D-011):
+Pipeline (`skew-themed`, D-011):
 1. Quantise the wallpaper (Celebi/Wu) → score candidates → seed colour.
 2. Build tonal palettes in HCT; generate light and dark schemes
    (variants: tonal-spot default, vibrant, expressive, monochrome, fidelity).
@@ -58,12 +60,24 @@ Pipeline (`veyra-themed`, D-011):
 4. Contrast check: every `on-*`/container pair must meet WCAG 4.5:1 for text
    (3:1 for large text and UI glyphs); tones are adjusted until it does, whatever
    the wallpaper.
-5. Publish over D-Bus (`org.veyra.Theme1.SchemeChanged`) and write exported theme
+5. Publish over D-Bus (`org.skewlinux.Theme1.SchemeChanged`) and write exported theme
    files. Compositor and shell cross-fade old → new scheme over one spring
    (~400 ms, instant under reduced motion).
 
-Sources: wallpaper, manual accent, saved palettes, imported themes
-(`.forma.toml`), independent light/dark schemes, and game artwork in Gaming mode.
+Personalisation is a core architectural feature (D-015), with three modes that all
+feed the same pipeline and produce the same semantic token set:
+1. **Custom wallpaper** — seed and palette generated from the user's image (steps 1–5).
+2. **Custom colours** — user-picked seed/accent colours, independent of the wallpaper.
+3. **Official Skew wallpapers** — each ships a handcrafted palette (`.forma.toml`)
+   used as-is; contrast is still checked.
+Also: amber default, saved palettes, imported themes (`.forma.toml`), light/dark
+variants, game artwork in Gaming mode. Preferences persist in TOML (D-007); previews
+render a scheme without applying it; "Restore defaults" returns to amber/dark.
+Everything Skew draws consumes the tokens: compositor (borders, shadows,
+transparency), shell (panels, dock, launcher, notifications, menus, OSDs, lock
+screen), Skew Control and native apps, icons; exported to the terminal (foot),
+GTK/Qt/libadwaita and other supported third-party apps. Changes propagate live
+over D-Bus without restarting the desktop.
 
 ## 4. Motion
 
@@ -104,7 +118,7 @@ screenshot source for visual regression tests.
 | Colour | Restrained | Rich dynamic | Accent on borders/bar | From game artwork where possible |
 | Motion | Restrained | Expressive, gesture-driven | Fast, snappy rearrangement | Immersive transitions |
 
-## 7. Personalisation (Veyra Control → Appearance)
+## 7. Personalisation (Skew Control → Appearance)
 
 Three primary sliders with live preview: **Colour intensity**, **Roundness**,
 **Motion**. Advanced: spring speed/bounce, transparency and blur, panel

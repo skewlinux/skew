@@ -2,24 +2,33 @@
 
 ```
 Cargo.toml                 Rust workspace
-compositor/                veyra-compositor (Rust, Smithay)
+compositor/                skew-compositor (Rust, Smithay)
   src/main.rs              CLI, `msg` client, startup
-  src/config.rs            CLI flags (TOML in M2)
+  src/config.rs            TOML config + CLI flags, validation, legacy `veyra` path fallback
+  src/focus.rs             Keyboard focus target (Wayland surface or X11 window)
+  src/window.rs            WindowExt: one interface over xdg and X11 windows
+  src/xwayland.rs          Xwayland + X11 window manager
+  src/layer_shell.rs       wlr-layer-shell (panels, docks, wallpapers), exclusive zones
   src/state.rs             Compositor state, applies layouts to the Space, actions
   src/workspace.rs         Generic workspace model (unit-tested)
   src/layout/              Pure layout policies: floating.rs, tiling.rs
   src/handlers.rs          Wayland protocol handlers
   src/input.rs             Input routing
-  src/keymap.rs            Shortcut presets (Veyra/Omarchy/Hyprland/Windows/macOS), combo parsing
+  src/keymap.rs            Shortcut presets (Skew/Omarchy/Hyprland/Windows/macOS), combo parsing
   src/grabs.rs             Interactive move grab
   src/ipc.rs               Debug IPC socket (JSON)
   src/winit.rs             Nested backend + rendering
+data/compositor.toml       Annotated example config (validated by a unit test)
 scripts/nested-smoke-test.sh  Headless runtime test
+branding/                  Canonical SVGs (bird, wordmark, lockup), generated icons/PNGs, boot preview
+distro/plymouth/           Boot splash theme, .deb builder, X11 test, frame sources
+distro/image/              Debian 13 test-VM image builder and QEMU runner
+distro/rootfs/             Files overlaid on the image (os-release, issue)
 docs/                      Architecture, decisions, roadmap, design, building
 .github/handoff.md         Current state for the next session
 AGENTS.md                  Permanent agent instructions
 ```
 
 Planned top-level directories (create only when work starts): `forma/` (design
-tokens + colour crate), `shell/` (QML), `services/` (Go), `cli/` (Go `veyra`),
-`distro/` (live-build, packaging).
+tokens + colour crate), `shell/` (QML), `services/` (Go), `cli/` (Go `skew`),
+`distro/live/` (live ISO, M3).

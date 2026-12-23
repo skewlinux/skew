@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Select the theme on first install only, so a user's later choice of a
+# different theme survives upgrades. The initramfs is rebuilt through the
+# initramfs-tools trigger (debian/triggers), once per dpkg run.
+if [ "$1" = configure ] && [ -z "$2" ] && command -v plymouth-set-default-theme >/dev/null; then
+    plymouth-set-default-theme skew
+fi

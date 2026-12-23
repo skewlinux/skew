@@ -14,7 +14,7 @@ sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev \
 Rust stable ≥ 1.80 via rustup. For the runtime test and trying it out:
 
 ```bash
-sudo apt install xvfb foot weston xdotool imagemagick
+sudo apt install xvfb foot weston xdotool imagemagick xwayland xterm waybar dbus
 ```
 
 ## Build, lint, unit test
@@ -32,16 +32,16 @@ cargo test --workspace
 cargo run -- --modifier alt -c foot
 ```
 
-Shortcuts default to the Veyra preset (Omarchy-compatible): Super+Return terminal,
+Shortcuts default to the Skew preset (Omarchy-compatible): Super+Return terminal,
 Super+W close, Super+L toggle floating/tiling, Super+Arrows focus, Super+1..9
 workspaces. Other presets and the full lists: [KEYBINDINGS.md](KEYBINDINGS.md).
 Use `--modifier alt` when the host desktop grabs the Super key.
 
-Control it from a client spawned inside (they inherit `VEYRA_SOCKET`), or export it:
+Control it from a client spawned inside (they inherit `SKEW_SOCKET`), or export it:
 
 ```bash
-target/debug/veyra-compositor msg state
-target/debug/veyra-compositor msg layout tiling
+target/debug/skew-compositor msg state
+target/debug/skew-compositor msg layout tiling
 ```
 
 ## Runtime smoke test (headless)
@@ -53,4 +53,23 @@ target/debug/veyra-compositor msg layout tiling
 Starts Xvfb, runs the compositor with two `foot` and one `weston-terminal`, and
 checks the arrangement, geometry restore and that client PIDs survive layout and
 workspace switches, then injects real key presses with xdotool (skipped if
-missing) to test the default bindings end to end. Uses Mesa's software renderer, so it runs in CI containers.
+missing) to test the default bindings end to end, an Xwayland client (xterm), a
+layer-shell panel (waybar) and live config reload. Uses Mesa's software renderer,
+so it runs in CI containers.
+
+## Boot splash (Plymouth) and test VM
+
+The theme is in `distro/plymouth/skew/` and ships as the `skew-plymouth-theme`
+package (installs to `/usr/share/plymouth/themes/skew/`, selects itself on first
+install, rebuilds the initramfs through the initramfs-tools trigger).
+
+```bash
+distro/plymouth/build-deb.sh                         # -> target/distro/skew-plymouth-theme_*.deb
+sudo distro/plymouth/test-x11.sh 1920x1080 /tmp/out  # real plymouthd, X11 renderer, in Xvfb; needs plymouth-x11 plymouth-label
+sudo distro/image/build-vm-image.sh                  # Debian 13 test system -> target/vm (debootstrap, debian-archive-keyring)
+distro/image/run-vm.sh                               # boot it in QEMU (add skew.test-prompt for a password prompt)
+```
+
+None of these touch the build host's boot configuration: package scripts run in
+the target chroot, and the X11 test stages the theme in `/run/plymouth/themes`.
+`distro/plymouth/source/` regenerates the 2x frames from the canonical SVGs.

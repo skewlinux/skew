@@ -1,0 +1,14 @@
+Package: skew-plymouth-theme
+Version: @VERSION@
+Architecture: all
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: plymouth (>= 22), plymouth-label
+Recommends: fonts-dejavu-core
+Section: x11
+Priority: optional
+Homepage: https://github.com/mateimmo14/VeyraOS
+Description: Skew Linux boot splash
+ Plymouth script theme: the amber Skew bird assembles, the wordmark
+ appears, then a loading indicator loops until boot completes. Supports
+ disk-unlock password prompts, questions, status messages and the ESC
+ switch to verbose boot output (plymouth's details plugin).

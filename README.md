@@ -1,8 +1,8 @@
-<p align="center"><img src="branding/assets/veyra-logo.svg" width="96" alt="Veyra logo"></p>
+<p align="center"><img src="branding/svg/skew-lockup.svg" width="200" alt="Skew Linux"></p>
 
-# Veyra OS
+# Skew Linux
 
-A developer-focused, Debian-based Linux distribution with **Veyra Desktop**, an
+A developer-focused, Debian-based Linux distribution with **Skew Desktop**, an
 adaptive Wayland desktop that switches between Classic, Modern and Tiling modes
 without logging out or restarting apps.
 
@@ -15,5 +15,5 @@ running (verified by an automated test). Everything else is planned: see
 
 - Build and try it: [docs/BUILDING.md](docs/BUILDING.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
-- Design language (Veyra Forma): [docs/DESIGN.md](docs/DESIGN.md)
+- Design language (Skew Forma): [docs/DESIGN.md](docs/DESIGN.md)
 - Contributors and AI agents: [AGENTS.md](AGENTS.md), [.github/handoff.md](.github/handoff.md)

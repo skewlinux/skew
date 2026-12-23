@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Skew
+Description=Skew Linux boot splash: amber bird assembly, wordmark, loading dots
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/skew
+ScriptFile=/usr/share/plymouth/themes/skew/skew.script

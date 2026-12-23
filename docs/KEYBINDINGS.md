@@ -1,18 +1,18 @@
 # Keyboard shortcuts
 
-Select a preset with `--keymap veyra|omarchy|hyprland|windows|macos` (default `veyra`).
-Planned: chosen in the installer (M7) and in Veyra Control (M6); custom bindings in
+Select a preset with `--keymap skew|omarchy|hyprland|windows|macos` (default `skew`).
+Planned: chosen in the installer (M7) and in Skew Control (M6); custom bindings in
 `compositor.toml` (M2) using the same `"Mods+Key" = "command"` format as
 `compositor/src/keymap.rs`, layered over a preset.
 
-Commands use the IPC grammar (`veyra-compositor --help`), so any binding can also be
-run as `veyra-compositor msg <command>`. In a nested session where the host grabs
+Commands use the IPC grammar (`skew-compositor --help`), so any binding can also be
+run as `skew-compositor msg <command>`. In a nested session where the host grabs
 Super, `--modifier alt` moves every Super binding to Alt.
 
 Only implemented commands are bound. A source-OS shortcut whose feature doesn't
 exist yet is listed under "Not yet bound", not mapped to something different.
 
-## Veyra (default) = Omarchy + extras
+## Skew (default) = Omarchy + extras
 
 Every Omarchy binding below, plus these on keys Omarchy leaves free:
 
@@ -26,7 +26,9 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 
 | Keys | Command |
 |---|---|
-| Super+Return | terminal |
+| Super+Return | terminal (`terminal`) |
+| Super+Shift+Return | browser (`browser`, default chromium) |
+| Super+Space | search/launcher (`launcher`, default fuzzel; Omarchy uses Walker; Skew Shell search replaces it in M5) |
 | Super+W | close window |
 | Super+Shift+V | toggle floating (tiling layout) |
 | Super+Arrows | focus left/right/up/down |
@@ -37,9 +39,9 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Alt+Tab / Alt+Shift+Tab | cycle windows |
 | Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
 
-Not yet bound: Super+Space launcher, Super+Escape system menu, Super+K key help,
+Not yet bound: Super+Escape system menu, Super+K key help,
 Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
-Super+mouse move/resize, Super+scroll workspaces, Super+Shift+Return/B browser,
+Super+mouse move/resize, Super+scroll workspaces, Super+Shift+B browser,
 Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/menu keys.
 
 ## Hyprland (example config, mainMod = Super)

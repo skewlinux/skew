@@ -24,7 +24,7 @@ policy switch keeps clients alive (scripts/nested-smoke-test.sh).
 
 ## D-004 Shell as Qt6/QML layer-shell clients — Proposed
 Shell UI runs out of process (crash isolation, fast iteration with QML). Uses
-LayerShellQt (in Debian). Compositor exposes standard protocols plus `veyra-shell-v1`.
+LayerShellQt (in Debian). Compositor exposes standard protocols plus `skew-shell-v1`.
 
 ## D-005 Go for services and tooling, D-Bus via godbus — Accepted
 Except theming, which shares the Forma colour code with the compositor (D-011).
@@ -34,17 +34,17 @@ A line/JSON Unix socket (like swaymsg/niri msg) makes the compositor scriptable 
 testable without a bus. Not a stable public API; D-Bus/Wayland protocols are.
 
 ## D-007 TOML config, files are the source of truth — Accepted
-GUI and CLI edit the same files through `veyra-settingsd`; credentials never in TOML.
+GUI and CLI edit the same files through `skew-settingsd`; credentials never in TOML.
 
 ## D-008 Gaming mode is the SteamOS gaming-mode stack — Accepted
-Owner requirement: Veyra Play *is* the SteamOS gaming mode, not a custom UI.
+Owner requirement: Skew Play *is* the SteamOS gaming mode, not a custom UI.
 - Steam's `-gamepadui` (+ `-steamos3` flags) inside an embedded gamescope session,
   following the open-source `gamescope-session` / `gamescope-session-steam` design
   used by ChimeraOS and Bazzite.
 - gamescope from `trixie-backports` (3.16.x), Steam via Debian's `steam-installer`
   (contrib); the Steam client is downloaded by the user, never redistributed.
 - "Switch to Desktop" in Steam calls `steamos-session-select`; we ship a compatible
-  implementation that switches the display-manager session to Veyra Desktop and back.
+  implementation that switches the display-manager session to Skew Desktop and back.
 - Risk: Valve can change the flags/hooks Steam expects; track Bazzite/ChimeraOS.
 
 ## D-009 Windows apps via WinBoat — Proposed
@@ -53,21 +53,50 @@ via Docker or Podman and shows apps through FreeRDP RemoteApp. We integrate thro
 an adapter so WinApps can replace it if WinBoat stalls. No Windows images shipped;
 user supplies the licence. Podman mode had no USB passthrough at 0.9; no GPU passthrough.
 
-## D-010 Project trust for `veyra.toml` — Proposed
+## D-010 Project trust for `skew.toml` — Proposed
 Project commands, services and secret access run only after explicit, per-project,
 hash-pinned trust (changes to the file revoke trust), similar to direnv `allow`.
 
-## D-011 Veyra Forma uses Material 3 colour science — Proposed
+## D-011 Skew Forma uses Material 3 colour science — Proposed
 Dynamic colour uses the HCT colour space and tonal-palette scheme generation from
 Google's material-color-utilities (Apache-2.0), via the maintained Rust port
 (`material-colors` crate) inside a shared `forma` crate. Inter (OFL) is the UI
 typeface; icons are Material Symbols Rounded (Apache-2.0) restyled where needed.
 We take M3's principles and algorithms, not Google branding.
 
-## D-012 Keyboard shortcut presets; Veyra default = Omarchy — Accepted
-Owner requirement: presets for Omarchy, Hyprland, Windows, macOS, Veyra and Custom,
-selectable at install and in settings; Veyra's defaults are Omarchy's so the owner
+## D-012 Keyboard shortcut presets; Skew default = Omarchy — Accepted
+Owner requirement: presets for Omarchy, Hyprland, Windows, macOS, Skew and Custom,
+selectable at install and in settings; Skew's defaults are Omarchy's so the owner
 doesn't need to relearn them. Presets are data tables of `combo → IPC command`; custom
 bindings layer over a preset in the same format. Unimplemented shortcuts stay unbound
 and are listed in docs/KEYBINDINGS.md. Omarchy changes its bindings over time; the
 table records the commit date it was checked against.
+
+## D-013 Rename Veyra OS → Skew Linux — Accepted
+Owner decision (2026-12-23). Names: Skew Linux / Skew (distribution), skew (wordmark),
+Skew Desktop, Skew Shell, Skew Forma, Skew Control, Skew Studio, Skew Bridge,
+Skew Play, `skew` CLI; D-Bus prefix `org.skewlinux.`. Canonical assets are the
+supplied SVGs in `branding/svg/` (never redrawn). Migration: the compositor still
+reads `~/.config/veyra/` and `/etc/veyra/` after the new paths (with a warning),
+accepts `preset = "veyra"`, and `msg` honours `VEYRA_SOCKET`. Git history is kept.
+
+## D-014 Boot splash: Plymouth script theme from pre-rendered frames — Accepted
+The supplied prototype (script plugin + PNG frames) is kept: no video decoder at
+boot, no dependencies beyond plymouth's script plugin and plymouth-label (text).
+The loop is stored as one base image plus 80 small dot strips (exact, verified),
+so ~300 KB instead of ~100 MB of decoded frames stays in RAM. The script plugin
+has no device-scale API and draws in logical pixels (plymouth upscales on HiDPI),
+so a 2x set is used only on large unscaled displays. Plymouth re-runs the script
+on every re-show (e.g. ESC and back); the boot-progress clock, which survives, is
+used to skip the intro when it already played. The theme selects itself only on
+first install so later user choices persist.
+
+## D-015 Personalisation is a core architecture feature — Accepted (design), Planned (implementation)
+Owner requirement: no fixed colour scheme. Three modes — palette from a custom
+wallpaper, user-picked colours, and handcrafted palettes for official wallpapers —
+produce one semantic token set consumed by everything Skew draws, with live
+propagation and transitions, enforced contrast, light/dark, persistence, previews
+and restore-defaults. The bird's geometry is fixed; its colour may follow the theme.
+Engine: the `forma` crate (D-011) inside `skew-themed`, published over D-Bus
+(docs/DESIGN.md §3). Audit at time of decision: spec only, no engine code exists yet;
+compositor colours (background) are still constants pending M4.

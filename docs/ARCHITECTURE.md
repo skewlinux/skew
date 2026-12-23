@@ -1,4 +1,4 @@
-# Veyra Architecture
+# Skew Architecture
 
 Status legend: **[impl]** implemented and verified · **[partial]** · **[planned]**.
 Decisions referenced as D-NNN live in docs/DECISIONS.md.
@@ -7,13 +7,13 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Apps: Veyra Control, Studio, Software, Play launcher, 3rd-party apps │ Qt6/QML, any toolkit
+│ Apps: Skew Control, Studio, Software, Play launcher, 3rd-party apps │ Qt6/QML, any toolkit
 ├──────────────────────────────────────────────────────────────────────┤
-│ Shell (layer-shell clients): panels, dock, launcher, notifications,  │ Qt6/QML + LayerShellQt
+│ Skew Shell (layer-shell clients): panels, dock, launcher, notifications,  │ Qt6/QML + LayerShellQt
 │ quick settings, overview, lock screen                                │ [planned]
 ├────────────────────────┬─────────────────────────────────────────────┤
-│ veyra-compositor       │ Session services (user D-Bus)               │
-│ Rust + Smithay         │ veyra-settingsd, veyra-themed, notifyd,     │
+│ skew-compositor       │ Session services (user D-Bus)               │
+│ Rust + Smithay         │ skew-settingsd, skew-themed, notifyd,     │
 │ window mgmt, layouts,  │ portal backend, studio daemon               │ Go (Rust where it shares
 │ rendering, animation,  ├─────────────────────────────────────────────┤ compositor code)
 │ input [impl: nested]   │ System services (system D-Bus, polkit)      │
@@ -28,17 +28,17 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 
 | Component | Language | Owns | Talks via |
 |---|---|---|---|
-| `veyra-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `veyra-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
-| Shell | Qt6/QML | Panels, dock, launcher, notifications UI, OSDs, lock screen | Wayland layer-shell, foreign-toplevel, ext-workspace, `veyra-shell-v1`; D-Bus |
-| `veyra-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.veyra.Settings1` |
-| `veyra-themed` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/Qt/terminal) | D-Bus `org.veyra.Theme1`, generated files |
+| `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
+| Skew Shell | Qt6/QML | Panels, dock, launcher, notifications UI, OSDs, lock screen | Wayland layer-shell, foreign-toplevel, ext-workspace, `skew-shell-v1`; D-Bus |
+| `skew-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.skewlinux.Settings1` |
+| `skew-themed` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/Qt/terminal) | D-Bus `org.skewlinux.Theme1`, generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
-| `veyra` CLI / Studio | Go + Qt | `veyra.toml` projects, toolchains, containers | D-Bus, Podman API |
+| `skew` CLI / Studio | Go + Qt | `skew.toml` projects, toolchains, containers | D-Bus, Podman API |
 
 Rules:
 - The compositor never runs shell UI and never performs privileged operations.
 - Every privileged action is a narrow system-bus method checked by polkit; no setuid.
-- Config files are the source of truth; GUIs edit the same TOML through `veyra-settingsd`.
+- Config files are the source of truth; GUIs edit the same TOML through `skew-settingsd`.
 - Secrets (AI keys, SSH passphrases) go to the Secret Service (`org.freedesktop.secrets`), never TOML.
 
 ## 3. Compositor design
@@ -79,9 +79,9 @@ policy needs per-policy state.
 - DRM/KMS + libinput + libseat **[planned M3]**.
 
 ### 3.4 IPC
-- Debug socket `$XDG_RUNTIME_DIR/veyra-<wayland-socket>.sock`, one line in, one JSON
-  line out. `veyra-compositor msg <cmd>` **[impl]**. Scripting/testing only.
-- Shell ↔ compositor: Wayland protocols (standard first; `veyra-shell-v1` for mode
+- Debug socket `$XDG_RUNTIME_DIR/skew-<wayland-socket>.sock`, one line in, one JSON
+  line out. `skew-compositor msg <cmd>` **[impl]**. Scripting/testing only.
+- Shell ↔ compositor: Wayland protocols (standard first; `skew-shell-v1` for mode
   switching, overview, Forma tokens) **[planned M5]**.
 - Desktop services: D-Bus (session bus for user, system bus + polkit for privileged).
 
@@ -95,21 +95,21 @@ Reduced/disabled motion collapses springs to instant or short cross-fades.
 
 ## 4. Configuration
 
-TOML under `~/.config/veyra/` (user) and `/etc/veyra/` (defaults). One file per
+TOML under `~/.config/skew/` (user) and `/etc/skew/` (defaults). One file per
 domain (`compositor.toml`, `appearance.toml`, `modes/<mode>.toml`). Validated
 on load; invalid files keep the last good config and report the error. Live reload
 via inotify. **[planned M2]** — M1 uses CLI flags.
 
 ## 5. Design system
-See docs/DESIGN.md (Veyra Forma). Tokens are defined once and generated into Rust,
+See docs/DESIGN.md (Skew Forma). Tokens are defined once and generated into Rust,
 QML and exported themes, so no component hardcodes colours, radii or motion values.
 
 ## 6. Distribution **[planned M7]**
-Debian 13 stable + backports (D-001). Veyra packages in an own APT repo.
+Debian 13 stable + backports (D-001). Skew packages in an own APT repo.
 Live ISO via `live-build`; installer via Calamares; Btrfs root with snapper +
 grub-btrfs for snapshots and rollback; Flatpak (Flathub) for apps.
 
 ## 7. Optional subsystems
-- **Veyra Play** — SteamOS gaming mode (D-008) **[planned M9]**.
-- **Veyra Bridge** — WinBoat integration (D-009) **[planned M10]**.
-- **Veyra Studio** — `veyra.toml` projects with explicit trust (D-010) **[planned M8]**.
+- **Skew Play** — SteamOS gaming mode (D-008) **[planned M9]**.
+- **Skew Bridge** — WinBoat integration (D-009) **[planned M10]**.
+- **Skew Studio** — `skew.toml` projects with explicit trust (D-010) **[planned M8]**.

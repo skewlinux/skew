@@ -1,0 +1,1 @@
+node render.cjs && ffmpeg -y -loglevel error -f lavfi -i color=c=0x0e0e10:s=1920x1080:r=50:d=5.0 -framerate 50 -i skew/f%d.png -filter_complex '[1:v]loop=loop=1:size=80:start=90,setpts=N/(50*TB)[a];[0:v][a]overlay=(W-w)/2:(H-h)/2:shortest=1' -pix_fmt yuv420p -c:v libx264 -threads 4 -crf 15 -movflags +faststart skew-boot.mp4
