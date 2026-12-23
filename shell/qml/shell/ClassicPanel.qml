@@ -80,7 +80,9 @@ Item {
                         id: wsPill
                         readonly property int wsIndex: index + 1
                         readonly property bool isActive: Shell.activeWorkspace === wsIndex
-                        readonly property bool isOccupied: Shell.isWorkspaceOccupied(wsIndex)
+                        readonly property bool isOccupied: (Shell.occupiedMask & (1 << (wsIndex - 1))) !== 0
+                        // Only the active workspace and those with windows take space in the bar.
+                        visible: isActive || isOccupied
 
                         width: Forma.space6
                         height: Math.max(Forma.space5, panelSurface.height - Forma.space2)
