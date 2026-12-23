@@ -52,6 +52,13 @@ Record significant decisions in docs/DECISIONS.md.
 Update docs/PROJECT_STRUCTURE.md whenever component
 boundaries or important directories change.
 
+## Design (Veyra Forma)
+
+All UI follows docs/DESIGN.md. Use Forma tokens for colours, shape, spacing,
+typography, elevation and motion; never hardcode them in components. New
+components go into the component gallery with all interaction states.
+Animations are interruptible springs and must honour reduced/disabled motion.
+
 ## Usage efficiency
 
 - Read relevant files only.
