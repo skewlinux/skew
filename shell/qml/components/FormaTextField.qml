@@ -9,6 +9,8 @@ Item {
     property string placeholderText: ""
     property string forceState: ""
     property string leadingGlyph: ""
+    // TextInput.Normal, or TextInput.Password for secrets (no echo).
+    property int echoMode: TextInput.Normal
 
     readonly property alias inputItem: textInput
 
@@ -124,6 +126,7 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     enabled: !root.isDisabled && !root.isForced
                     clip: true
+                    echoMode: root.echoMode
                     font.family: Forma.fontFamily
                     font.pixelSize: Forma.bodyMedium
                     color: root.isDisabled

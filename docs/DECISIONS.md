@@ -225,3 +225,37 @@ fstab, undo, clean, refusals). Not yet verified: booting a rolled-back system
 through GRUB (needs a full install), a snapshot boot menu (none yet), and the
 Calamares Btrfs path; ext4 stays the installer default until those are tested.
 
+
+## D-023 Polkit agent lives in skew-shell — Accepted
+
+**Context.** Admin actions (PackageKit updates, NetworkManager, `pkexec`) ask polkitd
+for authentication, and the request goes to a registered agent. Skew had none, so those
+requests failed with "No authentication agent found".
+
+**Decision.** `shell/src/PolkitAgent.*` implements the polkit listener in skew-shell
+(PolkitQt6-1 `Agent::Listener`/`Session`) and draws the password prompt in
+`qml/shell/PolkitDialog.qml` with Forma components, on an exclusive overlay surface that
+exists only while a request is active (the same pattern as the system menu).
+Rationale: the dialog gets the Forma look without a KDE or LXQt agent and their
+dependencies; the shell already owns the keyboard and overlay plumbing.
+
+**Consequences and risks.**
+- A shell crash means no agent until the shell restarts; requests in that gap fail.
+- One request is handled at a time; others wait in a queue (a dialog that stays up
+  is never replaced under the user).
+- Only the unix-user identity matching the current uid is preferred; otherwise the first
+  unix-user identity offered (usually an admin).
+- The password passes from the field to polkit's PAM conversation only; it is not
+  stored, logged or forwarded. The QML field and the Qt strings still hold it in memory
+  until the dialog closes.
+- Without `libpolkit-qt6-1-dev` the shell builds without the agent (`SKEW_HAVE_POLKIT`),
+  so the Ubuntu host build keeps working.
+- Test hook: `SKEW_POLKIT_AGENT_PROCESS=<pid>` registers for a process instead of the
+  shell's logind session, like `pkttyagent --process`. `scripts/polkit-agent-test.sh`
+  uses it.
+
+Verified: `scripts/polkit-agent-test.sh` in the Debian 13 tree (wrong password shows the
+error and pkexec keeps waiting, the right one grants, Escape refuses and closes the
+dialog, the password appears in no log). Not verified: a real logind session
+(`UnixSessionSubject` registration), PackageKit or NetworkManager as the requester,
+and a Skew session on real hardware.

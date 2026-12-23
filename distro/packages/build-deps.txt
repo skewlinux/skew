@@ -31,3 +31,6 @@ qml6-module-qtquick-controls
 # Upstream LayerShellQt (KDE); without it CMake builds the bundled fallback
 # plugin, which targets Qt 6.4 private API and does not compile on trixie.
 liblayershellqtinterface-dev
+# polkit authentication agent in skew-shell (PolkitQt6-1). Without it the shell
+# builds without the agent (the Ubuntu host has no package).
+libpolkit-qt6-1-dev

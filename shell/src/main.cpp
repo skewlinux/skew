@@ -2,6 +2,9 @@
 #include "FormaTokens.h"
 #include "LayerWindow.h"
 #include "NotificationServer.h"
+#ifdef SKEW_HAVE_POLKIT
+#include "PolkitAgent.h"
+#endif
 #include "SearchModel.h"
 #include "SessionActions.h"
 #include "DockAppsModel.h"
@@ -69,8 +72,22 @@ public:
         m_systemMenu.reset();
         m_searchOverlay.reset();
         m_notificationWindow.reset();
+#ifdef SKEW_HAVE_POLKIT
+        m_polkitWindow.reset();
+#endif
         m_wallpaper.reset();
     }
+
+#ifdef SKEW_HAVE_POLKIT
+    // The polkit agent's password dialog. Its window exists only while a
+    // request is active, and it takes the keyboard exclusively while it does.
+    void setPolkitAgent(PolkitAgent* agent) {
+        m_polkit = agent;
+        if (m_polkit) {
+            connect(m_polkit, &PolkitAgent::stateChanged, this, &ShellOrchestrator::syncPolkit);
+        }
+    }
+#endif
 
     void start(bool openSystemMenuOnStart, bool openSearchOnStart) {
         // Wallpaper: full-output background layer. Exclusive zone -1 keeps it
@@ -187,6 +204,38 @@ public:
     }
 
 private:
+#ifdef SKEW_HAVE_POLKIT
+    void syncPolkit() {
+        if (!m_polkit) {
+            return;
+        }
+        if (m_polkit->active() && !m_polkitWindow) {
+            m_polkitWindow = makeWindow(
+                QUrl(QStringLiteral("qrc:/qml/shell/PolkitDialog.qml")),
+                LayerWindow::Overlay,
+                LayerWindow::AnchorTop | LayerWindow::AnchorBottom | LayerWindow::AnchorLeft | LayerWindow::AnchorRight,
+                -1,
+                QMargins(),
+                LayerWindow::KeyboardExclusive,
+                QStringLiteral("skew-polkit"),
+                QSize(0, 0));
+            if (m_polkitWindow) {
+                m_polkitWindow->present();
+            } else {
+                // Without a dialog nobody can answer; refuse the request now
+                // instead of leaving polkit waiting.
+                qWarning() << "skew-shell: polkit dialog failed to load; refusing the request";
+                m_polkit->cancel();
+            }
+        } else if (!m_polkit->active() && m_polkitWindow) {
+            m_polkitWindow->dismiss();
+            if (auto* raw = m_polkitWindow.release()) {
+                raw->deleteLater();
+            }
+        }
+    }
+#endif
+
     // The popup surface exists only while there is something to show.
     void syncNotifications() {
         if (m_notifications->count() > 0 && !m_notificationWindow) {
@@ -325,6 +374,10 @@ private:
     NotificationServer* m_notifications = nullptr;
     std::unique_ptr<LayerWindow> m_notificationWindow;
     int m_notificationInputHeight = 1;
+#ifdef SKEW_HAVE_POLKIT
+    PolkitAgent* m_polkit = nullptr;
+    std::unique_ptr<LayerWindow> m_polkitWindow;
+#endif
 
     QString m_activeMode;
     std::vector<std::unique_ptr<LayerWindow>> m_chrome;
@@ -423,6 +476,9 @@ int main(int argc, char* argv[]) {
     SearchModel search(&actions);
     DockAppsModel dock;
     NotificationServer notifications;
+#ifdef SKEW_HAVE_POLKIT
+    PolkitAgent polkitAgent;
+#endif
     ShellOrchestrator orchestrator(&engine, &tokens, &client, &actions, &search, &dock, &notifications);
 
     QQmlContext* ctx = engine.rootContext();
@@ -433,6 +489,12 @@ int main(int argc, char* argv[]) {
     ctx->setContextProperty(QStringLiteral("ShellUI"), &orchestrator);
     ctx->setContextProperty(QStringLiteral("Notifications"), &notifications);
     notifications.start();
+#ifdef SKEW_HAVE_POLKIT
+    ctx->setContextProperty(QStringLiteral("PolkitAgent"), &polkitAgent);
+    orchestrator.setPolkitAgent(&polkitAgent);
+    // A failed registration is not fatal: the shell runs without an agent.
+    polkitAgent.start();
+#endif
 
     if (!client.connectWayland()) {
         qWarning() << "skew-shell: zskew_shell_manager_v1 not advertised; running with default Forma tokens";

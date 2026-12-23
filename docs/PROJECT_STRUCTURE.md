@@ -49,13 +49,14 @@ protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-laye
 shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`
   src/control/             Skew Control: main, ThemeClient (org.skewlinux.Theme1 over QtDBus)
   src/NotificationServer.* org.freedesktop.Notifications server + popup model (D-019)
+  src/PolkitAgent.*        polkit authentication agent (password prompts, D-023; built with PolkitQt6-1)
   qml/control/             Skew Control window and pages (Appearance, Desktop, Keyboard)
   control.qrc, data/       Skew Control resources and .desktop entry
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
   src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models
   qml/components/          13 shared `Forma*.qml` UI components
   qml/gallery/             `GalleryWindow.qml` (all components, states, themes, densities)
-  qml/shell/               Mode profiles (`ClassicPanel`, `ModernTopBar`, `ModernDock`, `TilingBar`), `SystemMenu`, `SearchOverlay`
+  qml/shell/               Mode profiles (`ClassicPanel`, `ModernTopBar`, `ModernDock`, `TilingBar`), `SystemMenu`, `SearchOverlay`, `PolkitDialog`
 data/compositor.toml       Annotated example config (validated by a unit test)
 scripts/nested-smoke-test.sh  Headless runtime test (compositor + Xwayland + waybar)
 scripts/shell-smoke-test.sh   Headless runtime test (`skew-shell` modes, menus, search, theme reload, gallery)

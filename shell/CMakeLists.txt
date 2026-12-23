@@ -21,6 +21,17 @@ else()
     message(STATUS "skew-shell: using Qt6::WaylandClientPrivate wlr-layer-shell fallback")
 endif()
 
+# polkit authentication agent (optional). Debian 13 ships PolkitQt6-1 in
+# libpolkit-qt6-1-dev; without it skew-shell builds without the agent.
+find_package(PolkitQt6-1 QUIET)
+set(HAVE_POLKIT 0)
+if(PolkitQt6-1_FOUND)
+    set(HAVE_POLKIT 1)
+    message(STATUS "skew-shell: building the polkit authentication agent (PolkitQt6-1 ${PolkitQt6-1_VERSION})")
+else()
+    message(STATUS "skew-shell: PolkitQt6-1 not found; building without the polkit authentication agent")
+endif()
+
 set(PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../protocols")
 set(GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${GEN_DIR}")
@@ -83,6 +94,10 @@ set(SOURCES
     "${skew-shell-v1_SRC}"
 )
 
+if(HAVE_POLKIT)
+    list(APPEND SOURCES src/PolkitAgent.h src/PolkitAgent.cpp)
+endif()
+
 add_executable(skew-shell ${SOURCES})
 
 target_include_directories(skew-shell PRIVATE
@@ -92,6 +107,11 @@ target_include_directories(skew-shell PRIVATE
 )
 
 target_compile_definitions(skew-shell PRIVATE HAVE_LAYERSHELLQT6=${HAVE_LAYERSHELLQT6})
+
+if(HAVE_POLKIT)
+    target_compile_definitions(skew-shell PRIVATE SKEW_HAVE_POLKIT=1)
+    target_link_libraries(skew-shell PRIVATE PolkitQt6-1::Agent)
+endif()
 
 target_link_libraries(skew-shell PRIVATE
     skew-forma-qt
