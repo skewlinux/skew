@@ -114,3 +114,15 @@ distributions can use it; the command is `skew-code`, aliased to `skew code` on
 Skew, and packages come from the Skew APT mirror. The implementation details in
 docs/plans/skew-code.md are preliminary. The language (Go proposed, while the rest
 of Skew is Rust) is decided at kickoff.
+
+## D-017 Floating windows get compositor-drawn title bars — Accepted
+
+Owner feedback: the client-drawn title bars of floating windows (foot, Qt's
+default decoration) were white and off-theme in Classic and Modern. Every client
+that binds xdg-decoration is now told to use server-side decorations; floating
+ones get a Forma title bar from the compositor (`compositor/src/decor.rs`), tiled
+ones keep the bar-less frame (DESIGN.md §6). Clients without xdg-decoration
+(GTK/libadwaita) keep their own headers, coloured by the `skew-themed` GTK export.
+The bar sits outside the window geometry so layouts and client sizes are
+unchanged. Titles are rasterised with `fontdue` (pure Rust, no system library)
+from Inter, the UI font. No minimize button until there is a restore path.

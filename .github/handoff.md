@@ -6,7 +6,12 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 
 ## Current milestone
 - **M0–M4**: **Done**.
-- **M5 (Shell v0 + desktop modes + component gallery)**: **Done** (`5a0c886`, `bd5b9bf`, polish `2ad9766` + gallery scroll). Verified in the nested backend under Xvfb (llvmpipe); not on real hardware. Next: **M6**.
+- **M5 (Shell v0 + desktop modes + component gallery)**: **Done** (`5a0c886`, `bd5b9bf`, polish `2ad9766` + gallery scroll). Verified in the nested backend under Xvfb (llvmpipe); not on real hardware.
+- **M6 (Services + Skew Control)**: **In progress**. Done so far (all verified nested under Xvfb):
+  - `skew-themed` (`themed/`): wallpaper seed extraction, `colors`, `show`, `reset`, `export`; foot + GTK 3/4/libadwaita exports.
+  - Shell wallpaper layer with cross-fade (`skew-shell-v1` `theme_wallpaper`).
+  - `skew-wallpapers` package: all 48 official wallpapers, each with a `.forma.toml`; default Amber Horizon (Bird).
+  - **Forma title bars** (`compositor/src/decor.rs`): floating windows of xdg-decoration clients (foot, Qt) and X11 windows that want WM decorations get a compositor bar (Classic 34px, Modern/Tiling 28px) inside one rounded frame with shadow; drag = move, double-click/maximize button = maximize/restore, close button, 6px resize band outside the frame, resize cursors. GTK/libadwaita keep their CSD (themed by the GTK export). D-017.
 
 ## Verified working
 - **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
@@ -36,6 +41,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Packaging workflow `.github/workflows/packages.yml` on GitHub (only `skew-plymouth-theme` listed; `skew-compositor` / `skew-session` / `skew-shell` packaging TODO).
 
 ## Known gaps
+- Title bars: no minimize (no taskbar-restore path yet); xdg `set_maximized` requests from clients are not handled (only the bar button); titles need `fonts-inter` (DejaVu fallback, none = no text).
+- `shell-smoke-test.sh` step 8 ("skew-search re-opened") failed once and passed on rerun: flaky timing, not investigated.
 - Floating windows open at the compositor's fixed default size (800x520 cascade), ignoring the client's preferred size; the gallery scrolls sideways to cope. Consider honouring preferred sizes for floating windows.
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
@@ -50,7 +57,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. M6 next: themed window title bars (owner: the white client-drawn title bars on floating windows look bad), then official-wallpaper picker in Skew Control. Done: official wallpapers + handcrafted palettes (owner is generating them), D-Bus `org.skewlinux.Theme1`, `skew-settingsd`, Skew Control Appearance/Keyboard pages.
+1. M6 next: D-Bus `org.skewlinux.Theme1` + `skew-settingsd`, then Skew Control Appearance page (wallpaper picker over all 48 official wallpapers) and Keyboard page; then notifications and portal backend.
 
 ## Commands
 ```bash

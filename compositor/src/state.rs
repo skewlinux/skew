@@ -112,6 +112,12 @@ pub struct Skew {
     pub targets: Vec<(Window, Rect)>,
     /// Borders around tiled windows (drawn by the backends).
     pub borders: crate::border::Borders,
+    /// Title bars of floating windows.
+    pub decor: crate::decor::Decor,
+    /// Maximized floating windows and the rectangle each had before.
+    pub maximized: Vec<(Window, Rect)>,
+    /// The cursor shows a title-bar icon set by the compositor.
+    pub decor_cursor: bool,
     /// Springs moving tiled windows to their new place.
     pub anim: crate::anim::Animator,
 
@@ -227,6 +233,9 @@ impl Skew {
             previous_active: 0,
             targets: Vec::new(),
             borders: Default::default(),
+            decor: Default::default(),
+            maximized: Vec::new(),
+            decor_cursor: false,
             anim: Default::default(),
             compositor_state,
             xdg_shell_state,
@@ -370,7 +379,16 @@ impl Skew {
                 continue;
             };
             if let Some(area) = self.layer_work_area(&output) {
-                placements.extend(self.workspaces[ws].arrange(area));
+                let mut arranged = self.workspaces[ws].arrange(area);
+                // A new floating window's title bar must not start above
+                // the work area (under a top bar or off screen).
+                for p in arranged.iter_mut().filter(|p| !p.tiled) {
+                    if let Some(bar) = self.bar_height(&p.window) {
+                        let gap = self.config.tiling.outer_gap.max(0);
+                        p.rect.y = p.rect.y.max(area.y + gap + bar);
+                    }
+                }
+                placements.extend(arranged);
             }
         }
 
@@ -501,6 +519,96 @@ impl Skew {
     }
 
     /// Record the current on-screen geometry of a floating window.
+    /// Title-bar height of `window` if it gets a compositor title bar: a
+    /// floating window whose client takes server-side decorations (xdg) or
+    /// asks the window manager for decorations (X11).
+    pub fn bar_height(&self, window: &Window) -> Option<i32> {
+        let floating = self
+            .workspaces
+            .iter()
+            .any(|ws| ws.contains(window) && ws.is_floating(window));
+        if !floating {
+            return None;
+        }
+        let supported = if let Some(t) = window.toplevel() {
+            smithay::wayland::compositor::with_states(t.wl_surface(), |s| {
+                s.data_map
+                    .get::<crate::handlers::ServerDecorated>()
+                    .is_some()
+            })
+        } else {
+            window.x11_surface().is_some_and(|x| !x.is_decorated())
+        };
+        supported.then_some(match self.mode {
+            DesktopMode::Classic => crate::decor::BAR_FULL,
+            DesktopMode::Modern | DesktopMode::Tiling => crate::decor::BAR_SLIM,
+        })
+    }
+
+    /// The title-bar part under `pos`, honouring stacking: a window above
+    /// covers the decorations of the windows below it.
+    pub fn decor_under(&self, pos: Point<f64, Logical>) -> Option<(Window, crate::decor::Part)> {
+        for window in self.space.elements().rev() {
+            let Some(g) = self.space.element_geometry(window) else {
+                continue;
+            };
+            let content = Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
+            if let Some(bar) = self.bar_height(window) {
+                let geo = crate::decor::geometry(content, bar);
+                if let Some(part) = crate::decor::hit(&geo, self.config.border_width, pos.x, pos.y)
+                {
+                    return Some((window.clone(), part));
+                }
+            }
+            if self
+                .space
+                .element_under(pos)
+                .is_some_and(|(w, _)| w == window)
+            {
+                return None;
+            }
+        }
+        None
+    }
+
+    /// Maximize button / title double-click: fill the work area (bar
+    /// included), or go back to the size and place it had before.
+    pub fn toggle_maximize(&mut self, window: &Window) {
+        if let Some(i) = self.maximized.iter().position(|(w, _)| w == window) {
+            let (_, rect) = self.maximized.swap_remove(i);
+            self.ws_mut().set_floating_rect(window, rect);
+        } else {
+            let (Some(g), Some(bar), Some(output)) = (
+                self.space.element_geometry(window),
+                self.bar_height(window),
+                self.visible
+                    .iter()
+                    .find(|(_, ws)| *ws == self.active)
+                    .and_then(|(name, _)| {
+                        self.space.outputs().find(|o| &o.name() == name).cloned()
+                    }),
+            ) else {
+                return;
+            };
+            let Some(area) = self.layer_work_area(&output) else {
+                return;
+            };
+            self.maximized.push((
+                window.clone(),
+                Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h),
+            ));
+            let gap = self.config.tiling.outer_gap.max(0);
+            let rect = Rect::new(
+                area.x + gap,
+                area.y + gap + bar,
+                (area.w - 2 * gap).max(1),
+                (area.h - 2 * gap - bar).max(1),
+            );
+            self.ws_mut().set_floating_rect(window, rect);
+        }
+        self.apply_layout();
+    }
+
     pub fn remember_floating_geometry(&mut self, window: &Window) {
         let Some(g) = self.space.element_geometry(window) else {
             return;
@@ -532,6 +640,8 @@ impl Skew {
         self.space.unmap_elem(window);
         self.targets.retain(|(w, _)| w != window);
         self.borders.forget(window);
+        self.decor.forget(window);
+        self.maximized.retain(|(w, _)| w != window);
         self.anim.close(window, self.theme.theme.motion);
         if self.is_visible(idx) {
             self.apply_layout();
@@ -779,6 +889,10 @@ impl Skew {
         // Stacking: overlay/top layers, then windows, then bottom/background.
         if let Some(hit) = self.layer_surface_under(pos, &[Layer::Overlay, Layer::Top]) {
             return Some(hit);
+        }
+        // Title bars and their resize edges belong to the compositor.
+        if self.decor_under(pos).is_some() {
+            return None;
         }
         if let Some(hit) = self.window_surface_under(pos) {
             return Some(hit);

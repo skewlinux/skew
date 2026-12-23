@@ -224,15 +224,19 @@ if shutil.which("xdotool"):
     a = ws["windows"][0]["actual"]
     msg("workspace 1"); msg("workspace 5")  # geometry is remembered across re-arrange
     settle(lambda ws: ws["windows"][0]["actual"] == a, "resized geometry survives a workspace switch")
-    drag(1, a["x"] + a["w"] // 2, a["y"] + 8, a["x"] + a["w"] // 2 + 80, a["y"] + 8 + 40)
-    ws = settle(lambda ws: ws["windows"][0]["actual"]["x"] == a["x"] + 80, "client title-bar drag moves the window")
+    # Compositor title bar (decor.rs, Classic: 34px above the window).
+    drag(1, a["x"] + a["w"] // 2, a["y"] - 14, a["x"] + a["w"] // 2 + 80, a["y"] - 14 + 40)
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["x"] == a["x"] + 80, "title-bar drag moves the window")
     a = ws["windows"][0]["actual"]
-    # foot's resize border lies just outside its window geometry.
-    drag(1, a["x"] + a["w"] + 2, a["y"] + a["h"] + 2, a["x"] + a["w"] + 62, a["y"] + a["h"] + 32)
-    settle(lambda ws: ws["windows"][0]["actual"]["w"] > a["w"] + 30 and ws["windows"][0]["actual"]["x"] == a["x"],
-           "client border drag resizes the window")
-    msg("close")
-    settle(lambda ws: not ws["windows"], "closed")
+    # The resize band lies just outside the frame.
+    drag(1, a["x"] + a["w"] + 3, a["y"] + a["h"] + 3, a["x"] + a["w"] + 63, a["y"] + a["h"] + 33)
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["w"] > a["w"] + 30 and ws["windows"][0]["actual"]["x"] == a["x"],
+           "frame edge drag resizes the window")
+    a = ws["windows"][0]["actual"]
+    # Close button: right end of the bar.
+    xdo("mousemove", "--window", win, str(a["x"] + a["w"] - 21), str(a["y"] - 17)); time.sleep(0.15)
+    xdo("click", "1")
+    settle(lambda ws: not ws["windows"], "close button closes the window")
     if shutil.which("Xwayland") and shutil.which("xterm"):  # X11 path: configure + place directly
         msg("spawn xterm")
         ws = settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["actual"], "xterm on workspace 5", timeout=15)
@@ -242,7 +246,7 @@ if shutil.which("xdotool"):
                "Super+right-drag resizes an X11 window")
         msg("close")
         settle(lambda ws: not ws["windows"], "xterm closed")
-    print("ok   pointer: Super+drag move/resize, client move + resize requests, geometry remembered")
+    print("ok   pointer: Super+drag move/resize, title bar move/resize/close, geometry remembered")
 
     # Floating: a plain click on a covered window raises and focuses it.
     msg("spawn foot --app-id=skew-low"); settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["actual"], "low")

@@ -310,6 +310,11 @@ delegate_primary_selection!(Skew);
 /// windows keep client-side decorations until Forma title bars exist.
 impl XdgDecorationHandler for Skew {
     fn new_decoration(&mut self, toplevel: ToplevelSurface) {
+        // Remember that this client takes server-side decorations: only those
+        // get a compositor title bar when floating (decor.rs).
+        smithay::wayland::compositor::with_states(toplevel.wl_surface(), |s| {
+            s.data_map.insert_if_missing(|| ServerDecorated)
+        });
         self.apply_decoration_policy(&toplevel);
     }
 
@@ -352,10 +357,12 @@ impl Skew {
     }
 }
 
-pub fn decoration_mode(tiled: bool) -> DecorationMode {
-    if tiled {
-        DecorationMode::ServerSide
-    } else {
-        DecorationMode::ClientSide
-    }
+/// Marks a toplevel that bound xdg-decoration (see `new_decoration`).
+pub struct ServerDecorated;
+
+/// Every window that supports xdg-decoration is decorated by the compositor:
+/// tiled ones get the frame of `border.rs`, floating ones a Forma title bar
+/// (`decor.rs`). `tiled` is kept so the policy can differ again per state.
+pub fn decoration_mode(_tiled: bool) -> DecorationMode {
+    DecorationMode::ServerSide
 }

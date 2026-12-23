@@ -45,6 +45,8 @@ pub struct Snapshot {
     pub output: String,
     pub elements: Vec<SurfaceShot>,
     pub clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
+    /// The window's title bar, if it had one, so it fades and slides too.
+    pub decor: Option<crate::decor::DecorShot>,
     taken: Instant,
 }
 
@@ -58,8 +60,14 @@ impl Snapshot {
             output,
             elements,
             clip,
+            decor: None,
             taken: Instant::now(),
         }
+    }
+
+    pub fn with_decor(mut self, decor: Option<crate::decor::DecorShot>) -> Self {
+        self.decor = decor;
+        self
     }
 }
 

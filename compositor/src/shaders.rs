@@ -76,6 +76,54 @@ void main() {
 }
 "#;
 
+/// Title-bar button (decor.rs): a circular state layer `bg` and a 1.2px icon
+/// in `fg`, a cross (kind 0) or a square (kind 1). Colours premultiplied.
+const BUTTON_SHADER: &str = r#"
+precision highp float;
+uniform float alpha;
+#if defined(DEBUG_FLAGS)
+uniform float tint;
+#endif
+uniform vec2 size;
+varying vec2 v_coords;
+
+uniform vec4 bg;
+uniform vec4 fg;
+uniform float kind;
+uniform float px;
+
+float segment(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h);
+}
+
+void main() {
+    vec2 pos = v_coords * size;
+    vec2 c = size * 0.5;
+    float r = min(size.x, size.y) * 0.5;
+    vec2 p = pos - c;
+    float circle = clamp((r - length(p)) / px + 0.5, 0.0, 1.0);
+    float k = r * 0.34;
+    float d;
+    if (kind < 0.5) {
+        d = min(segment(p, vec2(-k), vec2(k)), segment(p, vec2(-k, k), vec2(k, -k)));
+    } else {
+        vec2 q = abs(p) - vec2(k * 0.95);
+        d = abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+    }
+    float icon = clamp((0.6 - d) / px + 0.5, 0.0, 1.0);
+    vec4 color = bg * circle;
+    color = fg * icon + color * (1.0 - fg.a * icon);
+    color *= alpha;
+#if defined(DEBUG_FLAGS)
+    if (tint == 1.0)
+        color = vec4(0.0, 0.2, 0.0, 0.2) + color * 0.8;
+#endif
+    gl_FragColor = color;
+}
+"#;
+
 /// Smithay's texture shader with a rounded-rectangle mask. `clip_scale` and
 /// `clip_offset` map texture coordinates to clip-local physical pixels.
 const CLIP_SHADER: &str = r#"#version 100
@@ -134,6 +182,7 @@ void main() {
 
 pub struct Shaders {
     pub frame: GlesPixelProgram,
+    pub button: GlesPixelProgram,
     pub clip: GlesTexProgram,
 }
 
@@ -177,6 +226,15 @@ impl Shaders {
                 UniformName::new("px", UniformType::_1f),
             ],
         )?;
+        let button = renderer.compile_custom_pixel_shader(
+            BUTTON_SHADER,
+            &[
+                UniformName::new("bg", UniformType::_4f),
+                UniformName::new("fg", UniformType::_4f),
+                UniformName::new("kind", UniformType::_1f),
+                UniformName::new("px", UniformType::_1f),
+            ],
+        )?;
         let clip = renderer.compile_custom_texture_shader(
             CLIP_SHADER,
             &[
@@ -186,7 +244,11 @@ impl Shaders {
                 UniformName::new("clip_radius", UniformType::_1f),
             ],
         )?;
-        Ok(Self { frame, clip })
+        Ok(Self {
+            frame,
+            button,
+            clip,
+        })
     }
 }
 

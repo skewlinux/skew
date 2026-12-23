@@ -14,7 +14,11 @@ fn official_wallpaper_themes_are_valid() {
             continue;
         }
         let theme = Theme::load(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        assert!(theme.name.is_some(), "{}: needs a display name", path.display());
+        assert!(
+            theme.name.is_some(),
+            "{}: needs a display name",
+            path.display()
+        );
         let issues = theme.scheme().contrast_issues();
         assert!(issues.is_empty(), "{}: {issues:?}", path.display());
         count += 1;

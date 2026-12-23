@@ -60,7 +60,7 @@ components go into the component gallery with all interaction states.
 Animations are interruptible springs and must honour reduced/disabled motion.
 In code: tokens come from the `forma` crate (scheme roles, `Corner`, `Elevation`,
 `SpringParams` presets through `MotionLevel::apply`). Compositor drawing lives in
-`compositor/src/render.rs` (element list), `border.rs` (frames), `shaders.rs` (GLES
+`compositor/src/render.rs` (element list), `border.rs` (frames), `decor.rs` (floating title bars), `shaders.rs` (GLES
 frame and clip shaders) and `anim.rs` (springs, fades, workspace slide).
 
 ## Usage efficiency

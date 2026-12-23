@@ -2,6 +2,7 @@ mod anim;
 mod border;
 mod config;
 mod cursor;
+mod decor;
 mod drm;
 mod focus;
 mod grabs;

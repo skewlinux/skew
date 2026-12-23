@@ -16,9 +16,12 @@ const XF86_SWITCH_VT_1: u32 = 0x1008_FE01;
 
 use crate::{
     config::Modifier,
+    decor::{Button, Part},
+    grabs::BTN_LEFT,
     keymap::{lower_latin, Mods},
     layout::LayoutKind,
     state::{Action, Skew},
+    window::WindowExt,
 };
 
 impl Skew {
@@ -50,9 +53,104 @@ impl Skew {
         );
         pointer.frame(self);
         if !pointer.is_grabbed() {
+            self.decor_hover(pos);
             self.focus_output_at(pos);
             self.focus_follows_mouse(pos);
         }
+    }
+
+    /// Hover feedback over title bars: button state layers and resize cursors.
+    fn decor_hover(&mut self, pos: Point<f64, Logical>) {
+        use smithay::input::pointer::{CursorIcon, CursorImageStatus};
+        let under = if self.top_layer_hit(pos).is_some() {
+            None
+        } else {
+            self.decor_under(pos)
+        };
+        self.decor.hover = match &under {
+            Some((w, Part::Button(b))) => Some((w.clone(), *b)),
+            _ => None,
+        };
+        let icon = match &under {
+            Some((_, Part::Edge(e))) => Some(match (e.top, e.bottom, e.left, e.right) {
+                (true, _, true, _) => CursorIcon::NwResize,
+                (true, _, _, true) => CursorIcon::NeResize,
+                (_, true, true, _) => CursorIcon::SwResize,
+                (_, true, _, true) => CursorIcon::SeResize,
+                (true, ..) => CursorIcon::NResize,
+                (_, true, ..) => CursorIcon::SResize,
+                (_, _, true, _) => CursorIcon::WResize,
+                _ => CursorIcon::EResize,
+            }),
+            Some(_) => Some(CursorIcon::Default),
+            None => None,
+        };
+        match icon {
+            Some(icon) => {
+                self.cursor.status = CursorImageStatus::Named(icon);
+                self.decor_cursor = true;
+            }
+            // Leaving a bar onto nothing: no client will set a cursor.
+            None if self.decor_cursor => {
+                self.decor_cursor = false;
+                let pointer = self.seat.get_pointer().expect("seat has pointer");
+                if pointer.current_focus().is_none() {
+                    self.cursor.status = CursorImageStatus::default_named();
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// Clicks on title bars: drag to move, double-click to maximize, buttons
+    /// act on release over the same button, edges resize. Returns whether the
+    /// event was the compositor's.
+    fn decor_button(
+        &mut self,
+        button: u32,
+        state: ButtonState,
+        pos: Point<f64, Logical>,
+        serial: smithay::utils::Serial,
+    ) -> bool {
+        use smithay::input::pointer::GrabStartData;
+        if state == ButtonState::Released {
+            let Some((window, pressed)) = self.decor.pressed.take() else {
+                return false;
+            };
+            if matches!(self.decor_under(pos), Some((w, Part::Button(b))) if w == window && b == pressed)
+            {
+                match pressed {
+                    Button::Close => window.close(),
+                    Button::Maximize => self.toggle_maximize(&window),
+                }
+            }
+            return true;
+        }
+        if button != BTN_LEFT || self.top_layer_hit(pos).is_some() {
+            return false;
+        }
+        let Some((window, part)) = self.decor_under(pos) else {
+            return false;
+        };
+        self.ws_mut().focus(&window);
+        self.update_focus();
+        let start_data = GrabStartData {
+            focus: None,
+            button,
+            location: pos,
+        };
+        match part {
+            Part::Button(b) => self.decor.pressed = Some((window, b)),
+            Part::Title => {
+                if self.decor.title_click(&window) {
+                    self.toggle_maximize(&window);
+                } else {
+                    self.start_move(window, start_data, button, serial);
+                }
+            }
+            Part::Edge(edges) => self.start_resize(window, start_data, edges, button, serial),
+        }
+        true
     }
 
     /// Keep the pointer on some output: if `pos` is outside all of them,
@@ -169,6 +267,17 @@ impl Skew {
                 {
                     // Mod + drag started a move/resize grab; the press stays
                     // with the compositor (the grab gets the release).
+                    pointer.frame(self);
+                    return;
+                }
+                if !pointer.is_grabbed()
+                    && self.decor_button(
+                        event.button_code(),
+                        event.state(),
+                        pointer.current_location(),
+                        serial,
+                    )
+                {
                     pointer.frame(self);
                     return;
                 }

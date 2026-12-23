@@ -76,7 +76,7 @@ chroot "$TARGET" systemctl enable skew-test-prompt.service
 if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
   chroot "$TARGET" apt-get install -y -q --no-install-recommends \
     seatd libseat1 libinput10 libgbm1 libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri \
-    libxkbcommon0 xkb-data foot adwaita-icon-theme
+    libxkbcommon0 xkb-data foot adwaita-icon-theme fonts-inter
   install -m 755 "$SKEW_VM_COMPOSITOR" "$TARGET/usr/bin/skew-compositor"
   # skew-themed from the same cargo target dir, when built (theme exports at login).
   themed="$(dirname "$SKEW_VM_COMPOSITOR")/skew-themed"

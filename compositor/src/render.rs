@@ -1,6 +1,7 @@
 //! Render elements shared by the winit and DRM backends, front to back:
 //! cursor, overlay/top layer surfaces, windows (top of the stack first, popups
-//! above their window), the frames of tiled windows, bottom/background layers.
+//! above their window, title bars of floating windows behind them), the frames
+//! of tiled windows, bottom/background layers.
 //!
 //! This mirrors `smithay::desktop::space::space_render_elements`, written out
 //! so tiled windows can be clipped to rounded corners while their popups stay
@@ -10,6 +11,7 @@
 use smithay::{
     backend::renderer::{
         element::{
+            memory::MemoryRenderBufferRenderElement,
             surface::{render_elements_from_surface_tree, WaylandSurfaceRenderElement},
             AsRenderElements, Kind,
         },
@@ -26,8 +28,11 @@ use crate::{
     anim::Snapshot,
     border::{to_physical, Style},
     cursor::CursorRenderElement,
+    decor::{content_clip, DecorElement, DecorShot, Look},
+    layout::Rect,
     shaders::{ClippedSurface, FadingSurface, Shaders, SurfaceShot},
     state::Skew,
+    window::WindowExt,
 };
 
 render_elements! {
@@ -37,6 +42,16 @@ render_elements! {
     Clipped=ClippedSurface,
     Fading=FadingSurface,
     Frame=PixelShaderElement,
+    Text=MemoryRenderBufferRenderElement<GlesRenderer>,
+}
+
+impl From<DecorElement> for OutputElement {
+    fn from(e: DecorElement) -> Self {
+        match e {
+            DecorElement::Text(t) => OutputElement::Text(*t),
+            DecorElement::Shape(s) => OutputElement::Frame(s),
+        }
+    }
 }
 
 /// Everything drawn on `output` this frame, front to back.
@@ -102,6 +117,16 @@ pub fn output_elements(
                         FadingSurface::new(e.clone(), 1.0, snapshot.clip.clone()).shifted(shift),
                     )
                 }));
+                if let (Some(shot), Some(s)) = (&snapshot.decor, &shaders) {
+                    let look = look(state, geo, scale, leaving, 1.0, None);
+                    elements.extend(
+                        state
+                            .decor
+                            .elements(renderer, (&s.frame, &s.button), None, shot, &look)
+                            .into_iter()
+                            .map(OutputElement::from),
+                    );
+                }
             }
             incoming
         }
@@ -118,10 +143,22 @@ pub fn output_elements(
                 snapshot.clip.clone(),
             ))
         }));
+        if let (Some(shot), Some(s)) = (&snapshot.decor, &shaders) {
+            let look = look(state, geo, scale, 0, opacity, None);
+            elements.extend(
+                state
+                    .decor
+                    .elements(renderer, (&s.frame, &s.button), None, shot, &look)
+                    .into_iter()
+                    .map(OutputElement::from),
+            );
+        }
     }
 
     let roundness = state.theme.theme.roundness;
-    for window in state.space.elements().rev() {
+    let focused = state.ws().focused().cloned();
+    let windows: Vec<Window> = state.space.elements().rev().cloned().collect();
+    for window in &windows {
         let Some(bbox) = state.space.element_bbox(window) else {
             continue;
         };
@@ -134,8 +171,32 @@ pub fn output_elements(
         let mut render_loc: Point<i32, Physical> =
             (loc - window.geometry().loc - geo.loc).to_physical_precise_round(scale);
         render_loc.x += slide_in_phys;
+        // Floating windows with a title bar: the bar and frame sit behind the
+        // window, and only its lower corners are rounded.
+        let decor: Option<DecorShot> = state.bar_height(window).and_then(|bar| {
+            shaders.as_ref()?;
+            let g = state.space.element_geometry(window)?;
+            let content = Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
+            let title = window.info().1;
+            Some(state.decor.shot(
+                window,
+                content,
+                bar,
+                focused.as_ref() == Some(window),
+                &title,
+                &state.theme.scheme,
+                scale,
+            ))
+        });
         let clip = shaders.as_ref().and_then(|s| {
-            let (rect, radius) = state.borders.clip(window, roundness)?;
+            let (rect, radius) = match &decor {
+                Some(d) => {
+                    let (r, radius) =
+                        content_clip(d.content, d.bar_h, state.config.border_width, roundness);
+                    (radius > 0.0).then_some((r, radius))?
+                }
+                None => state.borders.clip(window, roundness)?,
+            };
             let r = Rectangle::new(
                 Point::from((rect.x, rect.y)) - geo.loc,
                 (rect.w, rect.h).into(),
@@ -156,7 +217,8 @@ pub fn output_elements(
                     .collect(),
                 clip.as_ref()
                     .map(|(s, rect, radius)| (s.clip.clone(), *rect, *radius)),
-            ),
+            )
+            .with_decor(decor.clone()),
         );
         elements.extend(popups.into_iter().map(OutputElement::Surface));
         match clip {
@@ -169,10 +231,19 @@ pub fn output_elements(
             })),
             None => elements.extend(surface.into_iter().map(OutputElement::Surface)),
         }
+        if let (Some(shot), Some(s)) = (&decor, &shaders) {
+            let look = look(state, geo, scale, slide_in, alpha, Some(window));
+            elements.extend(
+                state
+                    .decor
+                    .elements(renderer, (&s.frame, &s.button), Some(window), shot, &look)
+                    .into_iter()
+                    .map(OutputElement::from),
+            );
+        }
     }
 
     if let Some(s) = &shaders {
-        let focused = state.ws().focused().cloned();
         let scheme = &state.theme.scheme;
         let style = Style {
             active: scheme.primary,
@@ -239,4 +310,31 @@ fn window_elements(
         Kind::Unspecified,
     );
     (popups, tree)
+}
+
+/// Theme and interaction state for drawing title bars.
+fn look(
+    state: &Skew,
+    output: Rectangle<i32, Logical>,
+    scale: f64,
+    x_offset: i32,
+    alpha: f32,
+    window: Option<&Window>,
+) -> Look {
+    let on = |slot: &Option<(Window, crate::decor::Button)>| {
+        slot.as_ref()
+            .filter(|(w, _)| Some(w) == window)
+            .map(|(_, b)| *b)
+    };
+    Look {
+        scheme: state.theme.scheme,
+        roundness: state.theme.theme.roundness,
+        border: state.config.border_width,
+        output,
+        scale,
+        x_offset,
+        alpha,
+        hover: on(&state.decor.hover),
+        pressed: on(&state.decor.pressed),
+    }
 }
