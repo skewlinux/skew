@@ -1,0 +1,13 @@
+Package: skew-cli
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: @DEPENDS@
+Recommends: podman
+Section: devel
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew project command line (skew)
+ skew sets up project folders (.skew/project.toml), detects their toolchains,
+ keeps a per-user list of trusted projects pinned to the project file's hash,
+ and starts the project's services as Podman containers only once trusted.
