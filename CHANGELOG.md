@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added (M6)
+- `skew-themed` CLI: `wallpaper <image>` extracts a seed colour (Material colour science) and writes the theme; `colors <#hex>`, `show`, `reset`. Official wallpapers can ship a handcrafted `<image>.forma.toml`.
+
 ### Fixed
 - Nested (winit) backend now sends frame callbacks to layer surfaces; the shell no longer freezes mid-animation or keeps a stale theme.
 - Component gallery scrolls sideways when its window is narrower than its layout.

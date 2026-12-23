@@ -5,6 +5,8 @@ Cargo.toml                 Rust workspace
 forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG
                            contrast), .forma.toml themes, shape tokens, springs
   palettes/                Built-in handcrafted palettes (default: skew-amber)
+themed/                    skew-themed: wallpaper seed extraction (image decoding), theme
+                           file writes (atomic), CLI: wallpaper/colors/show/reset (M6)
 compositor/                skew-compositor (Rust, Smithay)
   src/theme.rs             Active theme: loads/polls theme.forma.toml
   src/anim.rs              Spring motion for tiled windows on layout changes

@@ -46,6 +46,9 @@ pub struct Theme {
     pub appearance: Appearance,
     pub variant: Variant,
     pub seed: Color,
+    /// Wallpaper image path. Drawn by the shell; in wallpaper mode `seed` was
+    /// extracted from it by `skew-themed`.
+    pub wallpaper: Option<String>,
     pub roundness: f64,
     pub motion: MotionLevel,
     pub palette_dark: BTreeMap<String, Color>,
@@ -93,6 +96,20 @@ struct RawPalettes {
     dark: BTreeMap<String, String>,
     #[serde(default)]
     light: BTreeMap<String, String>,
+}
+
+/// The user's theme file: `$SKEW_THEME`, else `$XDG_CONFIG_HOME/skew/theme.forma.toml`
+/// (`~/.config` when unset). Shared by the compositor, which reads it, and
+/// `skew-themed`, which writes it.
+pub fn user_theme_path() -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+    if let Some(p) = std::env::var_os("SKEW_THEME") {
+        return Some(PathBuf::from(p));
+    }
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    Some(base.join("skew/theme.forma.toml"))
 }
 
 impl Default for Theme {
@@ -149,7 +166,7 @@ impl Theme {
             (Some(s), _) => s.parse().map_err(|e| bad(format!("seed: {e}")))?,
             (None, ThemeMode::Wallpaper) if raw.wallpaper.is_some() => {
                 return Err(bad(
-                    "wallpaper mode needs the extracted seed; wallpaper extraction (skew-themed) is not implemented yet"
+                    "wallpaper mode needs the extracted seed; set the wallpaper with `skew-themed wallpaper <image>`"
                         .into(),
                 ))
             }
@@ -180,11 +197,64 @@ impl Theme {
             appearance,
             variant,
             seed,
+            wallpaper: raw.wallpaper,
             roundness,
             motion,
             palette_dark,
             palette_light,
         })
+    }
+
+    /// Serialises the theme back to `.forma.toml` (round-trips through [`Theme::parse`]).
+    pub fn to_toml(&self) -> String {
+        let quote = |s: &str| {
+            let mut q = String::from('"');
+            for ch in s.chars() {
+                match ch {
+                    '"' => q += "\\\"",
+                    '\\' => q += "\\\\",
+                    c if c.is_control() => q += &format!("\\u{:04X}", c as u32),
+                    c => q.push(c),
+                }
+            }
+            q + "\""
+        };
+        let mut out = String::new();
+        if let Some(name) = &self.name {
+            out += &format!("name = {}\n", quote(name));
+        }
+        let mode = match self.mode {
+            ThemeMode::Wallpaper => "wallpaper",
+            ThemeMode::Colors => "colors",
+            ThemeMode::Palette => "palette",
+        };
+        let appearance = match self.appearance {
+            Appearance::Dark => "dark",
+            Appearance::Light => "light",
+        };
+        out += &format!("mode = \"{mode}\"\nappearance = \"{appearance}\"\n");
+        out += &format!(
+            "variant = \"{}\"\nseed = \"{}\"\n",
+            self.variant.as_str(),
+            self.seed
+        );
+        if let Some(w) = &self.wallpaper {
+            out += &format!("wallpaper = {}\n", quote(w));
+        }
+        out += &format!(
+            "roundness = {:?}\nmotion = \"{}\"\n",
+            self.roundness,
+            self.motion.as_str()
+        );
+        for (which, roles) in [("dark", &self.palette_dark), ("light", &self.palette_light)] {
+            if !roles.is_empty() {
+                out += &format!("\n[palette.{which}]\n");
+                for (role, c) in roles {
+                    out += &format!("{role} = \"{c}\"\n");
+                }
+            }
+        }
+        out
     }
 
     /// Resolves the colour scheme for the theme's appearance: seed scheme, handcrafted
@@ -243,6 +313,20 @@ mod tests {
     }
 
     #[test]
+    fn to_toml_round_trips() {
+        let t = Theme {
+            name: Some("Quote \"me\"".into()),
+            wallpaper: Some("/usr/share/backgrounds/skew/dusk.png".into()),
+            roundness: 0.5,
+            ..Default::default()
+        };
+        assert_eq!(Theme::parse(&t.to_toml()).unwrap(), t);
+        let w = Theme::parse("mode = \"wallpaper\"\nseed = \"#3D7EFF\"\nwallpaper = \"/w.jpg\"")
+            .unwrap();
+        assert_eq!(Theme::parse(&w.to_toml()).unwrap(), w);
+    }
+
+    #[test]
     fn invalid_files_are_rejected_with_reasons() {
         for (text, needle) in [
             ("mode = \"neon\"", "mode"),
@@ -259,7 +343,7 @@ mod tests {
             ),
             (
                 "mode = \"wallpaper\"\nwallpaper = \"/x.png\"",
-                "not implemented",
+                "skew-themed wallpaper",
             ),
             ("colour = 1", "unknown field"),
         ] {

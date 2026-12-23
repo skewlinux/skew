@@ -7,6 +7,7 @@
 //! - [`shape`]: corner radii and spacing.
 //! - [`elevation`]: shadows per elevation level.
 //! - [`motion`]: interruptible springs and the motion setting.
+//! - [`wallpaper`]: seed colour extraction for wallpaper mode.
 
 pub mod color;
 pub mod elevation;
@@ -14,6 +15,7 @@ pub mod motion;
 pub mod scheme;
 pub mod shape;
 pub mod theme;
+pub mod wallpaper;
 
 pub use color::Color;
 pub use elevation::{Elevation, Shadow};

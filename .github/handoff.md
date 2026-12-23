@@ -50,7 +50,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. Start **M6** (`skew-settingsd`, `skew-themed` incl. wallpaper-mode seeds, Skew Control Appearance + Keyboard pages). Read docs/ROADMAP.md M6 row and docs/ARCHITECTURE.md services section first.
+1. M6 unit 2: draw the wallpaper. Compositor sends `Theme.wallpaper` to the shell over `skew-shell-v1` (new event); the shell shows it on a background layer surface with a spring cross-fade. Then: exports (foot, GTK), D-Bus `org.skewlinux.Theme1`, `skew-settingsd`, Skew Control Appearance/Keyboard pages.
 
 ## Commands
 ```bash

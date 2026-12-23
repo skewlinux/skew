@@ -2,8 +2,8 @@
 //!
 //! Read from `$SKEW_THEME`, else `$XDG_CONFIG_HOME/skew/theme.forma.toml`, and
 //! polled for changes with the config file. Every Skew component reads the same
-//! file (D-007: files are the source of truth); `skew-themed` will write it and
-//! announce changes over D-Bus (planned). A missing file means the built-in amber
+//! file (D-007: files are the source of truth); `skew-themed` writes it
+//! atomically (D-Bus change signals are planned). A missing file means the built-in amber
 //! theme; an invalid one keeps the previous theme and logs why.
 
 use crate::state::Skew;
@@ -18,15 +18,7 @@ pub struct ThemeState {
     pub error: Option<String>,
 }
 
-pub fn theme_path() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("SKEW_THEME") {
-        return Some(PathBuf::from(p));
-    }
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    Some(base.join("skew/theme.forma.toml"))
-}
+pub use forma::theme::user_theme_path as theme_path;
 
 fn stamp() -> Option<(PathBuf, SystemTime)> {
     let p = theme_path()?;

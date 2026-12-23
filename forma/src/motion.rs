@@ -61,6 +61,16 @@ impl MotionLevel {
         })
     }
 
+    /// The name used in theme files (inverse of [`MotionLevel::parse`]).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MotionLevel::Off => "off",
+            MotionLevel::Reduced => "reduced",
+            MotionLevel::Default => "default",
+            MotionLevel::Playful => "playful",
+        }
+    }
+
     /// Adjusts a preset for this level. `None` means "don't animate".
     pub fn apply(self, p: SpringParams) -> Option<SpringParams> {
         match self {

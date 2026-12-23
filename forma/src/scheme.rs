@@ -26,6 +26,17 @@ impl Variant {
         })
     }
 
+    /// The name used in theme files (inverse of [`Variant::parse`]).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::TonalSpot => "tonal-spot",
+            Self::Vibrant => "vibrant",
+            Self::Expressive => "expressive",
+            Self::Monochrome => "monochrome",
+            Self::Fidelity => "fidelity",
+        }
+    }
+
     fn material(self) -> McVariant {
         match self {
             Self::TonalSpot => McVariant::TonalSpot,
