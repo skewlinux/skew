@@ -33,6 +33,16 @@ expected_files() {
       etc/xdg/skew/foot/foot.ini ;;
     skew-plymouth-theme) echo usr/share/plymouth/themes/skew/skew.plymouth ;;
     skew-wallpapers) echo usr/share/backgrounds/skew/amber-horizon-bird.jpg ;;
+    skew-installer) printf '%s\n' usr/bin/skew-install usr/lib/skew/installer/skew-apply \
+      usr/share/applications/skew-install.desktop ;;
+    skew-snapshots) printf '%s\n' usr/sbin/skew-snapshots-setup usr/sbin/skew-rollback \
+      etc/grub.d/15_skew_snapshots usr/lib/systemd/system/skew-snapshot-menu.path ;;
+    skew-apt-config) printf '%s\n' etc/apt/sources.list.d/skew-backports.sources \
+      etc/apt/preferences.d/skew-backports.pref ;;
+    skew-play) printf '%s\n' usr/lib/os-session-select usr/bin/steamos-session-select \
+      usr/bin/gamescope-session-plus usr/share/gamescope-session-plus/sessions.d/steam \
+      usr/bin/steamos-polkit-helpers/steamos-update ;;
+    skew-cli) echo usr/bin/skew ;;
     *) echo "no expectations for $1" >&2; return 1 ;;
   esac
 }
@@ -77,16 +87,25 @@ $owners_bad"
   while IFS= read -r rel; do
     grep -qxF "./$rel" <<< "$paths" || fail "$name: missing $rel"
   done < <(expected_files "$name")
-  # Modes: directories 755; /usr/bin 755; everything else 644.
-  while read -r mode _owner _size _date _time path; do
+  # Modes: directories 755. Program directories (/usr/bin, /usr/sbin,
+  # /etc/grub.d, whose scripts GRUB runs) 755. Where helper programs and data
+  # sit side by side (/usr/lib, gamescope-session-plus's scripts) 755 or 644.
+  # Everything else 644. Symlinks only to absolute system paths.
+  while read -r mode _owner _size _date _time path rest; do
     case "$mode" in
       d*) [ "$mode" = drwxr-xr-x ] || fail "$name: $path is $mode" ;;
       -*)
         case "$path" in
-          ./usr/bin/*) want=-rwxr-xr-x ;;
+          ./usr/bin/* | ./usr/sbin/* | ./etc/grub.d/*) want=-rwxr-xr-x ;;
+          ./usr/lib/* | ./usr/share/gamescope-session-plus/*) want='-rwxr-xr-x|-rw-r--r--' ;;
           *) want=-rw-r--r-- ;;
         esac
-        [ "$mode" = "$want" ] || fail "$name: $path is $mode, want $want" ;;
+        case "|$want|" in *"|$mode|"*) ;; *) fail "$name: $path is $mode, want $want" ;; esac ;;
+      l*)
+        case "$rest" in
+          "-> /usr/"*) ;;
+          *) fail "$name: symlink $path $rest (want an absolute /usr target)" ;;
+        esac ;;
       *) fail "$name: unexpected entry type in $path ($mode)" ;;
     esac
   done <<< "$listing"
