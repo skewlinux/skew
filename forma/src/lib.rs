@@ -8,12 +8,14 @@
 //! - [`elevation`]: shadows per elevation level.
 //! - [`motion`]: interruptible springs and the motion setting.
 //! - [`wallpaper`]: seed colour extraction for wallpaper mode.
+//! - [`terminal`]: ANSI palette harmonised with the theme.
 
 pub mod color;
 pub mod elevation;
 pub mod motion;
 pub mod scheme;
 pub mod shape;
+pub mod terminal;
 pub mod theme;
 pub mod wallpaper;
 

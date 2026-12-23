@@ -5,6 +5,7 @@
 ### Added (M6)
 - `skew-themed` CLI: `wallpaper <image>` extracts a seed colour (Material colour science) and writes the theme; `colors <#hex>`, `show`, `reset`. Official wallpapers can ship a handcrafted `<image>.forma.toml`.
 - Wallpapers: the shell draws the theme's wallpaper on the background layer and cross-fades on change (`skew-shell-v1` `theme_wallpaper` event).
+- Theme exports: foot colours (ANSI hues harmonised to the theme) and GTK 3/4 + libadwaita colours, rewritten by `skew-themed` on every change and at login.
 
 ### Fixed
 - Nested (winit) backend now sends frame callbacks to layer surfaces; the shell no longer freezes mid-animation or keeps a stale theme.

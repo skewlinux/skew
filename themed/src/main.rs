@@ -9,8 +9,12 @@
 //! skew-themed colors <#RRGGBB> [--appearance dark|light] [--variant <v>]
 //! skew-themed show
 //! skew-themed reset
+//! skew-themed export        # rewrite app exports (run at session start)
 //! ```
+//!
+//! Every change also rewrites the exports for foot and GTK (`export.rs`).
 
+mod export;
 mod extract;
 
 use forma::{theme::user_theme_path, Appearance, Theme, ThemeMode, Variant};
@@ -24,6 +28,7 @@ const USAGE: &str = "usage:
   skew-themed colors <#RRGGBB> [--appearance dark|light] [--variant <variant>]
   skew-themed show
   skew-themed reset
+  skew-themed export
 variants: tonal-spot (default), vibrant, expressive, monochrome, fidelity";
 
 fn main() -> ExitCode {
@@ -31,6 +36,14 @@ fn main() -> ExitCode {
     match run(&args) {
         Ok(msg) => {
             println!("{msg}");
+            // The desktop already follows the theme file; exports only style other
+            // apps, so a failure there is reported but does not fail the change.
+            match exports() {
+                Ok(hints) => hints.iter().for_each(|h| println!("{h}")),
+                Err(e) => {
+                    eprintln!("skew-themed: theme saved, but exporting app colours failed: {e}")
+                }
+            }
             ExitCode::SUCCESS
         }
         Err(err) => {
@@ -103,6 +116,7 @@ fn run(args: &[String]) -> Result<String, String> {
             save(&path, &theme)?;
             Ok(summary(&theme, &path))
         }
+        ("export", []) => Ok("exported the theme to foot and GTK".into()),
         ("show", []) => Ok(format!("{}\n{}", path.display(), current(&path)?.to_toml())),
         ("reset", []) => {
             match std::fs::remove_file(&path) {
@@ -114,6 +128,19 @@ fn run(args: &[String]) -> Result<String, String> {
         }
         _ => Err(USAGE.into()),
     }
+}
+
+fn config_home() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+}
+
+/// Rewrites the app exports from the theme now in effect.
+fn exports() -> Result<Vec<String>, String> {
+    let path = user_theme_path().ok_or("no theme path")?;
+    let home = config_home().ok_or("no config directory: set HOME")?;
+    Ok(export::export_all(&current(&path)?, &home)?.hints)
 }
 
 /// The theme the desktop is using now: the user's file, or the built-in default.

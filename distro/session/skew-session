@@ -12,6 +12,12 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
 mkdir -p "$state"
 [ -f "$state/session.log" ] && mv -f "$state/session.log" "$state/session.log.old"
 
+# Refresh theme exports (foot, GTK) before any app starts, so the first terminal
+# already has the theme's colours. Failure only affects third-party app colours.
+if command -v skew-themed >/dev/null 2>&1; then
+  skew-themed export >>"$state/session.log" 2>&1 || true
+fi
+
 # Start Skew Shell automatically when installed (classic/modern/tiling chrome + overlays).
 if command -v skew-shell >/dev/null 2>&1; then
   set -- -c skew-shell "$@"

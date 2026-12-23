@@ -78,6 +78,9 @@ if [ -n "${SKEW_VM_COMPOSITOR:-}" ]; then
     seatd libseat1 libinput10 libgbm1 libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri \
     libxkbcommon0 xkb-data foot adwaita-icon-theme
   install -m 755 "$SKEW_VM_COMPOSITOR" "$TARGET/usr/bin/skew-compositor"
+  # skew-themed from the same cargo target dir, when built (theme exports at login).
+  themed="$(dirname "$SKEW_VM_COMPOSITOR")/skew-themed"
+  [ -x "$themed" ] && install -m 755 "$themed" "$TARGET/usr/bin/skew-themed"
   chroot "$TARGET" systemctl enable seatd.service
   cat > "$TARGET/etc/systemd/system/skew-session.service" <<'UNIT'
 [Unit]
@@ -103,6 +106,7 @@ UNIT
   chroot "$TARGET" systemctl enable skew-session.service
   install -m 755 "$ROOT/distro/session/skew-session" "$TARGET/usr/bin/skew-session"
   install -Dm 644 "$ROOT/distro/session/skew.desktop" "$TARGET/usr/share/wayland-sessions/skew.desktop"
+  install -Dm 644 "$ROOT/distro/session/xdg/foot/foot.ini" "$TARGET/etc/xdg/foot/foot.ini"
 
   # SKEW_VM_GREETD=1: log in through greetd as an ordinary user (PAM, logind),
   # the way a display manager starts the session. Test VM only: autologin.
