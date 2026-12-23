@@ -118,7 +118,16 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
         },
     )?;
 
-    match state.cli.backend {
+    let backend = if state.cli.backend_given {
+        state.cli.backend
+    } else if std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some()
+    {
+        Backend::Winit
+    } else {
+        Backend::Drm
+    };
+    tracing::info!(?backend, "backend");
+    match backend {
         Backend::Winit => winit::init(&mut event_loop, &mut state)?,
         Backend::Drm => drm::init(&mut event_loop, &mut state)?,
         Backend::Headless => {

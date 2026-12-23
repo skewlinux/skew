@@ -1,0 +1,20 @@
+#!/bin/sh
+# Start a Skew Desktop session. Display managers run this through
+# /usr/share/wayland-sessions/skew.desktop; it also works from a text console.
+set -eu
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Skew
+export XDG_SESSION_DESKTOP=skew
+
+# Logs: one file per session, the previous one kept for crash reports.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
+mkdir -p "$state"
+[ -f "$state/session.log" ] && mv -f "$state/session.log" "$state/session.log.old"
+
+# Apps expect a D-Bus session bus. Under systemd-logind with dbus-user-session
+# one already exists; otherwise run the session inside its own bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+  exec dbus-run-session -- skew-compositor --backend drm "$@" >>"$state/session.log" 2>&1
+fi
+exec skew-compositor --backend drm "$@" >>"$state/session.log" 2>&1

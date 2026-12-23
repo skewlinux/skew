@@ -177,7 +177,10 @@ pub struct CliArgs {
     pub modifier: Option<Modifier>,
     pub terminal: Option<String>,
     pub commands: Vec<String>,
+    /// Explicit `--backend`; without it, `main` picks winit inside another
+    /// session (WAYLAND_DISPLAY or DISPLAY set) and DRM on a bare console.
     pub backend: Backend,
+    pub backend_given: bool,
     /// Output sizes for the headless backend, in physical pixels.
     pub outputs: Vec<(i32, i32)>,
 }
@@ -225,6 +228,7 @@ impl CliArgs {
                 "--terminal" => cli.terminal = Some(val("--terminal")?),
                 "-c" | "--command" => cli.commands.push(val("--command")?),
                 "--backend" => {
+                    cli.backend_given = true;
                     cli.backend = match val("--backend")?.as_str() {
                         "winit" => Backend::Winit,
                         "headless" => Backend::Headless,

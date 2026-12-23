@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Skew
+Comment=Skew Desktop (Wayland)
+Exec=skew-session
+Type=Application
+DesktopNames=Skew

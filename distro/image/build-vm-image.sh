@@ -101,6 +101,33 @@ ExecStart=/usr/bin/skew-compositor --backend drm -c foot
 WantedBy=multi-user.target
 UNIT
   chroot "$TARGET" systemctl enable skew-session.service
+  install -m 755 "$ROOT/distro/session/skew-session" "$TARGET/usr/bin/skew-session"
+  install -Dm 644 "$ROOT/distro/session/skew.desktop" "$TARGET/usr/share/wayland-sessions/skew.desktop"
+
+  # SKEW_VM_GREETD=1: log in through greetd as an ordinary user (PAM, logind),
+  # the way a display manager starts the session. Test VM only: autologin.
+  if [ "${SKEW_VM_GREETD:-0}" = 1 ]; then
+    chroot "$TARGET" apt-get install -y -q --no-install-recommends \
+      greetd dbus dbus-user-session libpam-systemd
+    chroot "$TARGET" useradd -m -s /bin/bash skew
+    echo "skew:skew" | chroot "$TARGET" chpasswd
+    mkdir -p "$TARGET/home/skew/.config/skew"
+    printf '[general]\nstartup = ["foot"]\n' > "$TARGET/home/skew/.config/skew/compositor.toml"
+    chroot "$TARGET" chown -R skew:skew /home/skew/.config
+    cat > "$TARGET/etc/greetd/config.toml" <<'GREETD'
+[terminal]
+vt = 7
+
+[default_session]
+command = "agreety --cmd skew-session"
+user = "_greetd"
+
+[initial_session]
+command = "skew-session"
+user = "skew"
+GREETD
+    chroot "$TARGET" systemctl enable greetd.service
+  fi
 fi
 
 cleanup; mounted=()
