@@ -37,6 +37,18 @@ impl Toolchain {
         }
     }
 
+    /// Debian 13 packages that provide this toolchain (installed by
+    /// `skew toolchains install`). A fixed list: a project only picks
+    /// toolchains, never package names.
+    pub fn debian_packages(self) -> &'static [&'static str] {
+        match self {
+            Toolchain::Rust => &["cargo", "rustc"],
+            Toolchain::Go => &["golang-go"],
+            Toolchain::Node => &["nodejs", "npm"],
+            Toolchain::Python => &["python3", "python3-venv", "python3-pip"],
+        }
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Toolchain::Rust => "rust",

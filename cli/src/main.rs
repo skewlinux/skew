@@ -10,10 +10,17 @@
 //! skew services up [DIR]    # trusted projects only; podman run -d per service
 //! skew services down [DIR]  # podman rm -f per service (no trust needed)
 //! skew services status [DIR] # container state per service (reads only)
+//! skew open [DIR] [--no-terminal] # services (if trusted) + terminal in the project
+//! skew stop [DIR]               # services down
+//! skew export [DIR] [-o FILE]   # .tar.gz without build output and caches
+//! skew restore ARCHIVE [DEST]   # unpack into a new directory; never trusted
+//! skew toolchains list [DIR]   # installed or missing, with Debian packages
+//! skew toolchains install [DIR] # pkcon install of the missing ones (PackageKit + polkit)
 //! ```
 //!
 //! Not yet implemented (designed in ROADMAP M8): `open`, `stop`, `export`, `restore`.
 
+mod archive;
 mod commands;
 mod project;
 mod services;
@@ -71,6 +78,52 @@ enum Command {
         #[command(subcommand)]
         action: ServicesAction,
     },
+    /// Start the project: services (if trusted) and a terminal in its directory.
+    Open {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+        /// Do not open a terminal.
+        #[arg(long)]
+        no_terminal: bool,
+    },
+    /// Stop the project's services.
+    Stop {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+    },
+    /// Pack the project into a .tar.gz without build output and caches.
+    Export {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+        /// Archive path (default: ./<name>-<date>.tar.gz).
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Unpack an exported project into a new directory (not trusted).
+    Restore {
+        archive: PathBuf,
+        /// Destination (default: ./<project directory name>); must not exist.
+        dest: Option<PathBuf>,
+    },
+    /// Check and install the project's toolchains (Debian packages via PackageKit).
+    Toolchains {
+        #[command(subcommand)]
+        action: ToolchainsAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum ToolchainsAction {
+    /// Show each toolchain, whether it is installed and its Debian packages.
+    List {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+    },
+    /// Install missing toolchains with pkcon (asks for confirmation and the admin password).
+    Install {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -113,6 +166,16 @@ fn run(cli: Cli) -> Result<String, String> {
             ServicesAction::Up { dir } => commands::services_up(&dir, &trust::store_path()?),
             ServicesAction::Down { dir } => commands::services_down(&dir, &trust::store_path()?),
             ServicesAction::Status { dir } => commands::services_status(&dir),
+        },
+        Command::Open { dir, no_terminal } => {
+            commands::open(&dir, &trust::store_path()?, no_terminal)
+        }
+        Command::Stop { dir } => commands::stop(&dir, &trust::store_path()?),
+        Command::Export { dir, output } => commands::export(&dir, output.as_deref()),
+        Command::Restore { archive, dest } => commands::restore(&archive, dest.as_deref()),
+        Command::Toolchains { action } => match action {
+            ToolchainsAction::List { dir } => commands::toolchains_list(&dir),
+            ToolchainsAction::Install { dir } => commands::toolchains_install(&dir),
         },
     }
 }

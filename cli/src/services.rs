@@ -186,6 +186,21 @@ pub fn podman_state_args(project: &Project, service: &Service) -> Result<Vec<Str
     ])
 }
 
+/// `pkcon install` argv for the given toolchains' Debian packages, deduplicated
+/// and in order. pkcon (PackageKit) asks for confirmation and polkit asks for
+/// the admin password; skew itself never runs as root.
+pub fn pkcon_install_args(toolchains: &[crate::project::Toolchain]) -> Vec<String> {
+    let mut args = vec!["install".to_string()];
+    for toolchain in toolchains {
+        for package in toolchain.debian_packages() {
+            if !args.iter().any(|a| a == package) {
+                args.push((*package).to_string());
+            }
+        }
+    }
+    args
+}
+
 /// Finds an executable named `program` in the given PATH value.
 pub fn find_in_path(program: &str, path_var: Option<&OsString>) -> Option<PathBuf> {
     let path_var = path_var?;
@@ -288,6 +303,23 @@ mod tests {
         assert_eq!(publish_spec("8080:80"), "127.0.0.1:8080:80");
         assert_eq!(publish_spec("8080:80/udp"), "127.0.0.1:8080:80/udp");
         assert_eq!(publish_spec("0.0.0.0:8080:80"), "0.0.0.0:8080:80");
+    }
+
+    #[test]
+    fn pkcon_argv_lists_packages_once_in_order() {
+        use crate::project::Toolchain;
+        assert_eq!(
+            pkcon_install_args(&[Toolchain::Rust, Toolchain::Python, Toolchain::Rust]),
+            vec![
+                "install",
+                "cargo",
+                "rustc",
+                "python3",
+                "python3-venv",
+                "python3-pip"
+            ]
+        );
+        assert_eq!(pkcon_install_args(&[]), vec!["install"]);
     }
 
     #[test]

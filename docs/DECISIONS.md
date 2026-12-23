@@ -311,6 +311,14 @@ against a stub `podman` (argv, `trust`/`untrust`, refusal after an edit). Verifi
 down, loopback-only publishing and a repeated up.
 
 
+**Later additions (same session).** `open` starts services only for a trusted project and
+opens a terminal in the project root; `stop` = `services down`. `export` writes a tar.gz
+(GNU tar, argv only) without build output and dependency caches; `restore` lists the archive
+first and refuses absolute paths, `..`, more than one top-level entry or a missing project
+file, extracts through a staging directory and never carries trust (a restored project is at
+a new path). `toolchains install` installs Skew's fixed Debian packages per toolchain with
+`pkcon`, so PackageKit and polkit handle privileges and skew never runs as root.
+
 ## D-025 Skew Control uses PackageKit for system updates — Accepted
 
 **Context.** Debian 13 provides PackageKit 1.3.1 with an APT backend and Qt 6
@@ -335,3 +343,31 @@ The client outlives the page so changing pages preserves transaction state.
 - Without `libpackagekitqt6-dev` the build omits the Updates entry. The Debian
   build includes the binding and requires the `packagekit` daemon when linked,
   since Debian's binding only suggests it.
+
+
+## D-026 Application icons and minimize — Accepted
+
+**Context.** Title bars and the shell's window lists showed names only, and a
+window could not be hidden.
+
+**Decision.**
+- Icons resolve `app_id` → desktop file (id, id ignoring case,
+  `StartupWMClass`, last part of a reverse-DNS id) → `Icon=` → icon theme
+  (GTK's `gtk-icon-theme-name`, its parents, hicolor, Adwaita) → `pixmaps`.
+  The compositor does this in `icons.rs` with its own small theme lookup, which
+  takes explicit directories and so is testable; the shell mirrors the matching
+  in `AppIconProvider` and lets `QIcon::fromTheme` find the file.
+- One new dependency, `resvg` without default features: it rasterises SVG
+  icons and its `tiny-skia` decodes PNG. No XPM.
+- Title bars show no icon when none is found; the shell shows the generic
+  application icon.
+- Minimizing is a flag in the workspace model: the window stays on its
+  workspace but is not arranged, focused or drawn. Only Classic and Modern
+  allow it (button and client requests), because only they have a taskbar or
+  dock to restore from; switching to Tiling restores every window.
+- `skew-shell-v1` version 2 adds the `minimized` bit to `window_state`. It is
+  not sent to version 1 clients.
+
+**Consequences and risks.** Without a running shell a minimized window has
+nothing to restore it from. Icons are cached for the compositor's lifetime, so
+a changed icon theme or a newly installed icon needs a new session.
