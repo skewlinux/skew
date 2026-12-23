@@ -64,8 +64,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. Wallpaper grain (owner approved "apply to all 48"): batch running with `selective-blur 0x10+4%` ×2 + Gaussian dither 0.0025 in 16-bit, JPEG q95 4:4:4 (script and backups in the session scratchpad; if lost, rerun from git's originals). Swap the 48 files in `distro/wallpapers/images/`, spot-check, commit. No checksums in `manifest.json`.
-2. M6 done. Next: M7 (installer/ISO, Chrome/Chromium choice). Small follow-ups: `wp-security-context` + deny screencopy to sandboxed clients; boot the VM image to check portals/services end to end.
+1. M6 done. Next: M7 (installer/ISO, Chrome/Chromium choice). Small follow-ups: `wp-security-context` + deny screencopy to sandboxed clients; boot the VM image to check portals/services end to end.
 
 ## Commands
 ```bash
