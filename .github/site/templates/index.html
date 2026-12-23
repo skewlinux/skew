@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skew Linux: {{.Motto}}</title>
+<meta name="description" content="Skew Linux is a developer-focused Debian 13 distribution with its own Wayland desktop. Offline first, no accounts, no telemetry.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FBF8F3" media="(prefers-color-scheme: light)">
+<link rel="icon" href="static/brand/skew-bird.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Skew Linux, back to top">
+      <img src="static/brand/skew-wordmark.svg" width="72" height="24" alt="Skew">
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#modes">Modes</a></li>
+        <li><a href="#screenshots">Screenshots</a></li>
+        <li><a href="#status">Status</a></li>
+        <li><a href="#download">Download</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <p class="kicker">Skew Linux &middot; Debian 13 &middot; Wayland</p>
+    <h1>{{.Motto}}</h1>
+    <div class="hero-text">
+      <p class="lede">Skew is a developer-focused Linux distribution with its own Wayland desktop, built on Debian 13. It works offline, needs no account and sends no telemetry.</p>
+      <p class="actions">
+        <a class="button" href="#download">Download</a>
+        <a class="text-link" href="https://github.com/skewlinux/skew">Source on GitHub</a>
+      </p>
+    </div>
+    {{with .Hero}}
+    <figure class="hero-shot">
+      <img src="{{.URL}}" alt="{{.Caption}}: the Skew desktop with its wallpaper and panel" width="1440" height="900" fetchpriority="high">
+      <figcaption>{{.Caption}}</figcaption>
+    </figure>
+    {{end}}
+  </div>
+</section>
+
+
+<section class="section" id="principles" aria-labelledby="principles-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">01</p>
+      <h2 id="principles-title">Five plain rules.</h2>
+    </header>
+    <dl class="spec">
+      <div>
+        <dt>Offline first</dt>
+        <dd>The desktop, its settings and its themes work without a network connection. Updates are ordinary APT packages and need one when you install them.</dd>
+      </div>
+      <div>
+        <dt>No accounts</dt>
+        <dd>There is no Skew account and no sign-in. You install it and use it.</dd>
+      </div>
+      <div>
+        <dt>No telemetry</dt>
+        <dd>Skew does not report usage to anyone. This page loads nothing from other sites either.</dd>
+      </div>
+      <div>
+        <dt>Modular</dt>
+        <dd>Each component ships as its own Debian package, so one part can be updated or replaced without the rest.</dd>
+      </div>
+      <div>
+        <dt>Configurable</dt>
+        <dd>Skew Control gives you a graphical way to change settings. The command line can change the same settings, and both write the same files.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="section" id="modes" aria-labelledby="modes-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">02</p>
+      <h2 id="modes-title">One desktop, three modes.</h2>
+    </header>
+    <ol class="modes">
+      <li>
+        <h3>Classic</h3>
+        <p>A floating taskbar along the bottom, with a window strip and workspaces. Windows float where you put them.</p>
+      </li>
+      <li>
+        <h3>Modern</h3>
+        <p>A slim top bar and a floating dock, with floating windows and more expressive motion.</p>
+      </li>
+      <li>
+        <h3>Tiling</h3>
+        <p>Windows tile automatically, framed by a thin accent border, with a minimal status bar.</p>
+      </li>
+    </ol>
+    <p class="note">Switch between modes at runtime from the system menu. Each mode uses the same theme, so colours and shapes stay consistent.</p>
+  </div>
+</section>
+
+<section class="section" id="screenshots" aria-labelledby="screenshots-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">03</p>
+      <h2 id="screenshots-title">Screenshots</h2>
+    </header>
+    {{if .Shots}}
+    <div class="gallery">
+      {{range .Shots}}
+      <figure>
+        <img src="{{.URL}}" alt="{{.Caption}}: a screenshot of the Skew desktop" width="1280" height="800">
+        <figcaption>{{.Caption}}</figcaption>
+      </figure>
+      {{end}}
+    </div>
+    {{else if not .Hero}}
+    <p class="note">No screenshots yet.</p>
+    {{end}}
+  </div>
+</section>
+
+<section class="section" id="status" aria-labelledby="status-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">04</p>
+      <h2 id="status-title">What works today, and what is planned.</h2>
+    </header>
+    <div class="status">
+      <div>
+        <h3>Works today</h3>
+        <ul class="ticks">
+          <li>Compositor with floating and tiling layouts, workspaces, X11 apps through Xwayland, and live config reload</li>
+          <li>Skew Forma theming: colours, shapes and motion come from one theme file</li>
+          <li>Classic, Modern and Tiling modes, with a system menu and search</li>
+          <li>Skew Control for appearance, desktop and keyboard settings</li>
+          <li>Notifications, screen capture and a portal settings backend</li>
+          <li>Debian packages that build on Debian 13 and install into a clean system</li>
+        </ul>
+        <p class="note">Checked in nested sessions and a virtual machine. Not yet tested on real hardware.</p>
+      </div>
+      <div>
+        <h3>Planned</h3>
+        <ul class="ticks planned">
+          <li>Installer and live ISO, with Calamares and Btrfs snapshots</li>
+          <li>APT repository, update manager and recovery</li>
+          <li><code>skew</code> command line tool and Skew Studio for project environments</li>
+          <li>Skew Play: switch to a gaming mode and back</li>
+          <li>Skew Bridge: guided setup for WinBoat</li>
+          <li>v1.0, the first release</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="download" aria-labelledby="download-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">05</p>
+      <h2 id="download-title">v1.0 is in development.</h2>
+    </header>
+    <div class="download">
+      <p>There is no public release yet, so there is nothing to download. The first release will be v1.0, with installer images for amd64 and arm64.</p>
+      <p>Until then, the source and the progress notes are on GitHub.</p>
+      <p class="actions">
+        <a class="button" href="https://github.com/skewlinux/skew">Go to the repository</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap bar">
+    <p>Skew Linux &middot; Built on Debian 13</p>
+    <p><a href="https://github.com/skewlinux/skew">github.com/skewlinux/skew</a></p>
+  </div>
+</footer>
+</body>
+</html>
