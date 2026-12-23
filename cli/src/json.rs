@@ -123,8 +123,12 @@ pub fn services_status(dir: &Path) -> Result<String, String> {
         for service in &loaded.project.services {
             states.push(ServiceState {
                 name: &service.name,
-                container: services::container_name(&loaded.project.name, &service.name),
-                state: commands::container_state(&podman, &loaded.project, service)?
+                container: services::container_name(
+                    &loaded.project.name,
+                    &loaded.root,
+                    &service.name,
+                ),
+                state: commands::container_state(&podman, &loaded.project, &loaded.root, service)?
                     .unwrap_or_else(|| "not created".to_string()),
             });
         }

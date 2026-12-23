@@ -180,21 +180,21 @@ pub fn services_up(dir: &Path, store_path: &Path) -> Result<String, String> {
     }
     let mut out = String::new();
     for service in &loaded.project.services {
-        let name = services::container_name(&loaded.project.name, &service.name);
+        let name = services::container_name(&loaded.project.name, &loaded.root, &service.name);
         // Safe to repeat: a running container is left alone; a stopped one is
         // recreated so it picks up the current image, ports and env.
-        match container_state(&podman, &loaded.project, service)? {
+        match container_state(&podman, &loaded.project, &loaded.root, service)? {
             Some(state) if state == "running" => {
                 let _ = writeln!(out, "{name} already running");
                 continue;
             }
             Some(_) => run_podman(
                 &podman,
-                &services::podman_rm_args(&loaded.project, service)?,
+                &services::podman_rm_args(&loaded.project, &loaded.root, service)?,
             )?,
             None => {}
         }
-        let args = services::podman_run_args(&loaded.project, service)?;
+        let args = services::podman_run_args(&loaded.project, &loaded.root, service)?;
         run_podman(&podman, &args)?;
         let _ = writeln!(out, "started {name}");
     }
@@ -205,9 +205,10 @@ pub fn services_up(dir: &Path, store_path: &Path) -> Result<String, String> {
 pub(crate) fn container_state(
     podman: &Path,
     project: &Project,
+    root: &Path,
     service: &Service,
 ) -> Result<Option<String>, String> {
-    let args = services::podman_state_args(project, service)?;
+    let args = services::podman_state_args(project, root, service)?;
     let output = Command::new(podman)
         .args(&args)
         .stderr(std::process::Stdio::null())
@@ -221,7 +222,7 @@ pub(crate) fn container_state(
 
 /// `skew services down`: removes the project's service containers. Needs no
 /// trust: stopping runs nothing from the project, and only containers named
-/// `skew-<project>-<service>` (validated names) are removed.
+/// `skew-<project>-<id>-<service>` (validated names) are removed.
 pub fn services_down(dir: &Path, _store_path: &Path) -> Result<String, String> {
     let loaded = project::load(dir)?;
     let podman = require_podman()?;
@@ -230,14 +231,14 @@ pub fn services_down(dir: &Path, _store_path: &Path) -> Result<String, String> {
     }
     let mut out = String::new();
     for service in &loaded.project.services {
-        let name = services::container_name(&loaded.project.name, &service.name);
-        if container_state(&podman, &loaded.project, service)?.is_none() {
+        let name = services::container_name(&loaded.project.name, &loaded.root, &service.name);
+        if container_state(&podman, &loaded.project, &loaded.root, service)?.is_none() {
             let _ = writeln!(out, "{name} not running");
             continue;
         }
         run_podman(
             &podman,
-            &services::podman_rm_args(&loaded.project, service)?,
+            &services::podman_rm_args(&loaded.project, &loaded.root, service)?,
         )?;
         let _ = writeln!(out, "removed {name}");
     }
@@ -261,13 +262,13 @@ pub fn services_status(dir: &Path) -> Result<String, String> {
     let podman = require_podman()?;
     let mut out = String::new();
     for service in &loaded.project.services {
-        let state = container_state(&podman, &loaded.project, service)?
+        let state = container_state(&podman, &loaded.project, &loaded.root, service)?
             .unwrap_or_else(|| "not created".to_string());
         let _ = writeln!(
             out,
             "{}  {}  {}",
             service.name,
-            services::container_name(&loaded.project.name, &service.name),
+            services::container_name(&loaded.project.name, &loaded.root, &service.name),
             state
         );
     }

@@ -271,7 +271,7 @@ with clap (derive), in the same workspace as the compositor and themed. It imple
 `init`, `status`, `trust`, `untrust`, `services list|up|down`. The project file is
 `DIR/.skew/project.toml` (name, toolchains, services, created). Services are
 `[[services]]` tables: name, image, ports (`HOST:CONTAINER`, optionally `IPV4:` prefix and
-`/tcp|/udp`), env. Podman runs as `podman run -d --name skew-<project>-<service> ...` and
+`/tcp|/udp`), env. Podman runs as `podman run -d --name skew-<project>-<id>-<service> ...` and
 `podman rm -f`, from an argv array with no shell. Every string is validated first; a
 project file that fails validation never loads.
 
@@ -279,7 +279,7 @@ Trust (implements D-010): a per-user store at `$XDG_DATA_HOME/skew/trusted.toml`
 (mode 0600, atomic writes) holds the canonical project directory and the SHA-256 of
 that project's `project.toml` bytes. `services up` refuses unless the current bytes
 match. `services down` needs no trust: stopping runs nothing from the project and only
-removes containers named `skew-<project>-<service>`. Ports without an address are
+removes containers named `skew-<project>-<id>-<service>`, where `<id>` is 8 hex digits of the SHA-256 of the canonical project directory, so copies of a project in other folders have their own containers. Ports without an address are
 published on 127.0.0.1 only (Podman's default is every interface, which would expose a
 dev database and its password to the local network). Editing the file revokes trust, and moving the directory does too.
 Nothing inside a project can write the store. `init` never grants trust; `skew trust`
@@ -402,9 +402,10 @@ services. The trust model and the Podman argv already live in the `skew` CLI
 **Consequences and risks.**
 - `pkcon -y` accepts every question of that transaction, including removals APT
   needs to resolve it. The package list is Skew's fixed one.
-- Containers are named from the project name (`skew-<project>-<service>`), so two
-  folders with the same project name, such as a restored copy and its original,
-  show and stop the same containers (a D-024 limitation).
+- Found while building Studio and fixed: containers were named
+  `skew-<project>-<service>`, so a restored copy and its original showed and
+  stopped the same containers. Names now include an id of the project
+  directory (D-024).
 - File and folder dialogs are Qt's own, using the Fusion style and Forma colours.
 
 Verified: `cargo test -p skew-cli`, `studio-output-test`, and

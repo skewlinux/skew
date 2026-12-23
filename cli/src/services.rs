@@ -126,9 +126,16 @@ pub fn validate_service(service: &Service) -> Result<(), String> {
     Ok(())
 }
 
-/// Podman container name for a service: `skew-<project>-<service>`.
-pub fn container_name(project: &str, service: &str) -> String {
-    format!("skew-{project}-{service}")
+/// Podman container name for a service: `skew-<project>-<id>-<service>`,
+/// where `<id>` is the first 8 hex digits of the SHA-256 of the canonical
+/// project directory. Without it, two copies of a project (a restored copy
+/// next to its original) would share containers, and `skew stop` in one
+/// would stop the other's.
+pub fn container_name(project: &str, root: &std::path::Path, service: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(root.as_os_str().as_encoded_bytes());
+    let id: String = digest[..4].iter().map(|b| format!("{b:02x}")).collect();
+    format!("skew-{project}-{id}-{service}")
 }
 
 /// Argv for `podman run -d ...` (without the program name). Validates first.
@@ -143,13 +150,17 @@ pub fn publish_spec(port: &str) -> String {
     }
 }
 
-pub fn podman_run_args(project: &Project, service: &Service) -> Result<Vec<String>, String> {
+pub fn podman_run_args(
+    project: &Project,
+    root: &std::path::Path,
+    service: &Service,
+) -> Result<Vec<String>, String> {
     validate_service(service)?;
     let mut args = vec![
         "run".to_string(),
         "-d".to_string(),
         "--name".to_string(),
-        container_name(&project.name, &service.name),
+        container_name(&project.name, root, &service.name),
     ];
     for port in &service.ports {
         args.push("-p".to_string());
@@ -164,25 +175,33 @@ pub fn podman_run_args(project: &Project, service: &Service) -> Result<Vec<Strin
 }
 
 /// Argv for `podman rm -f <container>` (without the program name).
-pub fn podman_rm_args(project: &Project, service: &Service) -> Result<Vec<String>, String> {
+pub fn podman_rm_args(
+    project: &Project,
+    root: &std::path::Path,
+    service: &Service,
+) -> Result<Vec<String>, String> {
     validate_service(service)?;
     Ok(vec![
         "rm".to_string(),
         "-f".to_string(),
-        container_name(&project.name, &service.name),
+        container_name(&project.name, root, &service.name),
     ])
 }
 
 /// `podman container inspect` argv printing only the container's state
 /// (running, exited, ...). Podman exits non-zero when the container does not exist.
-pub fn podman_state_args(project: &Project, service: &Service) -> Result<Vec<String>, String> {
+pub fn podman_state_args(
+    project: &Project,
+    root: &std::path::Path,
+    service: &Service,
+) -> Result<Vec<String>, String> {
     validate_service(service)?;
     Ok(vec![
         "container".to_string(),
         "inspect".to_string(),
         "--format".to_string(),
         "{{.State.Status}}".to_string(),
-        container_name(&project.name, &service.name),
+        container_name(&project.name, root, &service.name),
     ])
 }
 
@@ -253,6 +272,14 @@ mod tests {
     }
 
     #[test]
+    fn copies_of_a_project_get_their_own_containers() {
+        let a = container_name("shop", std::path::Path::new("/home/a/shop"), "db");
+        let b = container_name("shop", std::path::Path::new("/home/a/shop-restored/shop"), "db");
+        assert_ne!(a, b);
+        assert!(a.starts_with("skew-shop-") && a.ends_with("-db"));
+    }
+
+    #[test]
     fn image_validation() {
         assert!(validate_image("docker.io/library/postgres:16").is_ok());
         assert!(validate_image("ghcr.io/x/y@sha256:abc").is_ok());
@@ -302,14 +329,19 @@ mod tests {
 
     #[test]
     fn run_argv_is_exact_and_ordered() {
-        let args = podman_run_args(&project("shop"), &service("db")).unwrap();
+        let args = podman_run_args(
+            &project("shop"),
+            std::path::Path::new("/p/shop"),
+            &service("db"),
+        )
+        .unwrap();
         assert_eq!(
             args,
             vec![
                 "run",
                 "-d",
                 "--name",
-                "skew-shop-db",
+                "skew-shop-ec782dce-db",
                 "-p",
                 "127.0.0.1:5432:5432",
                 "-e",
@@ -367,13 +399,18 @@ mod tests {
     #[test]
     fn state_argv_is_exact() {
         assert_eq!(
-            podman_state_args(&project("shop"), &service("db")).unwrap(),
+            podman_state_args(
+                &project("shop"),
+                std::path::Path::new("/p/shop"),
+                &service("db")
+            )
+            .unwrap(),
             vec![
                 "container",
                 "inspect",
                 "--format",
                 "{{.State.Status}}",
-                "skew-shop-db"
+                "skew-shop-ec782dce-db"
             ]
         );
     }
@@ -382,7 +419,8 @@ mod tests {
     fn run_argv_keeps_hostile_values_as_single_arguments() {
         let mut svc = service("db");
         svc.env.insert("A".into(), "x; rm -rf /".into());
-        let args = podman_run_args(&project("shop"), &svc).unwrap();
+        let args =
+            podman_run_args(&project("shop"), std::path::Path::new("/p/shop"), &svc).unwrap();
         assert!(args.contains(&"A=x; rm -rf /".to_string()));
         assert_eq!(args.iter().filter(|a| a.as_str() == "-e").count(), 2);
     }
@@ -391,14 +429,19 @@ mod tests {
     fn run_argv_refuses_invalid_service() {
         let mut svc = service("db");
         svc.image = "--privileged".into();
-        assert!(podman_run_args(&project("shop"), &svc).is_err());
+        assert!(podman_run_args(&project("shop"), std::path::Path::new("/p/shop"), &svc).is_err());
     }
 
     #[test]
     fn rm_argv() {
         assert_eq!(
-            podman_rm_args(&project("shop"), &service("db")).unwrap(),
-            vec!["rm", "-f", "skew-shop-db"]
+            podman_rm_args(
+                &project("shop"),
+                std::path::Path::new("/p/shop"),
+                &service("db")
+            )
+            .unwrap(),
+            vec!["rm", "-f", "skew-shop-ec782dce-db"]
         );
     }
 

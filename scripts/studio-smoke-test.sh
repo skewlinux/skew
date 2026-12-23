@@ -114,7 +114,7 @@ expect() {
   fail "$what"
 }
 trust_is() { skew status --json "$W/shop" | grep -q "\"trust\":\"$1\""; }
-both_running() { [ "$(cat "$W/podman/skew-shop-db" "$W/podman/skew-shop-cache")" = $'running\nrunning' ]; }
+both_running() { [ "$(cat "$W"/podman/skew-shop-*-db "$W"/podman/skew-shop-*-cache)" = $'running\nrunning' ]; }
 none_left() { [ -z "$(ls "$W/podman")" ]; }
 export_exists() { [ -s "$(ls "$W"/shop-*.tar.gz)" ]; }
 click() { xdotool mousemove "$1" "$2" click 1; sleep 1.5; }
