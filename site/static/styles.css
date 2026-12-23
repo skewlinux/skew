@@ -422,3 +422,80 @@ code {
   html { scroll-behavior: smooth; }
   .button { transition: filter 150ms ease-out; }
 }
+
+/* Amber Horizon: editorial landing page with the official desktop wallpaper. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: clamp(4rem, 10vw, 8rem);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 10% 18%;
+  background: linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 18%, transparent) 55%, transparent 100%),
+    linear-gradient(0deg, var(--surface), transparent 55%), url("brand/amber-horizon.jpg") center 38% / cover;
+  opacity: .46;
+  mask-image: linear-gradient(to right, transparent, #000 24%);
+}
+.site-header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(18px); }
+.brand img { width: 96px; height: auto; }
+.site-header nav a { display: inline-block; padding: .5rem .7rem; border-radius: 999px; }
+.site-header nav a:hover { background: var(--surface-low); text-decoration: none; }
+.hero h1 { max-width: 11ch; text-shadow: 0 2px 32px var(--surface); }
+.kicker { color: var(--accent); }
+.hero-shot { position: relative; padding: .55rem; background: color-mix(in srgb, var(--surface-low) 82%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); border-radius: 18px; box-shadow: 0 28px 90px #0008; }
+.hero-shot img, .gallery img { border-radius: 12px; }
+.hero-shot figcaption { padding: 0 .45rem .25rem; }
+.section-head { border-top-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
+.modes li { padding-inline: 1rem; border-radius: var(--radius-md); transition: background 160ms ease, transform 160ms ease; }
+.modes li:hover { background: var(--surface-low); transform: translateX(.35rem); }
+.modes li:nth-child(1) h3 { color: var(--accent); }
+.modes li:nth-child(2) h3 { color: #d3a9ff; }
+.modes li:nth-child(3) h3 { color: #87c9c4; }
+.gallery figure { overflow: hidden; border-radius: var(--radius-md); }
+.gallery img { transition: transform 300ms ease; }
+.gallery figure:hover img { transform: scale(1.025); }
+.button { box-shadow: 0 5px 22px color-mix(in srgb, var(--accent) 25%, transparent); }
+@media (min-width: 760px) {
+  .hero-wrap { position: relative; }
+  .hero-text { position: relative; z-index: 1; margin-left: 42%; }
+  .hero-shot { margin-top: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modes li, .gallery img { transition: none; }
+}
+
+/* The desktop as an instrument panel: crisp rails, oversized type, vivid amber. */
+:root { --radius-md: 4px; --radius-sm: 3px; }
+body { background-image: linear-gradient(90deg, transparent 49.95%, color-mix(in srgb, var(--rule) 24%, transparent) 50%, transparent 50.05%); background-size: 4rem 100%; }
+.site-header { border-bottom-color: var(--accent); border-bottom-width: 2px; }
+.site-header .bar { min-height: 4.5rem; }
+.site-header nav a { text-transform: uppercase; font: 700 .72rem/1 var(--font-mono); letter-spacing: .08em; }
+.hero { min-height: min(820px, calc(100svh - 4.5rem)); display: flex; align-items: center; padding-block: 4rem 5rem; }
+.hero::before { inset: 0 -12% 0 12%; opacity: .8; background-image: linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 55%, transparent) 44%, transparent 100%), linear-gradient(0deg, var(--surface), transparent 35%), url("brand/amber-horizon.jpg"); background-position: center, center, 60% center; }
+.hero h1 { font-size: clamp(4rem, 11vw, 10.5rem); max-width: 9ch; letter-spacing: -.075em; line-height: .82; }
+.hero-text { max-width: 29rem; padding-left: 1.25rem; border-left: 3px solid var(--accent); }
+.hero-shot { margin-top: clamp(3rem, 7vw, 6rem); transform: rotate(-1deg); transition: transform 300ms ease; }
+.hero-shot:hover { transform: rotate(0) translateY(-4px); }
+.hero-shot img { aspect-ratio: 16 / 9; object-fit: cover; }
+.kicker::before { content: "●"; margin-right: .7rem; color: var(--accent); }
+.button { border-radius: 3px; text-transform: uppercase; letter-spacing: .06em; font: 700 .8rem/1.2 var(--font-mono); }
+.section-head { grid-template-columns: 3rem 1fr; align-items: baseline; }
+.section-head .label { color: var(--accent); }
+.section-head h2 { font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.06em; }
+.spec > div, .modes li { border-bottom-color: color-mix(in srgb, var(--accent) 25%, var(--rule)); }
+.modes li { position: relative; padding: 1.5rem; border: 1px solid var(--rule); border-bottom: 3px solid var(--accent); background: var(--surface-low); }
+.modes li:hover { transform: translateY(-5px); background: color-mix(in srgb, var(--accent) 8%, var(--surface-low)); }
+.gallery figure { border: 1px solid var(--rule); background: var(--surface-low); padding: .5rem; }
+.gallery figcaption { padding: .4rem; }
+.status h3 { color: var(--accent); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
+@media (min-width: 760px) {
+  .hero-text { margin-left: 27%; }
+  .modes { grid-template-columns: repeat(3, 1fr); gap: 1rem; border: 0; }
+  .modes li { display: flex; flex-direction: column; justify-content: space-between; min-height: 14rem; }
+  .modes p { margin-top: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-shot { transition: none; } }
