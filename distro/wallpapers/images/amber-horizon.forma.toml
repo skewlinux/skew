@@ -1,0 +1,6 @@
+# amber horizon: official Skew wallpaper theme (D-015 mode 3).
+name = "Amber Horizon"
+mode = "colors"
+appearance = "light"
+variant = "tonal-spot"
+seed = "#E8923F"

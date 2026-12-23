@@ -1,0 +1,6 @@
+# sage orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Sage Orbs (Bird)"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#A3EDC8"

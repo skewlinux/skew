@@ -1,0 +1,11 @@
+Package: skew-wallpapers
+Version: @VERSION@
+Architecture: all
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Section: x11
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Linux wallpapers
+ The official Skew wallpapers (orbs, rounded geometry and horizons in amber,
+ sage, ocean, rose, lavender and mono), each with a matching Forma theme file
+ so choosing a wallpaper also sets the desktop colours.

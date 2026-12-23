@@ -50,7 +50,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. M6 next: official wallpapers + handcrafted palettes (owner is generating them), D-Bus `org.skewlinux.Theme1`, `skew-settingsd`, Skew Control Appearance/Keyboard pages.
+1. M6 next: themed window title bars (owner: the white client-drawn title bars on floating windows look bad), then official-wallpaper picker in Skew Control. Done: official wallpapers + handcrafted palettes (owner is generating them), D-Bus `org.skewlinux.Theme1`, `skew-settingsd`, Skew Control Appearance/Keyboard pages.
 
 ## Commands
 ```bash

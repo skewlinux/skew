@@ -1,0 +1,6 @@
+# rose orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Rose Orbs (Bird)"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#E0877F"

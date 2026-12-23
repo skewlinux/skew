@@ -1,0 +1,6 @@
+# lavender geometry: official Skew wallpaper theme (D-015 mode 3).
+name = "Lavender Geometry"
+mode = "colors"
+appearance = "light"
+variant = "tonal-spot"
+seed = "#8E7CC3"

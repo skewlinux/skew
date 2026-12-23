@@ -1,0 +1,6 @@
+# mono horizon: official Skew wallpaper theme (D-015 mode 3).
+name = "Mono Horizon"
+mode = "colors"
+appearance = "light"
+variant = "monochrome"
+seed = "#8A8F98"

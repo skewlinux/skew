@@ -1,0 +1,6 @@
+# amber geometry: official Skew wallpaper theme (D-015 mode 3).
+name = "Amber Geometry"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#FCB044"

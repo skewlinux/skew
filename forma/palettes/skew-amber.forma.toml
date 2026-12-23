@@ -4,6 +4,9 @@ name = "Skew Amber"
 mode = "palette"
 appearance = "dark"
 seed = "#FFB547"
+# The default wallpaper (skew-wallpapers package). Without it the shell shows the
+# surface colour, so dev machines without the package still work.
+wallpaper = "/usr/share/backgrounds/skew/amber-horizon-bird.jpg"
 
 [palette.dark]
 surface = "#0E0E10"

@@ -1,0 +1,6 @@
+# lavender horizon: official Skew wallpaper theme (D-015 mode 3).
+name = "Lavender Horizon (Bird)"
+mode = "colors"
+appearance = "light"
+variant = "tonal-spot"
+seed = "#988CAF"

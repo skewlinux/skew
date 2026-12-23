@@ -1,0 +1,6 @@
+# ocean geometry: official Skew wallpaper theme (D-015 mode 3).
+name = "Ocean Geometry 2"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#1FB0A0"

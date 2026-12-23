@@ -10,3 +10,4 @@
 #
 # name                architecture  build script
 skew-plymouth-theme   all           distro/plymouth/build-deb.sh
+skew-wallpapers       all           distro/wallpapers/build-deb.sh

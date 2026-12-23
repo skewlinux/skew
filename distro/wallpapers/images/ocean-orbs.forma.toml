@@ -1,0 +1,6 @@
+# ocean orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Ocean Orbs"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#22D3C5"

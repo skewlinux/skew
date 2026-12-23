@@ -1,0 +1,22 @@
+# Skew Forma theme: the default handcrafted amber palette (DESIGN §3, D-015 mode 3).
+# Roles not listed are generated from the seed; contrast is still enforced.
+name = "Amber Horizon (Bird)"
+mode = "palette"
+appearance = "dark"
+seed = "#FFB547"
+
+[palette.dark]
+surface = "#0E0E10"
+surface-dim = "#0E0E10"
+surface-bright = "#2C2B2E"
+surface-container-lowest = "#09090B"
+surface-container-low = "#151517"
+surface-container = "#19191C"
+surface-container-high = "#232326"
+surface-container-highest = "#2E2D31"
+on-surface = "#FFF4DF"
+on-surface-variant = "#CFC6B8"
+primary = "#FFB547"
+on-primary = "#2E1A00"
+outline = "#8F887C"
+outline-variant = "#45423D"

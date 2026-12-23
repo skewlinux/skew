@@ -1,0 +1,6 @@
+# sage geometry: official Skew wallpaper theme (D-015 mode 3).
+name = "Sage Geometry"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#A8D5BA"

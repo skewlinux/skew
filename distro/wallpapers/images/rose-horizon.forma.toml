@@ -1,0 +1,6 @@
+# rose horizon: official Skew wallpaper theme (D-015 mode 3).
+name = "Rose Horizon"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#B16969"

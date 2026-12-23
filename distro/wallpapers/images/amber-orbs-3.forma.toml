@@ -1,0 +1,6 @@
+# amber orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Amber Orbs 3"
+mode = "colors"
+appearance = "dark"
+variant = "tonal-spot"
+seed = "#DB9C49"

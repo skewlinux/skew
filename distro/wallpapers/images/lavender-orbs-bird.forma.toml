@@ -1,0 +1,6 @@
+# lavender orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Lavender Orbs (Bird)"
+mode = "colors"
+appearance = "light"
+variant = "tonal-spot"
+seed = "#9C8BD0"

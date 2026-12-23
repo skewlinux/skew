@@ -5,6 +5,9 @@ Cargo.toml                 Rust workspace
 forma/                     Skew Forma crate: colour roles (Material 3 schemes, WCAG
                            contrast), .forma.toml themes, shape tokens, springs
   palettes/                Built-in handcrafted palettes (default: skew-amber)
+distro/wallpapers/         skew-wallpapers .deb: 48 official wallpapers (2720x1530 JPEG) +
+                           one <slug>.forma.toml theme each, manifest.json; installs to
+                           /usr/share/backgrounds/skew/ (default: amber-horizon-bird)
 themed/                    skew-themed: wallpaper seed extraction (image decoding), theme
                            file writes (atomic), CLI: wallpaper/colors/show/reset (M6)
 compositor/                skew-compositor (Rust, Smithay)

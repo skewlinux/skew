@@ -1,0 +1,6 @@
+# mono orbs: official Skew wallpaper theme (D-015 mode 3).
+name = "Mono Orbs (Bird)"
+mode = "colors"
+appearance = "dark"
+variant = "monochrome"
+seed = "#8E9196"

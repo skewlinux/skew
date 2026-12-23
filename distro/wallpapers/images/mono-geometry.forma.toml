@@ -1,0 +1,6 @@
+# mono geometry: official Skew wallpaper theme (D-015 mode 3).
+name = "Mono Geometry"
+mode = "colors"
+appearance = "light"
+variant = "monochrome"
+seed = "#AAB0B5"
