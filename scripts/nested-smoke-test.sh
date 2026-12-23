@@ -36,6 +36,8 @@ Xvfb "$DISP" -screen 0 1280x800x24 -nolisten tcp >"$WORK/xvfb.log" 2>&1 &
 XVFB_PID=$!
 sleep 1
 
+# Terminals already running (other sessions, a previous test still exiting).
+export FOREIGN_PIDS="$(pgrep -x -d " " "foot|weston-terminal" || true)"
 DISPLAY=$DISP LIBGL_ALWAYS_SOFTWARE=1 RUST_LOG=${RUST_LOG:-info} \
   "$BIN" --terminal foot -c foot -c foot -c weston-terminal >"$WORK/comp.log" 2>&1 &
 COMP_PID=$!
@@ -60,12 +62,20 @@ def msg(cmd):
 
 def windows():
     s = msg("state")
-    ws = next(w for w in s["workspaces"] if w["index"] == s["active_workspace"])
+    # Right after startup the active workspace may not be listed yet: treat it as empty.
+    ws = next((w for w in s["workspaces"] if w["index"] == s["active_workspace"]),
+              {"index": s["active_workspace"], "windows": [], "layout": None})
     return s, ws
 
-def pids():
+def all_pids():
     out = subprocess.run(["pgrep", "-x", "-d", " ", "foot|weston-terminal"], capture_output=True, text=True)
     return set(out.stdout.split())
+
+# Clients of other sessions (or a previous test still exiting) are not ours.
+FOREIGN = set(os.environ.get("FOREIGN_PIDS", "").split())
+
+def pids():
+    return all_pids() - FOREIGN
 
 def settle(pred, what, timeout=10):
     end = time.time() + timeout

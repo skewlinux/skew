@@ -23,9 +23,10 @@ use smithay::{
 };
 
 use crate::{
+    anim::Snapshot,
     border::{to_physical, Style},
     cursor::CursorRenderElement,
-    shaders::{ClippedSurface, Shaders},
+    shaders::{ClippedSurface, FadingSurface, Shaders, SurfaceShot},
     state::Skew,
 };
 
@@ -34,6 +35,7 @@ render_elements! {
     Cursor=CursorRenderElement<GlesRenderer>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
     Clipped=ClippedSurface,
+    Fading=FadingSurface,
     Frame=PixelShaderElement,
 }
 
@@ -88,6 +90,18 @@ pub fn output_elements(
     };
     elements.extend(layer_elements(renderer, upper));
 
+    // Closed windows fading out stay above the rest while they go.
+    let output_name = output.name();
+    for (snapshot, opacity) in state.anim.closing_on(&output_name) {
+        elements.extend(snapshot.elements.iter().map(|e| {
+            OutputElement::Fading(FadingSurface::new(
+                e.clone(),
+                opacity,
+                snapshot.clip.clone(),
+            ))
+        }));
+    }
+
     let roundness = state.theme.theme.roundness;
     for window in state.space.elements().rev() {
         let Some(bbox) = state.space.element_bbox(window) else {
@@ -110,6 +124,18 @@ pub fn output_elements(
         });
         let alpha = state.anim.opacity(window);
         let (popups, surface) = window_elements(renderer, window, render_loc, scale, alpha);
+        state.anim.remember(
+            window,
+            Snapshot::new(
+                output.name(),
+                surface
+                    .iter()
+                    .filter_map(|e| SurfaceShot::take(e, Scale::from(scale)))
+                    .collect(),
+                clip.as_ref()
+                    .map(|(s, rect, radius)| (s.clip.clone(), *rect, *radius)),
+            ),
+        );
         elements.extend(popups.into_iter().map(OutputElement::Surface));
         match clip {
             Some((s, rect, radius)) => elements.extend(surface.into_iter().map(|e| {

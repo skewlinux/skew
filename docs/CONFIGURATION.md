@@ -55,7 +55,8 @@ Tiled windows have rounded corners (the `md` corner token scaled by `roundness`;
 window content is clipped to match. Floating windows keep their own client
 decorations. When the layout changes, tiled windows glide to their new place on a spring
 (`motion`: `off` snaps, `reduced` is quicker and never overshoots, `playful` is
-bouncier), and new windows fade in. Only the position animates; clients get their
-final size at once. Close and workspace-switch animations are not implemented yet.
+bouncier); new windows fade in and closed windows fade out. Only the position
+animates; clients get their final size at once. Workspace-switch animation is not
+implemented yet.
 
 Keyboard shortcuts: [KEYBINDINGS.md](KEYBINDINGS.md).

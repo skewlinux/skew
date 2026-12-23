@@ -95,8 +95,12 @@ M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
    motion=off snaps), smoke tests pass.
    Open fade done (Animator::appear from add_window; held at 0 until the first buffer;
    frame colours fade too). Verified: xwd frame sequence under Xvfb shows a gradual fade.
-   Next: close animation (needs a snapshot of the last buffer before unmap), then
-   workspace-switch slide.
+   Close fade done: render.rs snapshots each window's surface textures every frame
+   (`SurfaceShot`, pruned after 250 ms so hidden windows' buffers are released);
+   remove_window → Animator::close fades the snapshot (`FadingSurface`, keeps the
+   rounded clip). Verified: xwd sequence under Xvfb after `msg close`.
+   Next: workspace-switch slide (old and new workspace both drawn, offset by a spring),
+   then M4 wrap-up (ROADMAP row, Forma component gallery note) and M5 shell.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

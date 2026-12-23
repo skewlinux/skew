@@ -17,8 +17,8 @@ use smithay::{
             UnderlyingStorage,
         },
         gles::{
-            GlesError, GlesFrame, GlesPixelProgram, GlesRenderer, GlesTexProgram, Uniform,
-            UniformName, UniformType,
+            GlesError, GlesFrame, GlesPixelProgram, GlesRenderer, GlesTexProgram, GlesTexture,
+            Uniform, UniformName, UniformType,
         },
         utils::{CommitCounter, DamageSet, OpaqueRegions},
         Texture,
@@ -234,45 +234,42 @@ impl ClippedSurface {
             radius,
         }
     }
+}
 
-    fn uniforms(
-        &self,
-        src: Rectangle<f64, Buffer>,
-        dst: Rectangle<i32, Physical>,
-    ) -> Option<Vec<Uniform<'static>>> {
-        let WaylandSurfaceTexture::Texture(tex) = self.inner.texture() else {
-            return None;
-        };
-        if src.size.w <= 0.0 || src.size.h <= 0.0 {
-            return None;
-        }
-        let tex_size = tex.size();
-        let (sx, sy) = (
-            dst.size.w as f64 / src.size.w,
-            dst.size.h as f64 / src.size.h,
-        );
-        // Smithay maps dst-local pixel p to texture coordinate
-        // v = (src.loc + p * src.size / dst.size) / tex_size, with v.y negated
-        // for y-inverted textures. Invert that and shift into clip space.
-        let mut scale_y = tex_size.h as f64 * sy;
-        if tex.is_y_inverted() {
-            scale_y = -scale_y;
-        }
-        let clip_scale = [(tex_size.w as f64 * sx) as f32, scale_y as f32];
-        let clip_offset = [
-            (dst.loc.x - self.clip.loc.x) as f32 - (src.loc.x * sx) as f32,
-            (dst.loc.y - self.clip.loc.y) as f32 - (src.loc.y * sy) as f32,
-        ];
-        Some(vec![
-            Uniform::new("clip_scale", clip_scale),
-            Uniform::new("clip_offset", clip_offset),
-            Uniform::new(
-                "clip_size",
-                [self.clip.size.w as f32, self.clip.size.h as f32],
-            ),
-            Uniform::new("clip_radius", self.radius as f32),
-        ])
+/// Uniforms for the clip shader drawing `inner` from `src` into `dst`.
+fn clip_uniforms(
+    tex: &GlesTexture,
+    clip: Rectangle<i32, Physical>,
+    radius: f64,
+    src: Rectangle<f64, Buffer>,
+    dst: Rectangle<i32, Physical>,
+) -> Option<Vec<Uniform<'static>>> {
+    if src.size.w <= 0.0 || src.size.h <= 0.0 {
+        return None;
     }
+    let tex_size = tex.size();
+    let (sx, sy) = (
+        dst.size.w as f64 / src.size.w,
+        dst.size.h as f64 / src.size.h,
+    );
+    // Smithay maps dst-local pixel p to texture coordinate
+    // v = (src.loc + p * src.size / dst.size) / tex_size, with v.y negated
+    // for y-inverted textures. Invert that and shift into clip space.
+    let mut scale_y = tex_size.h as f64 * sy;
+    if tex.is_y_inverted() {
+        scale_y = -scale_y;
+    }
+    let clip_scale = [(tex_size.w as f64 * sx) as f32, scale_y as f32];
+    let clip_offset = [
+        (dst.loc.x - clip.loc.x) as f32 - (src.loc.x * sx) as f32,
+        (dst.loc.y - clip.loc.y) as f32 - (src.loc.y * sy) as f32,
+    ];
+    Some(vec![
+        Uniform::new("clip_scale", clip_scale),
+        Uniform::new("clip_offset", clip_offset),
+        Uniform::new("clip_size", [clip.size.w as f32, clip.size.h as f32]),
+        Uniform::new("clip_radius", radius as f32),
+    ])
 }
 
 /// Whether `geo` overlaps any of the four corner squares of `clip`.
@@ -363,7 +360,13 @@ impl RenderElement<GlesRenderer> for ClippedSurface {
         damage: &[Rectangle<i32, Physical>],
         opaque_regions: &[Rectangle<i32, Physical>],
     ) -> Result<(), GlesError> {
-        let Some(uniforms) = self.uniforms(src, dst) else {
+        let uniforms = match self.inner.texture() {
+            WaylandSurfaceTexture::Texture(tex) => {
+                clip_uniforms(tex, self.clip, self.radius, src, dst)
+            }
+            WaylandSurfaceTexture::SolidColor(_) => None,
+        };
+        let Some(uniforms) = uniforms else {
             return RenderElement::<GlesRenderer>::draw(
                 &self.inner,
                 frame,
@@ -383,6 +386,127 @@ impl RenderElement<GlesRenderer> for ClippedSurface {
             opaque_regions,
         );
         frame.clear_tex_program_override();
+        result
+    }
+
+    fn underlying_storage(&self, _renderer: &mut GlesRenderer) -> Option<UnderlyingStorage<'_>> {
+        None
+    }
+}
+
+/// One surface of a window as it was last drawn: enough to draw it again
+/// after the client has gone (the texture handle keeps the buffer alive).
+#[derive(Debug, Clone)]
+pub struct SurfaceShot {
+    id: Id,
+    commit: CommitCounter,
+    texture: GlesTexture,
+    src: Rectangle<f64, Buffer>,
+    geo: Rectangle<i32, Physical>,
+    transform: Transform,
+    alpha: f32,
+}
+
+impl SurfaceShot {
+    pub fn take(e: &WaylandSurfaceRenderElement<GlesRenderer>, scale: Scale<f64>) -> Option<Self> {
+        let WaylandSurfaceTexture::Texture(texture) = e.texture() else {
+            return None;
+        };
+        Some(Self {
+            id: e.id().clone(),
+            commit: e.current_commit(),
+            texture: texture.clone(),
+            src: e.src(),
+            geo: e.geometry(scale),
+            transform: e.transform(),
+            alpha: e.alpha(),
+        })
+    }
+}
+
+/// The last frame of a closed window, faded by `alpha` while it goes.
+#[derive(Debug)]
+pub struct FadingSurface {
+    shot: SurfaceShot,
+    alpha: f32,
+    /// Rounded clip (program, rectangle, radius) for tiled windows.
+    clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
+}
+
+impl FadingSurface {
+    pub fn new(
+        shot: SurfaceShot,
+        alpha: f32,
+        clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
+    ) -> Self {
+        Self { shot, alpha, clip }
+    }
+}
+
+impl Element for FadingSurface {
+    fn id(&self) -> &Id {
+        &self.shot.id
+    }
+
+    fn current_commit(&self) -> CommitCounter {
+        self.shot.commit
+    }
+
+    fn src(&self) -> Rectangle<f64, Buffer> {
+        self.shot.src
+    }
+
+    fn geometry(&self, _scale: Scale<f64>) -> Rectangle<i32, Physical> {
+        self.shot.geo
+    }
+
+    fn transform(&self) -> Transform {
+        self.shot.transform
+    }
+
+    fn opaque_regions(&self, _scale: Scale<f64>) -> OpaqueRegions<i32, Physical> {
+        OpaqueRegions::default()
+    }
+
+    fn alpha(&self) -> f32 {
+        self.shot.alpha * self.alpha
+    }
+
+    fn kind(&self) -> Kind {
+        Kind::Unspecified
+    }
+}
+
+impl RenderElement<GlesRenderer> for FadingSurface {
+    fn draw(
+        &self,
+        frame: &mut GlesFrame<'_, '_>,
+        src: Rectangle<f64, Buffer>,
+        dst: Rectangle<i32, Physical>,
+        damage: &[Rectangle<i32, Physical>],
+        _opaque_regions: &[Rectangle<i32, Physical>],
+    ) -> Result<(), GlesError> {
+        let clip = self.clip.as_ref().and_then(|(program, rect, radius)| {
+            clip_uniforms(&self.shot.texture, *rect, *radius, src, dst).map(|u| (program, u))
+        });
+        let clipped = clip.is_some();
+        if let Some((program, uniforms)) = clip {
+            frame.override_default_tex_program(program.clone(), uniforms);
+        }
+        let result = frame.render_texture_from_to(
+            &self.shot.texture,
+            src,
+            dst,
+            damage,
+            &[],
+            self.shot.transform,
+            self.alpha(),
+            None,
+            &[],
+        );
+        if clipped {
+            frame.clear_tex_program_override();
+        }
         result
     }
 

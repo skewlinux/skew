@@ -1,6 +1,7 @@
 //! Window motion (M4): tiled windows glide to their new place with Forma
 //! springs when the layout changes (a window opens or closes, master ratio,
-//! swaps, gaps), instead of jumping, and new windows fade in.
+//! swaps, gaps), instead of jumping; new windows fade in and closed ones fade
+//! out (from a snapshot of their last frame, since the client's buffers are gone).
 //!
 //! Only the on-screen position animates. Clients are configured with their
 //! final size at once, so nothing waits on an animation and input follows what
@@ -15,14 +16,53 @@
 
 use std::time::Instant;
 
+use crate::shaders::SurfaceShot;
 use forma::{MotionLevel, Spring, SpringParams};
-use smithay::{desktop::Window, utils::Point};
+use smithay::{
+    backend::renderer::gles::GlesTexProgram,
+    desktop::Window,
+    utils::{Physical, Point, Rectangle},
+};
 
 /// Layout moves are small and frequent: the snappy preset.
 const LAYOUT_SPRING: SpringParams = SpringParams::SNAPPY;
 /// Opening windows fade in on the same preset; opacity is clamped, so its
 /// slight overshoot never shows.
 const OPEN_SPRING: SpringParams = SpringParams::SNAPPY;
+
+/// Closing windows fade out on the same preset.
+const CLOSE_SPRING: SpringParams = SpringParams::SNAPPY;
+
+/// A snapshot older than this is not what's on screen (the window was hidden).
+const SNAPSHOT_MAX_AGE: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// The elements a window was last drawn with, on one output.
+pub struct Snapshot {
+    pub output: String,
+    pub elements: Vec<SurfaceShot>,
+    pub clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
+    taken: Instant,
+}
+
+impl Snapshot {
+    pub fn new(
+        output: String,
+        elements: Vec<SurfaceShot>,
+        clip: Option<(GlesTexProgram, Rectangle<i32, Physical>, f64)>,
+    ) -> Self {
+        Self {
+            output,
+            elements,
+            clip,
+            taken: Instant::now(),
+        }
+    }
+}
+
+struct Closing {
+    snapshot: Snapshot,
+    opacity: Spring,
+}
 
 /// Longest step taken at once; after a stall (VT switch, suspend) the
 /// animation resumes instead of jumping several seconds ahead in one frame.
@@ -45,6 +85,8 @@ struct Fading {
 pub struct Animator {
     moving: Vec<Moving>,
     fading: Vec<Fading>,
+    snapshots: Vec<(Window, Snapshot)>,
+    closing: Vec<Closing>,
     last_tick: Option<Instant>,
 }
 
@@ -63,6 +105,50 @@ impl Animator {
             window: window.clone(),
             opacity,
         });
+    }
+
+    /// Record what a window was just drawn with, in case it closes.
+    pub fn remember(&mut self, window: &Window, snapshot: Snapshot) {
+        // Drop snapshots of windows no longer drawn (hidden workspaces), so
+        // their buffers are not kept alive.
+        self.snapshots
+            .retain(|(_, s)| s.taken.elapsed() <= SNAPSHOT_MAX_AGE);
+        match self.snapshots.iter_mut().find(|(w, _)| w == window) {
+            Some(slot) => slot.1 = snapshot,
+            None => self.snapshots.push((window.clone(), snapshot)),
+        }
+    }
+
+    /// A window closed: fade its last frame out if it was on screen just now.
+    pub fn close(&mut self, window: &Window, motion: MotionLevel) {
+        let snapshot = self
+            .snapshots
+            .iter()
+            .position(|(w, _)| w == window)
+            .map(|i| self.snapshots.swap_remove(i).1);
+        let start = f64::from(self.opacity(window));
+        self.forget(window);
+        let (Some(snapshot), Some(params)) = (snapshot, motion.apply(CLOSE_SPRING)) else {
+            return;
+        };
+        if snapshot.taken.elapsed() > SNAPSHOT_MAX_AGE {
+            return;
+        }
+        if !self.is_animating() {
+            self.last_tick = None;
+        }
+        let mut opacity = Spring::new(start, Some(params));
+        opacity.set_target(0.0);
+        self.closing.push(Closing { snapshot, opacity });
+    }
+
+    /// Closing windows on an output, with their opacity, topmost first.
+    pub fn closing_on<'a>(&'a self, output: &'a str) -> impl Iterator<Item = (&'a Snapshot, f32)> {
+        self.closing
+            .iter()
+            .rev()
+            .filter(move |c| c.snapshot.output == output)
+            .map(|c| (&c.snapshot, c.opacity.value.clamp(0.0, 1.0) as f32))
     }
 
     /// Current opacity of a window, 0..=1.
@@ -120,10 +206,11 @@ impl Animator {
     pub fn forget(&mut self, window: &Window) {
         self.moving.retain(|m| &m.window != window);
         self.fading.retain(|f| &f.window != window);
+        self.snapshots.retain(|(w, _)| w != window);
     }
 
     pub fn is_animating(&self) -> bool {
-        !self.moving.is_empty() || !self.fading.is_empty()
+        !self.moving.is_empty() || !self.fading.is_empty() || !self.closing.is_empty()
     }
 
     /// Advance every animation to `now`. `location` reports where a window is
@@ -146,6 +233,8 @@ impl Animator {
             }
             f.opacity.step(dt)
         });
+        self.closing
+            .retain_mut(|c| c.opacity.step(dt) && c.opacity.value > 0.005);
         let mut moves = Vec::new();
         self.moving.retain_mut(|m| {
             if location(&m.window) != Some(m.mapped) {

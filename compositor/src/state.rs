@@ -495,7 +495,7 @@ impl Skew {
         self.space.unmap_elem(window);
         self.targets.retain(|(w, _)| w != window);
         self.borders.forget(window);
-        self.anim.forget(window);
+        self.anim.close(window, self.theme.theme.motion);
         if self.is_visible(idx) {
             self.apply_layout();
         }
