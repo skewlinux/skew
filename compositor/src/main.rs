@@ -1,3 +1,4 @@
+mod border;
 mod config;
 mod cursor;
 mod drm;
@@ -11,6 +12,7 @@ mod ipc;
 mod keymap;
 mod layer_shell;
 mod layout;
+mod render;
 mod scale;
 mod state;
 mod theme;

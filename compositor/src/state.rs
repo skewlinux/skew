@@ -100,6 +100,8 @@ pub struct Skew {
     pub previous_active: usize,
     /// Target geometry from the last arrange (reported over IPC).
     pub targets: Vec<(Window, Rect)>,
+    /// Borders around tiled windows (drawn by the backends).
+    pub borders: crate::border::Borders,
 
     pub compositor_state: CompositorState,
     pub xdg_shell_state: XdgShellState,
@@ -208,6 +210,7 @@ impl Skew {
             visible: Vec::new(),
             previous_active: 0,
             targets: Vec::new(),
+            borders: Default::default(),
             compositor_state,
             xdg_shell_state,
             shm_state,
@@ -366,7 +369,22 @@ impl Skew {
         placements.sort_by_key(|p| (!p.tiled, if p.tiled { 0 } else { stack_pos(p) }));
 
         self.targets.clear();
-        for p in placements {
+        let bw = self.config.border_width;
+        let mut framed = Vec::new();
+        for mut p in placements {
+            // Tiled windows give up `bw` on each side for the border, so
+            // gaps look the same with or without one. Tiny tiles keep at
+            // least 1px of window.
+            if p.tiled && bw > 0 {
+                let inset = bw.min((p.rect.w - 1) / 2).min((p.rect.h - 1) / 2).max(0);
+                p.rect = Rect {
+                    x: p.rect.x + inset,
+                    y: p.rect.y + inset,
+                    w: p.rect.w - 2 * inset,
+                    h: p.rect.h - 2 * inset,
+                };
+                framed.push((p.window.clone(), p.rect));
+            }
             p.window.configure_rect(p.rect, p.tiled);
             // Space locations are in window-geometry coordinates: Smithay
             // subtracts the client's CSD/shadow offset itself when rendering.
@@ -374,6 +392,7 @@ impl Skew {
                 .map_element(p.window.clone(), (p.rect.x, p.rect.y), false);
             self.targets.push((p.window, p.rect));
         }
+        self.borders.set(bw, framed);
         self.update_focus();
     }
 
@@ -433,6 +452,7 @@ impl Skew {
         self.workspaces[idx].remove(window);
         self.space.unmap_elem(window);
         self.targets.retain(|(w, _)| w != window);
+        self.borders.forget(window);
         if self.is_visible(idx) {
             self.apply_layout();
         }

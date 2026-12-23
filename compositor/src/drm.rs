@@ -25,17 +25,11 @@ use smithay::{
         },
         egl::{EGLContext, EGLDisplay},
         libinput::{LibinputInputBackend, LibinputSessionInterface},
-        renderer::{
-            element::surface::WaylandSurfaceRenderElement, gles::GlesRenderer, ImportDma,
-            ImportMemWl,
-        },
+        renderer::{gles::GlesRenderer, ImportDma, ImportMemWl},
         session::{libseat::LibSeatSession, Event as SessionEvent, Session},
         udev::{all_gpus, primary_gpu, UdevBackend, UdevEvent},
     },
-    desktop::{
-        layer_map_for_output,
-        space::{space_render_elements, SpaceRenderElements},
-    },
+    desktop::layer_map_for_output,
     output::{Mode, Output, PhysicalProperties, Scale},
     reexports::{
         calloop::{
@@ -46,11 +40,13 @@ use smithay::{
         input::Libinput,
         rustix::fs::OFlags,
     },
-    render_elements,
     utils::DeviceFd,
 };
 
-use crate::{cursor::CursorRenderElement, state::Skew};
+use crate::{
+    render::{output_elements, OutputElement},
+    state::Skew,
+};
 
 /// Scanout formats, preferred first (8-bit; 10-bit comes with HDR work).
 const COLOR_FORMATS: [Fourcc; 2] = [Fourcc::Argb8888, Fourcc::Xrgb8888];
@@ -59,12 +55,6 @@ type Allocator = GbmAllocator<DrmDeviceFd>;
 type Exporter = GbmFramebufferExporter<DrmDeviceFd>;
 type Manager = DrmOutputManager<Allocator, Exporter, (), DrmDeviceFd>;
 type Surface = DrmOutput<Allocator, Exporter, (), DrmDeviceFd>;
-
-render_elements! {
-    pub OutputElement<=GlesRenderer>;
-    Cursor=CursorRenderElement<GlesRenderer>,
-    Space=SpaceRenderElements<GlesRenderer, WaylandSurfaceRenderElement<GlesRenderer>>,
-}
 
 struct Head {
     connector: connector::Handle,
@@ -366,31 +356,11 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
         return;
     }
     let output = head.output.clone();
-    let Some(geo) = state.space.output_geometry(&output) else {
+    if state.space.output_geometry(&output).is_none() {
         return;
-    };
-    let scale = output.current_scale().fractional_scale();
+    }
     let elapsed = state.start_time.elapsed();
-
-    let mut elements: Vec<OutputElement> = Vec::new();
-    let pointer = state
-        .seat
-        .get_pointer()
-        .expect("seat has pointer")
-        .current_location();
-    if geo.to_f64().contains(pointer) {
-        elements.extend(
-            state
-                .cursor
-                .elements(&mut b.renderer, pointer - geo.loc.to_f64(), scale, elapsed)
-                .into_iter()
-                .map(OutputElement::Cursor),
-        );
-    }
-    match space_render_elements(&mut b.renderer, [&state.space], &output, 1.0) {
-        Ok(space) => elements.extend(space.into_iter().map(OutputElement::Space)),
-        Err(err) => tracing::warn!(?err, "no space elements"),
-    }
+    let elements = output_elements(state, &mut b.renderer, &output);
 
     let background = state.theme.background();
     let queued =

@@ -169,7 +169,8 @@ if shutil.which("Xwayland") and shutil.which("xterm"):
                 "xterm mapped through Xwayland", timeout=15)
     msg("layout tiling")
     o = windows()[0]["output"]
-    ws = settle(lambda ws: matches(ws["windows"][0]) and ws["windows"][0]["actual"]["w"] == o["w"] - 16,
+    # Default outer gap 8 and border 2 on each side (the border is inset into the tile).
+    ws = settle(lambda ws: matches(ws["windows"][0]) and ws["windows"][0]["actual"]["w"] == o["w"] - 2 * 8 - 2 * 2,
                 "X11 window tiled to full width")
     msg("close")
     settle(lambda ws: not ws["windows"], "X11 window closed")
@@ -292,7 +293,7 @@ cfg = os.path.join(os.environ["XDG_CONFIG_HOME"], "skew", "compositor.toml")
 msg("workspace 1")
 with open(cfg, "w") as f:
     f.write('[layout]\nouter_gap = 30\n[keybindings.bind]\n"Super+B" = "layout floating"\n')
-ws = settle(lambda ws: ws["layout"] == "tiling" and min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30,
+ws = settle(lambda ws: ws["layout"] == "tiling" and min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30 + 2,  # gap + default border
             "config reload applies new gaps")
 s, _ = windows()
 assert s["config_error"] is None and s["config_path"] == cfg, s
@@ -303,7 +304,7 @@ while time.time() < end and windows()[0]["config_error"] is None:
     time.sleep(0.2)
 s, ws = windows()
 assert s["config_error"] and "outer_gap" in s["config_error"], s
-assert min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30, "bad config must not apply"
+assert min(w["target"]["x"] for w in ws["windows"] if not w["floating"]) == 30 + 2, "bad config must not apply"
 assert start_pids <= pids(), (pids(), start_pids)
 print("ok   live config reload; invalid file rejected, previous config kept")
 print("PASS")

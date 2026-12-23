@@ -80,9 +80,12 @@ M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
 2. M4: `forma` crate done (scheme.rs/theme.rs/shape.rs/motion.rs/color.rs, 17 tests);
    compositor `theme.rs` loads/polls theme.forma.toml, background follows it (verified:
    headless IPC stage + Xvfb pixel check #0E0E10 → light surface). IPC `theme` field.
-   Next: compositor-drawn borders for tiled windows (primary / outline-variant), then
-   rounded corners + shadows (GLES shader elements), then springs for open/close,
-   tiling rearrange and workspace switch.
+   Borders done: `border.rs` (solid-colour strips with stable ids, inset into the tile by
+   `layout.border_width`, default 2), shared `render.rs` element list for winit + drm.
+   Verified: unit tests, headless + nested smoke tests, Xvfb pixel check (focused
+   #FFB547, unfocused #45423D, gap #0E0E10, 8px gap + 4px border geometry).
+   Next: rounded corners + shadows (GLES shader elements, forma Corner tokens +
+   roundness), then springs for open/close, tiling rearrange and workspace switch.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

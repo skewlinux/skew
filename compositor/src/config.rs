@@ -76,6 +76,10 @@ pub struct Config {
     pub startup: Vec<String>,
     pub default_layout: LayoutKind,
     pub tiling: TilingParams,
+    /// Width of the compositor-drawn border around tiled windows, 0..=32
+    /// logical pixels (0 disables it). Drawn inside the tile, so gaps and
+    /// window positions do not depend on it.
+    pub border_width: i32,
     pub keyboard: KeyboardConfig,
     /// Start Xwayland for X11 apps (read at startup only).
     pub xwayland: bool,
@@ -97,6 +101,7 @@ impl Default for Config {
             startup: Vec::new(),
             default_layout: LayoutKind::Floating,
             tiling: TilingParams::default(),
+            border_width: crate::border::DEFAULT_WIDTH,
             keyboard: KeyboardConfig::default(),
             xwayland: true,
             scale: 1.0,
@@ -138,6 +143,7 @@ struct LayoutSection {
     outer_gap: Option<i32>,
     inner_gap: Option<i32>,
     master_ratio: Option<f32>,
+    border_width: Option<i32>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -356,6 +362,15 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
         c.tiling.master_ratio = r;
     }
 
+    if let Some(bw) = l.border_width {
+        if !(0..=32).contains(&bw) {
+            return Err(format!(
+                "{where_}: layout.border_width must be 0..=32, got {bw}"
+            ));
+        }
+        c.border_width = bw;
+    }
+
     let kb = file.keybindings;
     if let Some(p) = kb.preset {
         c.keymap = Preset::parse(&p).ok_or_else(|| {
@@ -489,6 +504,7 @@ mod tests {
             default = "tiling"
             outer_gap = 12
             master_ratio = 0.6
+            border_width = 3
             [keybindings]
             preset = "hyprland"
             [keybindings.bind]
@@ -511,6 +527,7 @@ mod tests {
             ),
             (12, 8, 0.6)
         );
+        assert_eq!(c.border_width, 3);
         assert_eq!(c.keymap, Preset::Hyprland);
         assert_eq!(c.keyboard.layout, "us,de");
         assert_eq!(c.keyboard.options.as_deref(), Some("grp:alt_shift_toggle"));
@@ -558,6 +575,7 @@ mod tests {
         for bad in [
             "[general]\nterminl = \"foot\"",                 // typo
             "[layout]\nouter_gap = -3",                      // range
+            "[layout]\nborder_width = 40",                   // range
             "[layout]\nmaster_ratio = 2.0",                  // range
             "[layout]\ndefault = \"spiral\"",                // enum
             "[keybindings]\npreset = \"amiga\"",             // preset

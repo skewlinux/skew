@@ -22,6 +22,7 @@ default = "floating"
 outer_gap = 8       # 0..=200
 inner_gap = 8       # 0..=200
 master_ratio = 0.55 # 0.1..=0.9
+border_width = 2    # 0..=32, border around tiled windows (0 = none), inset into the tile
 
 [keybindings]
 # skew (= Omarchy + extras), omarchy, hyprland, windows, macos

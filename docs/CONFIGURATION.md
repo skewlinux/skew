@@ -32,6 +32,11 @@ applies. The file is polled with the config: changes apply live, an invalid file
 keeps the previous theme (reported as `theme.error` in `msg state`), and deleting
 it restores the default.
 
+The compositor uses the theme for the background and for the border around tiled
+windows (`primary` on the focused window, `outline-variant` on the rest). The border
+width is `layout.border_width` in compositor.toml (default 2, 0 turns it off); it is
+taken from inside the tile, so gaps look the same with or without a border.
+
 ```toml
 name = "My theme"
 mode = "colors"          # colors (seed) | palette (handcrafted roles) | wallpaper
@@ -45,7 +50,7 @@ motion = "default"       # off | reduced | default | playful
 
 Text colours that fail WCAG 4.5:1 against their background are adjusted
 automatically. Wallpaper mode needs `skew-themed` (planned) to extract the seed.
-Currently the compositor uses the theme for its background only. Borders,
-corners, shadows and animations follow in M4.
+Rounded corners, shadows and animations (roundness and motion keys) are not used
+by the compositor yet; they follow in M4.
 
 Keyboard shortcuts: [KEYBINDINGS.md](KEYBINDINGS.md).

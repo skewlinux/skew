@@ -8,7 +8,6 @@ use smithay::{
         renderer::{damage::OutputDamageTracker, gles::GlesRenderer},
         winit::{self, WinitEvent},
     },
-    desktop::space::render_output,
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
     reexports::{
         calloop::EventLoop,
@@ -17,7 +16,7 @@ use smithay::{
     utils::Transform,
 };
 
-use crate::{cursor::CursorRenderElement, state::Skew};
+use crate::{render::output_elements, state::Skew};
 
 /// Host window title; scripts/nested-smoke-test.sh looks the window up by it.
 pub const NESTED_WINDOW_TITLE: &str = "Skew (nested)";
@@ -85,31 +84,22 @@ pub fn init(
                     rendered_scale = scale;
                 }
                 let elapsed = state.start_time.elapsed();
-                let pointer = state
-                    .seat
-                    .get_pointer()
-                    .expect("seat has pointer")
-                    .current_location();
                 let result =
                     backend
                         .bind()
                         .map_err(|e| e.to_string())
                         .and_then(|(renderer, mut fb)| {
-                            let cursor_elements =
-                                state.cursor.elements(renderer, pointer, scale, elapsed);
-                            render_output::<_, CursorRenderElement<GlesRenderer>, _, _>(
-                                &output,
-                                renderer,
-                                &mut fb,
-                                1.0,
-                                0,
-                                [&state.space],
-                                &cursor_elements,
-                                &mut damage_tracker,
-                                state.theme.background(),
-                            )
-                            .map(|r| r.damage.cloned())
-                            .map_err(|e| format!("{e:?}"))
+                            let elements = output_elements(state, renderer, &output);
+                            damage_tracker
+                                .render_output(
+                                    renderer,
+                                    &mut fb,
+                                    0,
+                                    &elements,
+                                    state.theme.background(),
+                                )
+                                .map(|r| r.damage.cloned())
+                                .map_err(|e| format!("{e:?}"))
                         });
                 match result {
                     Ok(damage) => {
