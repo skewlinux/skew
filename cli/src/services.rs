@@ -173,6 +173,19 @@ pub fn podman_rm_args(project: &Project, service: &Service) -> Result<Vec<String
     ])
 }
 
+/// `podman container inspect` argv printing only the container's state
+/// (running, exited, ...). Podman exits non-zero when the container does not exist.
+pub fn podman_state_args(project: &Project, service: &Service) -> Result<Vec<String>, String> {
+    validate_service(service)?;
+    Ok(vec![
+        "container".to_string(),
+        "inspect".to_string(),
+        "--format".to_string(),
+        "{{.State.Status}}".to_string(),
+        container_name(&project.name, &service.name),
+    ])
+}
+
 /// Finds an executable named `program` in the given PATH value.
 pub fn find_in_path(program: &str, path_var: Option<&OsString>) -> Option<PathBuf> {
     let path_var = path_var?;
@@ -275,6 +288,20 @@ mod tests {
         assert_eq!(publish_spec("8080:80"), "127.0.0.1:8080:80");
         assert_eq!(publish_spec("8080:80/udp"), "127.0.0.1:8080:80/udp");
         assert_eq!(publish_spec("0.0.0.0:8080:80"), "0.0.0.0:8080:80");
+    }
+
+    #[test]
+    fn state_argv_is_exact() {
+        assert_eq!(
+            podman_state_args(&project("shop"), &service("db")).unwrap(),
+            vec![
+                "container",
+                "inspect",
+                "--format",
+                "{{.State.Status}}",
+                "skew-shop-db"
+            ]
+        );
     }
 
     #[test]

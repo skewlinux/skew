@@ -8,7 +8,8 @@
 //! skew untrust [DIR]
 //! skew services list [DIR]
 //! skew services up [DIR]    # trusted projects only; podman run -d per service
-//! skew services down [DIR]  # trusted projects only; podman rm -f per service
+//! skew services down [DIR]  # podman rm -f per service (no trust needed)
+//! skew services status [DIR] # container state per service (reads only)
 //! ```
 //!
 //! Not yet implemented (designed in ROADMAP M8): `open`, `stop`, `export`, `restore`.
@@ -84,8 +85,13 @@ enum ServicesAction {
         #[arg(default_value = ".")]
         dir: PathBuf,
     },
-    /// Remove service containers with podman (trusted projects only).
+    /// Remove the project's service containers with podman (no trust needed).
     Down {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+    },
+    /// Show each service container's state (reads only).
+    Status {
         #[arg(default_value = ".")]
         dir: PathBuf,
     },
@@ -106,6 +112,7 @@ fn run(cli: Cli) -> Result<String, String> {
             ServicesAction::List { dir } => commands::services_list(&dir, &trust::store_path()?),
             ServicesAction::Up { dir } => commands::services_up(&dir, &trust::store_path()?),
             ServicesAction::Down { dir } => commands::services_down(&dir, &trust::store_path()?),
+            ServicesAction::Status { dir } => commands::services_status(&dir),
         },
     }
 }

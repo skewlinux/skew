@@ -210,6 +210,38 @@ fn require_podman() -> Result<std::path::PathBuf, String> {
     })
 }
 
+/// `skew services status`: each service's container state. Reads only, so it
+/// needs no trust.
+pub fn services_status(dir: &Path) -> Result<String, String> {
+    let loaded = project::load(dir)?;
+    if loaded.project.services.is_empty() {
+        return Ok("no services defined\n".to_string());
+    }
+    let podman = require_podman()?;
+    let mut out = String::new();
+    for service in &loaded.project.services {
+        let args = services::podman_state_args(&loaded.project, service)?;
+        let output = Command::new(&podman)
+            .args(&args)
+            .stderr(std::process::Stdio::null())
+            .output()
+            .map_err(|e| format!("cannot run {}: {e}", podman.display()))?;
+        let state = if output.status.success() {
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        } else {
+            "not created".to_string()
+        };
+        let _ = writeln!(
+            out,
+            "{}  {}  {}",
+            service.name,
+            services::container_name(&loaded.project.name, &service.name),
+            state
+        );
+    }
+    Ok(out)
+}
+
 /// Runs podman with an argv array. No shell is involved.
 fn run_podman(podman: &Path, args: &[String]) -> Result<(), String> {
     let status = Command::new(podman)
