@@ -21,7 +21,9 @@ cp -r "$SRC/calamares/." "$CONF/"
 ln -s /usr/share/calamares/qml "$CONF/qml"
 BR="$CONF/branding/skew"
 install -m 644 "$ROOT/branding/icons/hicolor/256x256/apps/skew-linux.png" "$BR/skew-bird.png"
-install -m 644 "$ROOT/branding/png/skew-lockup-640.png" "$BR/skew-lockup.png"
+# The lockup's wordmark is warm white (for dark backgrounds); Calamares'
+# welcome page is light, so it gets the lockup on the brand background.
+install -m 644 "$ROOT/branding/png/skew-lockup-dark-640.png" "$BR/skew-lockup.png"
 # packagechooser falls back to the branding directory for item images.
 install -m 644 "$BR/skew-bird.png" "$BR/shortcuts.png"
 install -m 644 "$BR/skew-bird.png" "$BR/browser.png"

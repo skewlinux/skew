@@ -1,0 +1,13 @@
+/*
+ * Skew Linux: Calamares stylesheet (loaded from the branding directory).
+ * The sidebar is dark (#0E0E10, branding.desc), but its About and Debug
+ * buttons keep the light application palette's dark text and vanish into
+ * it. Give them the sidebar text colour. Object names from Calamares 3.3
+ * (sidebarMenuApp, aboutButton, debugButton).
+ */
+#sidebarMenuApp QPushButton,
+#sidebarMenuApp QToolButton,
+#aboutButton,
+#debugButton {
+    color: #E8E6E3;
+}

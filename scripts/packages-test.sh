@@ -34,7 +34,8 @@ expected_files() {
     skew-plymouth-theme) echo usr/share/plymouth/themes/skew/skew.plymouth ;;
     skew-wallpapers) echo usr/share/backgrounds/skew/amber-horizon-bird.jpg ;;
     skew-installer) printf '%s\n' usr/bin/skew-install usr/lib/skew/installer/skew-apply \
-      usr/share/applications/skew-install.desktop ;;
+      usr/share/applications/skew-install.desktop usr/share/skew/installer/branding/skew/stylesheet.qss \
+      usr/share/skew/installer/branding/skew/skew-lockup.png ;;
     skew-snapshots) printf '%s\n' usr/sbin/skew-snapshots-setup usr/sbin/skew-rollback \
       etc/grub.d/15_skew_snapshots usr/lib/systemd/system/skew-snapshot-menu.path ;;
     skew-apt-config) printf '%s\n' etc/apt/sources.list.d/skew-backports.sources \
