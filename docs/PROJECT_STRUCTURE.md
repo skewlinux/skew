@@ -28,6 +28,7 @@ distro/plymouth/           Boot splash theme, .deb builder, X11 test, frame sour
 distro/image/              Debian 13 test-VM image builder and QEMU runner
 distro/rootfs/             Files overlaid on the image (os-release, issue)
 docs/                      Architecture, decisions, roadmap, design, building
+  plans/                    Proposals for future milestones (not implemented)
 .github/handoff.md         Current state for the next session
 AGENTS.md                  Permanent agent instructions
 ```

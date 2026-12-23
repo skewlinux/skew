@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `skew-session` launcher and wayland-sessions entry; greetd login path verified in the test VM (`SKEW_VM_GREETD=1`).
 - DRM/KMS backend (`--backend drm`): real session with libseat, libinput, VT switching and monitor hotplug; VM test mode in the image builder.
 - Headless backend (`--backend headless`, repeatable `--output WxH`) for CI and multi-output tests; IPC lists outputs and layer surfaces.
 - `skew-compositor`: nested Smithay compositor with per-workspace floating and

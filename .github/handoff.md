@@ -8,7 +8,7 @@ Skew Bridge, Skew Play, `skew` CLI, D-Bus `org.skewlinux.*`. The repo now lives 
 github.com/skewlinux/skew (branch `main`); mateimmo14/VeyraOS is the old home.
 
 ## Current milestone
-M2 compositor foundations: **in progress** (docs/ROADMAP.md).
+M3 real session: **done**. Next: M4 Forma in the compositor (docs/ROADMAP.md).
 
 ## Implemented (verified)
 - `skew-compositor` (Rust, Smithay 0.7.1, winit nested backend): xdg-shell, popups,
@@ -71,23 +71,22 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. M3 in progress. Done: `drm.rs` (`--backend drm`): libseat session, primary GPU, all
-   connected monitors (preferred mode, left to right), libinput (relative pointer clamped
-   to outputs), Ctrl+Alt+Fn VT switch, udev hotplug rescan. VERIFIED in the Debian 13 VM
-   (QEMU TCG, virtio-vga 1280x800, seatd): foot shown, keyboard typing, mouse, Super+Enter,
-   VT switch to tty2 and back with redraw. Untested: real GPUs/NVIDIA, multi-monitor,
-   hotplug, HiDPI.
-   Per-output workspaces done (`state.rs` `visible`, `sync_outputs`, `focus_output_at`):
-   workspaces are global, each output shows one; switching to a workspace shown elsewhere
-   focuses that output; pointer crossing outputs moves focus. Verified in the headless
-   test (two outputs). Next: greetd session + `skew-session` launcher, then multi-monitor
-   in the VM (two virtio heads).
-Release plan (ROADMAP v1.0): first public release is v1.0; pushing to a `deploy` branch
-builds amd64 + arm64 ISOs and publishes the release. Tell the owner BEFORE the first v1
-deploy so they can set up the Vercel mirror; Skew APT repo on Vercel (separate repo, owner's domain; pending).
-Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (no direct
-shortcut; M5, optional interim launcher menu if the owner wants it); theme engine with three personalisation modes (D-015, M4/M6);
-installer browser choice Chromium/Chrome (M7).
+1. M3 done: `drm.rs` (`--backend drm`: libseat, primary GPU, all connected monitors,
+   libinput, VT switch, udev hotplug), per-output workspaces, `distro/session/`
+   (`skew-session` + wayland-sessions entry; backend auto-detects winit/drm).
+   VERIFIED in the Debian 13 VM: root+seatd service, and greetd autologin as user
+   `skew` through logind (foot shown as skew@skew-vm). Untested: real GPUs/NVIDIA,
+   real multi-monitor, hotplug, HiDPI.
+2. Next: M4. Start with the `forma` token crate (docs/DESIGN.md) and wire the
+   compositor background/border colours to it, then rounded corners/borders/shadows,
+   then the spring animation engine with reduced motion.
+Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
+amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
+are plain APT; Vercel serves signed indexes and 302s `pool/` to GitHub Release assets.
+v2.0: Skew Code (separate `skew-code` repo, docs/plans/skew-code.md, D-016), deferred.
+Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (M5);
+theme engine with three personalisation modes (D-015, M4/M6); installer browser
+choice Chromium/Chrome (M7).
 
 ## Commands
 ```bash

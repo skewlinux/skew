@@ -80,6 +80,12 @@ sudo SKEW_VM_COMPOSITOR=$PWD/target/release/skew-compositor distro/image/build-v
 distro/image/run-vm.sh target/vm skew.session
 ```
 
+Add `SKEW_VM_GREETD=1` to test the real login path instead: greetd autologs in
+the test user `skew` (password `skew`, test image only) on VT7 and runs
+`skew-session`, which starts the compositor through logind without root. Boot
+without `skew.session`; the session log is
+`/home/skew/.local/state/skew/session.log` in the image.
+
 Build dependencies for the DRM backend: `libseat-dev libinput-dev libudev-dev
 libgbm-dev libdrm-dev libegl-dev`.
 

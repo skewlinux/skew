@@ -102,3 +102,12 @@ and restore-defaults. The bird's geometry is fixed; its colour may follow the th
 Engine: the `forma` crate (D-011) inside `skew-themed`, published over D-Bus
 (docs/DESIGN.md §3). Audit at time of decision: spec only, no engine code exists yet;
 compositor colours (background) are still constants pending M4.
+
+## D-016 Skew Code is a separate v2.0 project — Proposed
+
+Owner request: a native AI coding agent harness, planned for Skew Linux 2.0.0 and
+not part of v1 scope. It lives in its own `skew-code` repository so other
+distributions can use it; the command is `skew-code`, aliased to `skew code` on
+Skew, and packages come from the Skew APT mirror. The implementation details in
+docs/plans/skew-code.md are preliminary. The language (Go proposed, while the rest
+of Skew is Rust) is decided at kickoff.
