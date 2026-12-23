@@ -57,26 +57,10 @@ Item {
                 color: Forma.onSurface
             }
 
-            // Service unreachable or a rejected change: say so plainly.
-            FormaSurface {
-                visible: Theme.lastError !== ""
-                Layout.fillWidth: true
-                implicitHeight: errorText.implicitHeight + Forma.space3 * 2
-                level: 0
-                fillColor: Forma.errorContainer
-                borderWidth: 0
-                Text {
-                    id: errorText
-                    x: Forma.space3
-                    y: Forma.space3
-                    width: column.width - Forma.space3 * 2
-                    wrapMode: Text.Wrap
-                    text: Theme.available ? Theme.lastError
-                                          : "The theme service (org.skewlinux.Theme1) is not available: " + Theme.lastError
-                    font.family: Forma.fontFamily
-                    font.pixelSize: Forma.bodyMedium
-                    color: Forma.onErrorContainer
-                }
+            ErrorBanner {
+                message: Theme.lastError === "" ? ""
+                       : Theme.available ? Theme.lastError
+                       : "The theme service (org.skewlinux.Theme1) is not available: " + Theme.lastError
             }
 
             // ── Colours ──────────────────────────────────────────────────
@@ -229,47 +213,5 @@ Item {
     Connections {
         target: Theme
         function onThemeChanged() { roundSlider.value = Theme.roundness }
-    }
-
-    component SectionTitle: ColumnLayout {
-        property alias text: title.text
-        property string detail: ""
-        Layout.fillWidth: true
-        Layout.topMargin: Forma.space2
-        spacing: Forma.space1
-        Text {
-            id: title
-            font.family: Forma.fontFamily
-            font.pixelSize: Forma.titleMedium
-            font.weight: Font.DemiBold
-            color: Forma.onSurface
-        }
-        Text {
-            visible: text !== ""
-            text: parent.detail
-            font.family: Forma.fontFamily
-            font.pixelSize: Forma.bodySmall
-            color: Forma.onSurfaceVariant
-        }
-    }
-
-    component SettingRow: RowLayout {
-        property alias label: rowLabel.text
-        default property alias control: holder.data
-        Layout.fillWidth: true
-        spacing: Forma.space4
-        Text {
-            id: rowLabel
-            Layout.preferredWidth: 120
-            font.family: Forma.fontFamily
-            font.pixelSize: Forma.bodyLarge
-            color: Forma.onSurface
-        }
-        Item {
-            id: holder
-            Layout.fillWidth: true
-            implicitHeight: childrenRect.height
-            implicitWidth: childrenRect.width
-        }
     }
 }

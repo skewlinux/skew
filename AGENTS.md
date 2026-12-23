@@ -143,5 +143,7 @@ important to the user.
   ./scripts/headless-smoke-test.sh # no X/GPU: headless backend, two outputs
   ./scripts/shell-smoke-test.sh    # runtime test: skew-shell modes, menus, search, gallery
   ./scripts/theme-dbus-test.sh     # org.skewlinux.Theme1 D-Bus service (private bus)
-  ./scripts/control-smoke-test.sh  # Skew Control Appearance page (real clicks)
+  ./scripts/control-smoke-test.sh  # Skew Control pages (real clicks)
+  ./scripts/settings-dbus-test.sh  # org.skewlinux.Settings1 (private bus, headless compositor)
+  (cd settingsd && go vet ./... && go test ./...)
   ```

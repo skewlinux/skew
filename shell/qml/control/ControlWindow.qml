@@ -18,7 +18,9 @@ Window {
     color: Forma.surface
 
     readonly property var pages: [
-        { key: "appearance", label: "Appearance", source: "AppearancePage.qml" }
+        { key: "appearance", label: "Appearance", source: "AppearancePage.qml" },
+        { key: "desktop",    label: "Desktop",    source: "DesktopPage.qml" },
+        { key: "keyboard",   label: "Keyboard",   source: "KeyboardPage.qml" }
     ]
     property int currentPage: Math.max(0, pages.findIndex(p => p.key === initialPage))
 

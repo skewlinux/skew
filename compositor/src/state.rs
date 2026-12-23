@@ -770,11 +770,15 @@ impl Skew {
         self.config_error = None;
         self.config_stamp = config_stamp(&self.config);
         self.set_output_scale(self.config.scale);
-        if mode_changed {
-            self.mode = self.config.mode;
-        }
         self.apply_all_decorations();
         self.apply_layout();
+        // `general.mode` edited in the file (by hand or by skew-settingsd) is a
+        // real mode switch: layouts, decorations and the shell profile follow,
+        // exactly as for the IPC/shell request.
+        if mode_changed {
+            self.set_mode(self.config.mode);
+            self.sync_shell();
+        }
         Ok(())
     }
 

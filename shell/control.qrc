@@ -17,6 +17,12 @@
         <file>qml/control/AppearancePage.qml</file>
         <file>qml/control/WallpaperTile.qml</file>
         <file>qml/control/ColorSwatch.qml</file>
+        <file>qml/control/ControlPage.qml</file>
+        <file>qml/control/SectionTitle.qml</file>
+        <file>qml/control/SettingRow.qml</file>
+        <file>qml/control/ErrorBanner.qml</file>
+        <file>qml/control/DesktopPage.qml</file>
+        <file>qml/control/KeyboardPage.qml</file>
     </qresource>
     <qresource prefix="/branding">
         <file alias="skew-bird.svg">../branding/svg/skew-bird.svg</file>

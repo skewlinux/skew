@@ -1,0 +1,5 @@
+# Session D-Bus activation: the bus starts skew-settingsd on first use
+# (Skew Control), so it never needs autostart.
+[D-BUS Service]
+Name=org.skewlinux.Settings1
+Exec=/usr/bin/skew-settingsd

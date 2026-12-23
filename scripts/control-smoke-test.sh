@@ -21,6 +21,7 @@ cleanup() {
   [ -n "$XP" ] && kill "$XP" 2>/dev/null || true
   [ -n "$BUSPID" ] && kill "$BUSPID" 2>/dev/null || true
   pkill -f "$PWD/target/debug/skew-themed serve" 2>/dev/null || true
+  pkill -f "$W/skew-settingsd" 2>/dev/null || true
   rm -rf "$W"
 }
 trap cleanup EXIT
@@ -31,6 +32,9 @@ export SKEW_WALLPAPER_DIRS=$PWD/distro/wallpapers/images
 mkdir -p "$W/config" "$W/home" "$W/svc"
 sed "s#/usr/bin/skew-themed#$PWD/target/debug/skew-themed#" \
   distro/session/dbus/org.skewlinux.Theme1.service >"$W/svc/org.skewlinux.Theme1.service"
+(cd settingsd && go build -o "$W/skew-settingsd" .)
+sed "s#/usr/bin/skew-settingsd#$W/skew-settingsd#" \
+  distro/session/dbus/org.skewlinux.Settings1.service >"$W/svc/org.skewlinux.Settings1.service"
 cat >"$W/bus.conf" <<EOF
 <busconfig><type>session</type><listen>unix:tmpdir=$W</listen><servicedir>$W/svc</servicedir>
 <policy context="default"><allow send_destination="*" eavesdrop="true"/>
@@ -48,7 +52,7 @@ CP=$!
 export DISPLAY=$DISPLAY_NUM
 theme="$XDG_CONFIG_HOME/skew/theme.forma.toml"
 
-fail() { echo "FAIL: $*"; grep -i "qml\|error" "$W/comp.log" | head -20; exit 1; }
+fail() { echo "FAIL: $*"; grep "qrc:\|QML" "$W/comp.log" | head -20; exit 1; }
 shot() {
   [ -n "${SKEW_SAVE_SCREENSHOTS:-}" ] || return 0
   mkdir -p "$SKEW_SAVE_SCREENSHOTS"
@@ -74,14 +78,14 @@ xdotool mousemove 300 15 click --repeat 2 --delay 80 1
 sleep 2
 shot start
 
-click 488 209; expect "Light appearance" 'appearance = "light"'
-click 709 273; expect "teal accent preset" 'seed = "#2BB3A3"'
+click 508 209; expect "Light appearance" 'appearance = "light"'
+click 729 273; expect "teal accent preset" 'seed = "#2BB3A3"'
 expect "accent switches to colors mode" 'mode = "colors"'
-click 641 337; expect "Expressive style" 'variant = "expressive"'
-xdotool mousemove 571 447 mousedown 1 mousemove 500 447 mousemove 450 447 mousemove 420 447 mouseup 1
+click 661 337; expect "Expressive style" 'variant = "expressive"'
+xdotool mousemove 591 447 mousedown 1 mousemove 520 447 mousemove 470 447 mousemove 440 447 mouseup 1
 expect "roundness slider (one write per drag)" 'roundness = 0.15'
-click 435 505; expect "motion Off" 'motion = "off"'
-click 873 273
+click 455 505; expect "motion Off" 'motion = "off"'
+click 893 273
 xdotool type --delay 50 '3366CC'
 xdotool key Return
 expect "custom hex accent" 'seed = "#3366CC"'
@@ -96,4 +100,22 @@ grep -q '^name = ' "$theme" || fail "wallpaper tile click did not apply a palett
 echo "ok   wallpaper tile applies its palette ($(grep '^name = ' "$theme"))"
 expect "roundness survives a wallpaper change" 'roundness = 0.15'
 shot wallpaper
+
+# Desktop page (org.skewlinux.Settings1 → compositor.toml).
+conf="$XDG_CONFIG_HOME/skew/compositor.toml"
+expect_conf() {
+  for _ in $(seq 30); do
+    grep -qx "$2" "$conf" 2>/dev/null && { echo "ok   $1"; return; }
+    sleep 0.2
+  done
+  fail "$1: expected '$2' in compositor.toml, got: $(tr '\n' ' ' <"$conf" 2>/dev/null)"
+}
+# Keyboard page.
+click 110 205
+click 267 247; expect_conf "Keyboard page: Omarchy preset" 'preset = "omarchy"'
+shot keyboard
+# Desktop page last: Tiling re-lays out this very window.
+click 110 165
+click 613 190; expect_conf "Desktop page: Tiling mode" 'mode = "tiling"'
+sleep 2; shot desktop  # the compositor polls the file once a second
 echo "control-smoke-test: PASS"

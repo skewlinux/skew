@@ -5,6 +5,7 @@
 #include "FormaSpring.h"
 #include "FormaTokens.h"
 #include "SkewSvgProvider.h"
+#include "SettingsClient.h"
 #include "ThemeClient.h"
 
 #include <QCommandLineParser>
@@ -27,7 +28,7 @@ int main(int argc, char* argv[]) {
     parser.addHelpOption();
     // `--section` is what the shell passes (SessionActions::openSettings); an
     // unknown section (e.g. "general") opens the first page.
-    QCommandLineOption pageOpt(QStringLiteral("section"), QStringLiteral("Page to open: appearance."),
+    QCommandLineOption pageOpt(QStringLiteral("section"), QStringLiteral("Page to open: appearance, desktop or keyboard."),
                                QStringLiteral("section"), QStringLiteral("appearance"));
     parser.addOption(pageOpt);
     parser.process(app);
@@ -38,15 +39,18 @@ int main(int argc, char* argv[]) {
     qmlRegisterType<FormaSpring>("Skew.Forma", 1, 0, "FormaSpring");
 
     ThemeClient theme(&tokens);
+    SettingsClient settings;
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("Theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("Settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("initialPage"), parser.value(pageOpt));
     engine.load(QUrl(QStringLiteral("qrc:/qml/control/ControlWindow.qml")));
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
     theme.start();
+    settings.start();
     return app.exec();
 }

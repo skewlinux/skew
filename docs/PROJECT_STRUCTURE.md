@@ -12,6 +12,8 @@ themed/                    skew-themed: wallpaper seed extraction (image decodin
                            file writes (atomic), CLI: wallpaper/colors/show/reset (M6)
   src/ops.rs               Theme changes shared by the CLI and the D-Bus service
   src/service.rs           `serve`: org.skewlinux.Theme1 on the session bus (zbus)
+settingsd/                 skew-settingsd (Go, godbus): org.skewlinux.Settings1 over
+                           compositor.toml; schema.go, tomledit.go (comment-preserving edits)
 compositor/                skew-compositor (Rust, Smithay)
   src/theme.rs             Active theme: loads/polls theme.forma.toml
   src/anim.rs              Spring motion for tiled windows on layout changes
@@ -41,7 +43,7 @@ compositor/                skew-compositor (Rust, Smithay)
 protocols/                 Wayland protocol XMLs (`skew-shell-v1.xml`, `wlr-layer-shell-unstable-v1.xml`)
 shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend) and `skew-control`
   src/control/             Skew Control: main, ThemeClient (org.skewlinux.Theme1 over QtDBus)
-  qml/control/             Skew Control window and pages (Appearance)
+  qml/control/             Skew Control window and pages (Appearance, Desktop, Keyboard)
   control.qrc, data/       Skew Control resources and .desktop entry
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
   src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models

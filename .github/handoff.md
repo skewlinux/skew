@@ -13,6 +13,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
   - `skew-wallpapers` package: all 48 official wallpapers, each with a `.forma.toml`; default Amber Horizon (Bird).
   - **Forma title bars** (`compositor/src/decor.rs`): floating windows of xdg-decoration clients (foot, Qt) and X11 windows that want WM decorations get a compositor bar (Classic 34px, Modern/Tiling 28px) inside one rounded frame with shadow; drag = move, double-click/maximize button = maximize/restore, close button, 6px resize band outside the frame, resize cursors. GTK/libadwaita keep their CSD (themed by the GTK export). D-017.
   - **Skew Control** (`skew-control`, `shell/src/control/`, `shell/qml/control/`): Appearance page over Theme1 (wallpaper grid of all installed wallpapers, sorted base-before-variants; dark/light; accent: wallpaper chip, 8 presets, hex field; style; roundness slider writes once per gesture via new `FormaSlider.committed`; motion; restore defaults). Colours come from Theme1's `Colors` (a{ss}) so it matches the desktop. Shell + control share the static `skew-forma-qt` lib. Shell search lost the Keyboard/Displays entries until those pages exist. Verified by `scripts/control-smoke-test.sh` (9 checks, real clicks under the nested compositor; PASS).
+  - **`skew-settingsd`** (`settingsd/`, Go + godbus, `org.skewlinux.Settings1`, D-Bus activated via `distro/session/dbus/org.skewlinux.Settings1.service`): schema of 14 `compositor.toml` keys, one-line in-place edits with parse-back check (refuses layouts it can't edit safely), seeds the user file from `/etc/skew/compositor.toml`, `Changed(a{sv})` incl. hand edits, CLI `list/get/set`. Compositor fix: file mode changes now call `set_mode` + `sync_shell`. Skew Control Desktop page (mode, gaps, border, terminal/browser) and Keyboard page (preset radios, layouts, options, repeat). Verified: `go test` (5 tests), `scripts/settings-dbus-test.sh` (12 checks vs. headless compositor), `scripts/control-smoke-test.sh` (11 checks incl. both pages); live Tiling switch confirmed by screenshot.
   - **`org.skewlinux.Theme1`** (`skew-themed serve`, `themed/src/service.rs`, D-018): D-Bus activated session service (`distro/session/dbus/org.skewlinux.Theme1.service`, installed by the VM image builder). Properties Name/Mode/Appearance/Variant/Seed/Wallpaper/Roundness/Motion; `SetWallpaper`/`SetColor`/`SetAppearance`/`SetVariant`/`SetRoundness`/`SetMotion`/`Reset`/`Wallpapers`; `PropertiesChanged` on every change incl. CLI edits (1 s mtime poll); exits when the bus goes away. CLI and service share `themed/src/ops.rs`. Interface in `docs/ARCHITECTURE.md` §2. Verified by `scripts/theme-dbus-test.sh` (private dbus-daemon, 12 checks PASS); shell-smoke PASS after the CLI refactor.
 
 ## Verified working
@@ -60,8 +61,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. Wallpaper grain: owner finds the official wallpapers grainy on real hardware. Denoise test on Amber Horizon (Bird) (`convert -selective-blur 0x5+6%`, flat-area noise 2.0 → 0.7, file 2.1 MB → 0.3 MB) sent for approval; apply to all 48 (regenerate `manifest.json` checksums if any) once approved.
-2. M6 next: `skew-settingsd` (Go, `org.skewlinux.Settings1`: desktop mode, keyboard preset) + Keyboard page; then notifications and portal backend.
+1. Wallpaper grain (owner approved "apply to all 48"): batch running with `selective-blur 0x10+4%` ×2 + Gaussian dither 0.0025 in 16-bit, JPEG q95 4:4:4 (script and backups in the session scratchpad; if lost, rerun from git's originals). Swap the 48 files in `distro/wallpapers/images/`, spot-check, commit. No checksums in `manifest.json`.
+2. M6 remaining: notifications (`org.freedesktop.Notifications` server in the shell) and the portal backend; then mark M6 done.
 
 ## Commands
 ```bash
@@ -71,7 +72,9 @@ cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
 ./scripts/headless-smoke-test.sh
 ./scripts/nested-smoke-test.sh
 ./scripts/theme-dbus-test.sh      # org.skewlinux.Theme1 on a private session bus
-./scripts/control-smoke-test.sh   # Skew Control Appearance page, real clicks (Xvfb + xdotool)
+./scripts/control-smoke-test.sh   # Skew Control pages, real clicks (Xvfb + xdotool)
+./scripts/settings-dbus-test.sh   # org.skewlinux.Settings1 vs. a headless compositor
+(cd settingsd && go vet ./... && go test ./...)
 SKEW_SAVE_SCREENSHOTS=/tmp/skew-m5-shots ./scripts/shell-smoke-test.sh
 ```
 

@@ -30,8 +30,8 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 |---|---|---|---|
 | `skew-compositor` | Rust/Smithay | Windows, workspaces, layout policies, rendering, animations, input, outputs | Wayland (std + `skew-shell-v1` private protocol), IPC socket (debug), D-Bus (config) |
 | Skew Shell `[partial: v0]` | Qt6/QML | Panels, dock, launcher/search, system menu, component gallery (notifications/OSDs/lock screen planned) | Wayland layer-shell, `skew-shell-v1` (foreign-toplevel, ext-workspace, D-Bus planned) |
-| Skew Control `[partial]` | Qt6/QML (`shell/`, shares Forma QML components via the `skew-forma-qt` library) | Settings app; Appearance page (wallpaper picker, dark/light, accent, style, roundness, motion) | D-Bus `org.skewlinux.Theme1` (Settings1 planned) |
-| `skew-settingsd` | Go | Reads/writes TOML config, validation, change signals | D-Bus `org.skewlinux.Settings1` |
+| Skew Control `[partial]` | Qt6/QML (`shell/`, shares Forma QML components via the `skew-forma-qt` library) | Settings app: Appearance, Desktop (mode, gaps, border, default apps) and Keyboard (preset, layouts, options, repeat) pages | D-Bus `org.skewlinux.Theme1`, `org.skewlinux.Settings1` |
+| `skew-settingsd` `[impl]` | Go (`settingsd/`) | Typed, validated access to `compositor.toml` (mode, keyboard, preset, gaps, default apps); one-line in-place edits keep comments | D-Bus `org.skewlinux.Settings1` |
 | `skew-themed` `[impl]` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/terminal; Qt planned) | D-Bus `org.skewlinux.Theme1` (D-018), generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
 | `skew` CLI / Studio | Go + Qt | `skew.toml` projects, toolchains, containers | D-Bus, Podman API |
@@ -54,6 +54,21 @@ Object `/org/skewlinux/Theme1` on the session bus, served by `skew-themed serve`
 - Invalid input fails with `org.freedesktop.DBus.Error.InvalidArgs` and leaves the
   theme untouched. Every change, including CLI/editor edits, emits one
   `PropertiesChanged` with all properties.
+
+### `org.skewlinux.Settings1` **[impl]** (D-018)
+Object `/org/skewlinux/Settings1` on the session bus, served by `skew-settingsd`
+(D-Bus activated, exits with its bus). Keys are dotted `compositor.toml` paths.
+- `GetAll() → a{sv}`, `Get(s key) → v`, `Set(s key, v value)`,
+  `Schema() → a(sssdd)` (key, kind, comma-separated choices, min, max).
+- Signal `Changed(a{sv})`: all values, after every change, including hand edits
+  (1 s poll).
+- Keys: `general.mode|terminal|browser|scale`, `keybindings.preset`,
+  `input.keyboard.layout|variant|options|repeat_rate|repeat_delay`,
+  `layout.outer_gap|inner_gap|border_width|master_ratio`; ranges match
+  `compositor/src/config.rs`. Invalid values fail with `InvalidArgs`.
+- A write changes one line (or adds one) and must parse back to the new value
+  before it replaces the file; otherwise it is refused and the file is untouched.
+  The first write seeds the user file from `/etc/skew/compositor.toml`.
 
 ## 3. Compositor design
 
