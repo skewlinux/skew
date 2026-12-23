@@ -22,6 +22,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - **M7 (Distribution)**: **In progress**.
   - **Debian packages** (`distro/packages/`): skew-compositor, skew-shell, skew-themed, skew-settingsd (any), skew-session, skew-installer (all), plus skew-plymouth-theme and skew-wallpapers; `distro/packages/build-in-trixie.sh` builds every `.github/packages.tsv` row in a debootstrap trixie chroot (root + network; `SKEW_EXTRA_CA=<pem>` behind a TLS proxy); Rust pinned 1.97.0. Verified: all build on Debian 13; clean minbase install resolves every dependency, binaries run; Debian-built compositor + shell render through upstream LayerShellQt 6.3. Not verified: arm64, the GitHub workflow run.
   - **Installer** (D-021, `distro/installer/`, package skew-installer): Calamares 3.3.14 loaded with `calamares -c /usr/share/skew/installer` (reuses calamares-settings-debian's helper jobs), Skew branding, `packagechooser@shortcuts` + `packagechooser@browser`, `shellprocess@skew-apply` → `/usr/lib/skew/installer/skew-apply <root> <user> <preset> <browser>`; greetd via the displaymanager module; ext4 default; `skew-install` launcher (sudo, Wayland env). Verified: Calamares loads the config nested under skew-compositor, both pages render, real clicks store `packagechooser_shortcuts`/`_browser`; skew-apply against a Debian 13 tree for chromium/chrome/none (Chrome: bootstrap keyring removed after Chrome's postinst takes over, `apt update` clean) and bad input. Not verified: a full install from the ISO.
+  - **Snapshots + rollback** (D-022, `distro/snapshots/`, package skew-snapshots): installer Btrfs layout `@ @home @snapshots @var_log` (`mount.conf`), `shellprocess@skew-snapshots` runs `skew-snapshots-setup --first-snapshot` in the target; `skew-rollback <n>|undo|clean|list` swaps the `@` subvolume (Debian GRUB/fstab hard-code subvol=@, so `snapper rollback` can't work). Verified: `sudo scripts/snapshots-test.sh target/trixie-clean` PASS (7 checks on real Btrfs). Not verified: GRUB boot of a rolled-back system, the Calamares Btrfs path; ext4 remains the default until then.
   - **Live ISO** (`distro/iso/`, uncommitted, being built by a delegated agent): live-build in the trixie chroot, greetd autologin as `skew`, test-iso.sh boots it in QEMU (TCG). Must also carry skew-installer + chromium in the live system and GRUB/shim/efibootmgr in the medium pool (Debian's bootloader-config installs GRUB from there).
   - **Sandboxed clients** (D-020): `compositor/src/security.rs`, wp-security-context; sandboxed clients don't see screencopy, skew-shell, layer shell or the security-context manager. Verified by `compositor/tests/security_context.rs` (with a negative control).
   - **Showcase site** (`site/`, Go stdlib): serves on `$PORT` (default 8080), `-export DIR` for static hosting; screenshots from `site/screenshots/`. Vercel uses its preset (no vercel.json). Verified: 11 Go tests, Playwright both schemes/widths, zero third-party requests. Owner's domain: skewlinux.dev (www recommended as primary). APT mirror: `mirror.skewlinux.dev` (skewlinux/skew-mirror).
@@ -60,7 +61,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
 ## Planned
-- **M7 rest**: Btrfs + snapper rollback, update manager, recovery. **M8–M10**: Skew Studio + `skew` CLI, Skew Play (`gamescope` + Steam `-gamepadui`), Skew Bridge (WinBoat).
+- **M7 rest**: update manager, recovery, snapshot boot menu. **M8–M10**: Skew Studio + `skew` CLI, Skew Play (`gamescope` + Steam `-gamepadui`), Skew Bridge (WinBoat).
 - **v1.0**: First public release (`deploy` branch → amd64 + arm64 ISOs; warn owner before first deploy for Vercel mirror). **v2.0**: Skew Code (`skew-code` repo).
 
 ## Changed files (`bd5b9bf`, M5 Units 2–4 + docs)
@@ -71,7 +72,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 ## Exact next action
 1. Review the delegated live-ISO work in `distro/iso/` (+ `distro/packages/lib/trixie-chroot.sh`, `build-in-trixie.sh` changes), make sure the ISO includes skew-installer, chromium and the GRUB pool, boot it with `distro/iso/test-iso.sh`, commit.
 2. Full install test: boot the ISO in QEMU with a blank 25 GB disk (UEFI via OVMF and BIOS), run `skew-install`, reboot into the installed system.
-3. Btrfs + snapper rollback (then make Btrfs the default in `distro/installer/calamares/modules/partition.conf`).
+3. In that install test pick Btrfs: check the layout, the fresh-install snapshot, `skew-rollback` + reboot through GRUB; then make Btrfs the default in `distro/installer/calamares/modules/partition.conf`.
+4. Update manager (M7): a Skew Control page over APT (PackageKit or apt directly), showing the snapshot taken before each update.
 
 ## Commands
 ```bash

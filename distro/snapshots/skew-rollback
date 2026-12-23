@@ -1,0 +1,80 @@
+#!/bin/sh
+# Rolls the system (subvolume @) back to a snapper snapshot (D-022).
+#
+#   skew-rollback list           snapshots you can roll back to
+#   skew-rollback <number>       make snapshot <number> the system from the next boot
+#   skew-rollback undo           put back the system that the last rollback replaced
+#   skew-rollback clean          delete the systems kept by earlier rollbacks
+#
+# How: Debian's GRUB and fstab name the root subvolume (subvol=@), which
+# overrides the Btrfs default subvolume that `snapper rollback` relies on.
+# So instead of changing the default, the current @ is renamed to
+# @rollback-<UTC time> and a writable snapshot of the chosen snapshot is
+# created as the new @. Boot files live in @ (/boot), so the kernel, its
+# modules and grub.cfg roll back together and GRUB still finds /@/boot. The
+# running system keeps working until the reboot. /home, logs and the
+# snapshots themselves are separate subvolumes and are not touched.
+set -eu
+
+die() { echo "skew-rollback: $*" >&2; exit 1; }
+TOP=/run/skew-rollback
+cleanup() { if mountpoint -q "$TOP"; then umount "$TOP"; fi; rmdir "$TOP" 2>/dev/null || true; }
+
+usage() { sed -n '4,7s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -eq 1 ] || usage
+[ "$(id -u)" = 0 ] || die "must run as root"
+[ "$(findmnt -n -o FSTYPE /)" = btrfs ] || die "the root file system is not Btrfs"
+
+if [ "$1" = list ]; then
+  exec snapper --no-dbus -c root list
+fi
+
+dev=$(findmnt -n -o SOURCE / | sed 's/\[.*//')
+mkdir -p "$TOP"
+trap cleanup EXIT
+mountpoint -q "$TOP" || mount -o subvolid=5 "$dev" "$TOP"
+[ -d "$TOP/@" ] && [ -d "$TOP/@snapshots" ] || die "unexpected layout: need @ and @snapshots at the top of $dev"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+# A rollback is waiting for a reboot when the running root is no longer the
+# subvolume named @ (it was renamed away). Another rollback or a clean-up
+# now would stack changes nobody can follow; only undo is allowed.
+pending=
+[ "$(btrfs inspect-internal rootid /)" = "$(btrfs inspect-internal rootid "$TOP/@")" ] || pending=1
+
+case $1 in
+  clean)
+    [ -z "$pending" ] || die "a rollback is waiting for a reboot; reboot first"
+    found=
+    for old in "$TOP"/@rollback-* "$TOP"/@undone-*; do
+      [ -d "$old" ] || continue
+      btrfs subvolume delete -R "$old" >/dev/null
+      echo "skew-rollback: deleted $(basename "$old")"
+      found=1
+    done
+    [ -n "$found" ] || echo "skew-rollback: nothing to clean"
+    exit 0
+    ;;
+  undo)
+    last=$(ls -1d "$TOP"/@rollback-* 2>/dev/null | sort | tail -n 1) || true
+    [ -n "$last" ] || die "nothing to undo: no @rollback-* subvolume"
+    mv "$TOP/@" "$TOP/@undone-$stamp"
+    mv "$last" "$TOP/@"
+    echo "skew-rollback: restored $(basename "$last") as the system; the rolled-back one is kept as @undone-$stamp"
+    ;;
+  *[!0-9]*|'') usage ;;
+  *)
+    snap="$TOP/@snapshots/$1/snapshot"
+    btrfs subvolume show "$snap" >/dev/null 2>&1 || die "no snapshot $1 (see: skew-rollback list)"
+    [ -z "$pending" ] || die "a rollback is already waiting for a reboot; reboot, or 'skew-rollback undo' to cancel it"
+    # Record a snapshot of the state being replaced first, as snapper rollback does.
+    snapper --no-dbus -c root create --description "before rollback to $1" --cleanup-algorithm number >/dev/null 2>&1 || true
+    mv "$TOP/@" "$TOP/@rollback-$stamp"
+    if ! btrfs subvolume snapshot "$snap" "$TOP/@" >/dev/null; then
+      mv "$TOP/@rollback-$stamp" "$TOP/@"
+      die "could not create the new system subvolume; nothing changed"
+    fi
+    echo "skew-rollback: snapshot $1 becomes the system at the next boot."
+    echo "skew-rollback: the current system is kept as @rollback-$stamp ('skew-rollback undo' brings it back)."
+    ;;
+esac
+echo "skew-rollback: reboot to finish."

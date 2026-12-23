@@ -1,0 +1,14 @@
+Package: skew-snapshots
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: snapper, btrfs-progs, util-linux
+Section: admin
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Linux system snapshots and rollback
+ skew-snapshots-setup configures snapper for a Btrfs root in Skew's
+ subvolume layout (@, @home, @snapshots, @var_log); snapper's APT hook then
+ snapshots the system before and after every package change.
+ skew-rollback makes any snapshot the system from the next boot by swapping
+ the @ subvolume, which works with Debian's unmodified GRUB, and can undo it.

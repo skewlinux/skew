@@ -17,3 +17,4 @@ skew-session          all           distro/packages/skew-session/build-deb.sh
 skew-plymouth-theme   all           distro/plymouth/build-deb.sh
 skew-wallpapers       all           distro/wallpapers/build-deb.sh
 skew-installer        all           distro/packages/skew-installer/build-deb.sh
+skew-snapshots        all           distro/packages/skew-snapshots/build-deb.sh

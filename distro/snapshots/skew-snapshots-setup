@@ -1,0 +1,69 @@
+#!/bin/sh
+# Sets up system snapshots on a Skew install whose root is Btrfs with the
+# layout the installer creates (D-022):
+#   @          -> /            (the system; what a rollback replaces)
+#   @home      -> /home        (never rolled back)
+#   @snapshots -> /.snapshots  (snapper's snapshots, outside @ so they
+#                               survive a rollback)
+#   @var_log   -> /var/log     (logs survive a rollback, for diagnosis)
+# Creates snapper's "root" config with Skew's limits and enables cleanup.
+# Snapshots are then taken by snapper's own APT hook (before and after every
+# apt/dpkg run) and by hand with `snapper create`. Idempotent.
+# Usage: skew-snapshots-setup [--first-snapshot]   (as root; running system or chroot)
+#   --first-snapshot  also take a "fresh install" snapshot (the installer does)
+set -eu
+
+die() { echo "skew-snapshots-setup: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "must run as root"
+
+# stat -f asks the file system itself, so this also works where / is not a
+# mount point of its own (chroots, containers).
+fstype=$(stat -f -c %T /) || die "cannot read the root file system type"
+[ "$fstype" = btrfs ] || { echo "skew-snapshots-setup: root is $fstype, not Btrfs; snapshots not set up"; exit 0; }
+src=$(findmnt -n -o SOURCE /)
+case $src in
+  *"[/@]") ;;
+  *) die "root is mounted from $src, expected subvolume @ (installer layout)" ;;
+esac
+findmnt -n /.snapshots >/dev/null || die "/.snapshots is not mounted (expected subvolume @snapshots)"
+case $(findmnt -n -o SOURCE /.snapshots) in
+  *"[/@snapshots]") ;;
+  *) die "/.snapshots is not the @snapshots subvolume" ;;
+esac
+
+if [ ! -e /etc/snapper/configs/root ]; then
+  # create-config insists on creating /.snapshots as a nested subvolume, which
+  # would vanish with @ on rollback. Let it, with @snapshots unmounted and
+  # its (empty) mount point out of the way, then put @snapshots back in its
+  # place. If anything fails the mount is restored.
+  restore() { [ -d /.snapshots ] || mkdir /.snapshots; findmnt -n /.snapshots >/dev/null || mount /.snapshots; }
+  trap restore EXIT
+  umount /.snapshots
+  rmdir /.snapshots
+  snapper --no-dbus -c root create-config /
+  btrfs subvolume delete /.snapshots >/dev/null
+  mkdir /.snapshots
+  mount /.snapshots
+  trap - EXIT
+fi
+chmod 750 /.snapshots
+
+# Number cleanup keeps the last 10 apt pre/post pairs and manual snapshots;
+# important ones (userdata important=yes, e.g. "fresh install") up to 5. No hourly timeline: APT
+# changes are what break systems, and hourly copies of / mostly cost space.
+snapper --no-dbus -c root set-config \
+  NUMBER_CLEANUP=yes NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=5 \
+  NUMBER_MIN_AGE=1800 TIMELINE_CREATE=no TIMELINE_CLEANUP=yes \
+  EMPTY_PRE_POST_CLEANUP=yes
+
+if command -v systemctl >/dev/null; then
+  systemctl enable snapper-cleanup.timer >/dev/null 2>&1 || true
+  systemctl disable snapper-timeline.timer >/dev/null 2>&1 || true
+fi
+if [ "${1:-}" = --first-snapshot ]; then
+  # A restore point of the system exactly as installed, kept by the
+  # "important" limit rather than among the routine apt snapshots.
+  snapper --no-dbus -c root create --description "fresh install" \
+    --cleanup-algorithm number --userdata important=yes
+fi
+echo "skew-snapshots-setup: snapshots enabled for /"

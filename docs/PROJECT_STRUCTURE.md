@@ -72,6 +72,7 @@ distro/image/              Debian 13 test-VM image builder and QEMU runner
 distro/installer/          Calamares settings + branding (loaded with `calamares -c`), skew-apply
                            (applies the shortcut-preset and browser choices), skew-install launcher
 distro/rootfs/             Files overlaid on the image (os-release, issue)
+distro/snapshots/          skew-snapshots-setup (snapper on Btrfs) and skew-rollback (swap @, undo, clean)
 distro/session/            skew-session launcher, wayland-session entry, app defaults (xdg/),
                            session D-Bus activation files (dbus/), xdg-desktop-portal
                            backend file + routing config (portal/)

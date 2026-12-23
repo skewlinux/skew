@@ -199,3 +199,29 @@ browser choices (Chrome: handover leaves only Chrome's keyring, `apt update` cle
 and rejects bad input before changing anything. Not yet verified: a full installation
 from the live ISO (needs the ISO to carry skew-installer and GRUB in its pool).
 
+## D-022 Snapshots: snapper + rollback by swapping the @ subvolume — Accepted
+
+On a Btrfs root the installer creates `@` (/), `@home`, `@snapshots` (/.snapshots)
+and `@var_log` (/var/log); `skew-snapshots` sets up snapper (`skew-snapshots-setup`:
+number cleanup, 10 snapshots + 5 important, no hourly timeline, a "fresh install"
+restore point) and snapper's own APT hook snapshots before and after every package
+change.
+
+`snapper rollback` is not used: it changes the Btrfs default subvolume, but Debian's
+GRUB (`rootflags=subvol=@` from 10_linux) and fstab (`subvol=@`) name the subvolume
+explicitly, which overrides the default, so the old system would boot anyway
+(Debian bug #932127; openSUSE relies on its own GRUB patches). grub-btrfs (snapshot
+boot menu) is not packaged in Debian 13. Instead `skew-rollback <n>` renames the
+current `@` to `@rollback-<UTC time>` and creates a writable snapshot of snapshot
+<n> as the new `@`. GRUB and fstab keep pointing at `@`; `/boot` is inside `@`, so
+kernel, modules and grub.cfg roll back together. `skew-rollback undo` swaps back,
+`clean` deletes kept systems, and both refuse to stack changes while a rollback is
+waiting for a reboot. Personal files (/home), logs and the snapshots are separate
+subvolumes and never roll back.
+
+Verified by `scripts/snapshots-test.sh` (real Btrfs in a loop device, 7 checks:
+layout, setup, APT hook with a real system bus, rollback across a remount from
+fstab, undo, clean, refusals). Not yet verified: booting a rolled-back system
+through GRUB (needs a full install), a snapshot boot menu (none yet), and the
+Calamares Btrfs path; ext4 stays the installer default until those are tested.
+

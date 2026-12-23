@@ -2,7 +2,7 @@ Package: skew-installer
 Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
-Depends: calamares, calamares-settings-debian, python3-toml, sudo, curl, gpg, skew-settingsd, skew-session
+Depends: calamares, calamares-settings-debian, python3-toml, sudo, curl, gpg, skew-settingsd, skew-session, skew-snapshots
 Section: admin
 Priority: optional
 Homepage: https://github.com/skewlinux/skew

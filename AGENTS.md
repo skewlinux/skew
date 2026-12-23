@@ -149,5 +149,6 @@ important to the user.
   ./scripts/notifications-test.sh  # org.freedesktop.Notifications popups (real clicks)
   ./scripts/portal-dbus-test.sh    # portal Settings backend (private bus)
   ./scripts/screencopy-test.sh     # wlr-screencopy with grim (nested)
+  sudo ./scripts/snapshots-test.sh target/trixie-clean  # Btrfs snapshots + rollback (loop device)
   (cd settingsd && go vet ./... && go test ./...)
   ```
