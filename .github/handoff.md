@@ -84,6 +84,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
 ctest --test-dir shell/build -R '^updates$' --output-on-failure --no-tests=error  # Qt6 Test
+./scripts/updates-test.sh        # Docker + Debian 13 build with PackageKit, private system bus, Xvfb clicks
 ./scripts/headless-smoke-test.sh
 ./scripts/nested-smoke-test.sh
 ./scripts/theme-dbus-test.sh      # org.skewlinux.Theme1 on a private session bus
