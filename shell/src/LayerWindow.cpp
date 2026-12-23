@@ -74,7 +74,8 @@ void LayerWindow::configureLayer(
         case KeyboardExclusive: lsw->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive); break;
         case KeyboardOnDemand: lsw->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand); break;
         }
-        lsw->setDesiredOutput(screen());
+        // The output follows QWindow::screen(): LayerShellQt's default
+        // ScreenFromQWindow (6.3, Debian 13) has no setDesiredOutput().
     }
 #endif
 }
