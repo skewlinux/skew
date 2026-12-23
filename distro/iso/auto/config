@@ -12,7 +12,7 @@
 #
 # Option notes:
 #  - archive areas: Debian 13 wording; non-free-firmware carries the firmware packages.
-#  - debian-installer none: the Calamares installer is a later milestone.
+#  - debian-installer none: Skew installs with Calamares (skew-installer, D-021).
 #  - bootloaders: BIOS (syslinux) and UEFI (grub-efi) on one hybrid ISO.
 #  - memtest none: keeps the boot menu short.
 #  - firmware-chroot/-binary false: live-build would otherwise schedule every
@@ -21,7 +21,10 @@
 #    listed explicitly in config/package-lists/skew.list.chroot.
 #  - squashfs root, no recommends: every desktop package is listed explicitly.
 #  - bootappend-live: boot=live starts live-boot; quiet splash shows the Skew
-#    Plymouth theme (D-014); username/hostname set the live user and host.
+#    Plymouth theme (D-014); username/hostname set the live user and host;
+#    nottyautologin stops live-config's getty generator from logging the live
+#    user in on tty1-6 (an unlocked root-capable shell one Ctrl+Alt+F away).
+#    The desktop login is greetd's own autologin and is not affected.
 set -eu
 
 VERSION="${SKEW_VERSION:?SKEW_VERSION is not set; run distro/iso/build-iso.sh}"
@@ -55,5 +58,5 @@ lb config noauto \
 	--firmware-binary false \
 	--chroot-filesystem squashfs \
 	--apt-recommends false \
-	--bootappend-live "boot=live components quiet splash username=skew hostname=skew" \
+	--bootappend-live "boot=live components quiet splash username=skew hostname=skew nottyautologin" \
 	"$@"

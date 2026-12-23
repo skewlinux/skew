@@ -189,8 +189,7 @@ browser), whose picks are applied by one `shellprocess` job running
 Debian's; Google Chrome is bootstrapped from Google's repository with their published
 key in a dedicated `Signed-By` keyring, which is deleted once Chrome's own postinst has
 taken over `google-chrome.sources` with its own keyring. Nothing of Google's is added
-unless Chrome is picked. ext4 stays the default file system until Btrfs + snapper
-rollback is implemented.
+unless Chrome is picked. The default file system is Btrfs (see D-022).
 
 Verified: Calamares 3.3.14 loads the configuration (nested under Skew's compositor);
 both Skew pages render and real clicks store `packagechooser_shortcuts` /
@@ -222,8 +221,9 @@ subvolumes and never roll back.
 Verified by `scripts/snapshots-test.sh` (real Btrfs in a loop device, 7 checks:
 layout, setup, APT hook with a real system bus, rollback across a remount from
 fstab, undo, clean, refusals). Not yet verified: booting a rolled-back system
-through GRUB (needs a full install), a snapshot boot menu (none yet), and the
-Calamares Btrfs path; ext4 stays the installer default until those are tested.
+through GRUB (needs a full install) and the Calamares Btrfs path. Btrfs is the
+installer default (partition.conf), because the snapshots, rollback and the boot
+menu (D-028) need it; ext4 and XFS remain selectable and simply have no snapshots.
 
 
 ## D-023 Polkit agent lives in skew-shell — Accepted
