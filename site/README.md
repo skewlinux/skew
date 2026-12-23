@@ -39,3 +39,10 @@ Use `-screenshots DIR` to read images from another directory.
 
 `static/brand/` holds copies of `branding/svg/skew-*.svg`, unchanged. Do not
 redraw them; to update, copy the new canonical files over.
+
+## Wallpaper collection
+
+The gallery groups the entries in `wallpapers.json` by family. To refresh it,
+copy `distro/wallpapers/manifest.json` to `site/wallpapers.json` and the matching
+JPEGs from `distro/wallpapers/images/` to `site/static/brand/`. Rebuild the site
+to embed both the catalog and the full-resolution downloads.

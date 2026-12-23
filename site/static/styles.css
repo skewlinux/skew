@@ -267,6 +267,28 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.palette, .collection header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.palette { margin-top: 24px; }
+.palette a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--full);
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+.palette a:hover { background: var(--primary-container); color: var(--on-primary-container); }
+.palette span { font-size: .875rem; color: var(--primary); }
+.collection header { justify-content: space-between; margin-bottom: 20px; }
+.collection h2, .palette a { text-transform: capitalize; }
+.collection h2, .palette { scroll-margin-top: 20px; }
 .wallpapers figcaption {
   display: flex;
   flex-wrap: wrap;

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
@@ -76,11 +77,20 @@ func listScreenshots(dir string) ([]Shot, error) {
 	return shots, nil
 }
 
-// pageData is what the index template renders.
+//go:embed wallpapers.json
+var wallpaperManifest []byte
+
+type wallpaper struct {
+	Slug   string
+	Name   string
+	Family string
+}
+
 type pageData struct {
-	Motto string
-	Hero  *Shot  // first screenshot, shown large under the headline
-	Shots []Shot // the rest of the gallery
+	Motto      string
+	Hero       *Shot
+	Shots      []Shot
+	Wallpapers map[string][]wallpaper
 }
 
 const motto = "One system, every workflow."
@@ -111,7 +121,17 @@ var pages = map[string]string{
 
 func renderPage(tmpl *template.Template, name, screenshotsDir string) ([]byte, error) {
 	var data pageData
-	if name == "index.html" {
+	switch name {
+	case "wallpapers.html":
+		var images []wallpaper
+		if err := json.Unmarshal(wallpaperManifest, &images); err != nil {
+			return nil, fmt.Errorf("read wallpaper manifest: %w", err)
+		}
+		data.Wallpapers = make(map[string][]wallpaper)
+		for _, image := range images {
+			data.Wallpapers[image.Family] = append(data.Wallpapers[image.Family], image)
+		}
+	case "index.html":
 		var err error
 		data, err = buildPage(screenshotsDir)
 		if err != nil {

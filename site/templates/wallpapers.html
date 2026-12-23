@@ -3,39 +3,34 @@
   <header>
     <p class="kicker">Skew Forma</p>
     <h1>Skew <span>wallpapers.</span></h1>
-    <p>Take a piece of Skew to your current desktop. Each image is an original 2720 × 1530 JPEG from the official collection. Select a preview to see it full size.</p>
+    <p>All 48 official wallpapers, ready for any desktop. Open a preview to see the full image or download the original 2720 × 1530 JPEG.</p>
+    <div class="palette" id="colors" role="navigation" aria-label="Jump to a wallpaper color">
+      {{range $family, $images := .Wallpapers}}
+      <a href="#{{$family}}">{{$family}} <span>{{len $images}}</span></a>
+      {{end}}
+    </div>
   </header>
-  <div class="gallery wallpapers">
-    <figure>
-      <a href="../static/brand/amber-orbs-bird-2.jpg"><img src="../static/brand/amber-orbs-bird-2.jpg" alt="Amber Skew bird suspended in a glass disc against black" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Amber Orbs<a href="../static/brand/amber-orbs-bird-2.jpg" download aria-label="Download Amber Orbs JPEG">Download</a></figcaption>
-    </figure>
-    <figure>
-      <a href="../static/brand/ocean-geometry-bird.jpg"><img src="../static/brand/ocean-geometry-bird.jpg" alt="Amber bird on a blue glass tile against deep teal" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Ocean Geometry<a href="../static/brand/ocean-geometry-bird.jpg" download aria-label="Download Ocean Geometry JPEG">Download</a></figcaption>
-    </figure>
-    <figure>
-      <a href="../static/brand/lavender-horizon.jpg"><img src="../static/brand/lavender-horizon.jpg" alt="Layered lavender hills beneath a pale sky" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Lavender Horizon<a href="../static/brand/lavender-horizon.jpg" download aria-label="Download Lavender Horizon JPEG">Download</a></figcaption>
-    </figure>
-    <figure>
-      <a href="../static/brand/sage-orbs-bird-2.jpg"><img src="../static/brand/sage-orbs-bird-2.jpg" alt="Glass bird emblem surrounded by soft green light" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Sage Orbs<a href="../static/brand/sage-orbs-bird-2.jpg" download aria-label="Download Sage Orbs JPEG">Download</a></figcaption>
-    </figure>
-    <figure>
-      <a href="../static/brand/rose-geometry.jpg"><img src="../static/brand/rose-geometry.jpg" alt="Overlapping rose shapes on a burgundy background" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Rose Geometry<a href="../static/brand/rose-geometry.jpg" download aria-label="Download Rose Geometry JPEG">Download</a></figcaption>
-    </figure>
-    <figure>
-      <a href="../static/brand/mono-horizon.jpg"><img src="../static/brand/mono-horizon.jpg" alt="A monochrome landscape of overlapping hills" width="2720" height="1530" loading="lazy"></a>
-      <figcaption>Mono Horizon<a href="../static/brand/mono-horizon.jpg" download aria-label="Download Mono Horizon JPEG">Download</a></figcaption>
-    </figure>
-  </div>
+  {{range $family, $images := .Wallpapers}}
+  <section class="collection" aria-labelledby="{{$family}}">
+    <header>
+      <h2 id="{{$family}}">{{$family}}</h2>
+      <a href="#colors">All colors</a>
+    </header>
+    <div class="gallery wallpapers">
+      {{range $images}}
+      <figure>
+        <a href="../static/brand/{{.Slug}}.jpg"><img src="../static/brand/{{.Slug}}.jpg" alt="View {{.Name}} full size" width="2720" height="1530" loading="lazy" decoding="async"></a>
+        <figcaption>{{.Name}}<a href="../static/brand/{{.Slug}}.jpg" download aria-label="Download {{.Name}} JPEG">Download</a></figcaption>
+      </figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
   <section class="download">
     <h2>Match your desktop to your wallpaper.</h2>
     <p>In Skew Control, open Appearance and choose a wallpaper. Select the wallpaper accent to carry its colors into your window borders and controls. You can also apply a downloaded image from the terminal in Skew.</p>
     <pre><code>skew-themed wallpaper "$HOME/Downloads/amber-orbs-bird-2.jpg"</code></pre>
-    <a href="https://github.com/skewlinux/skew/tree/main/distro/wallpapers/images">Browse the full collection on GitHub</a>
+    <a href="https://github.com/skewlinux/skew/tree/main/distro/wallpapers/images">Get the matching Forma theme files on GitHub</a>
   </section>
 </main>
 {{template "footer" "../"}}
