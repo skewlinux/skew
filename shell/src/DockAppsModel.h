@@ -13,6 +13,7 @@ struct DockWindowEntry {
     QString appId;
     QString title;
     bool focused = false;
+    bool minimized = false;
 };
 
 class DockAppsModel : public QAbstractListModel {
@@ -23,13 +24,13 @@ public:
     enum Role {
         AppIdRole = Qt::UserRole + 1,
         NameRole,
-        GlyphRole,
         ExecRole,
         RunningRole,
         FocusedRole,
         WindowCountRole,
         FirstWindowIdRole,
         IsSettingsRole,
+        MinimizedRole,
     };
     Q_ENUM(Role)
 
@@ -54,13 +55,15 @@ private:
     struct DockItem {
         QString appId;
         QString name;
-        QString glyph;
         QString exec;
         bool running = false;
         bool focused = false;
         int windowCount = 0;
         uint32_t firstWindowId = 0;
         bool isSettings = false;
+        // The first minimized window, if any: clicking restores it.
+        uint32_t minimizedWindowId = 0;
+        int minimizedCount = 0;
     };
 
     void rebuildItems();

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added (M8)
+- Application icons in title bars (before the title) and in the panel, dock and top/tiling bars (D-026).
+- A minimize button in Classic and Modern title bars; minimized windows are dimmed in the taskbar or dock and restored by clicking them. Clients' own minimize requests are honoured. `skew-shell-v1` is now version 2.
+- Ten workspaces: Super+0 is workspace 10 and Super+Shift+0 moves a window there (Ctrl+0 in the macOS preset).
 - `skew` CLI v0 (`cli/`, crate `skew-cli`, D-024): `skew init` creates `.skew/project.toml` (toolchains detected from Cargo.toml, go.mod, package.json, pyproject.toml); `skew status`; `skew trust` / `untrust` for a per-user, hash-pinned trust store; `skew services list|up|down` runs the project's Podman services only in trusted, unchanged projects. Podman gets argv arrays, never a shell. Not yet: `open`, `stop`, `export`, `restore`, packaging.
 
 ### Added (M7)

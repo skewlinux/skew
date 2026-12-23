@@ -13,6 +13,7 @@ toml = { version = "1", default-features = false, features = ["parse", "serde", 
 tracing = "0.1"
 xcursor = "0.3"
 fontdue = "0.9"
+resvg = { version = "0.45", default-features = false }
 forma = { path = "../forma" }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 wayland-scanner = "0.31"

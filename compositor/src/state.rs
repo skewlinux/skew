@@ -43,7 +43,7 @@ use crate::{
     workspace::{Placement, Workspace},
 };
 
-pub const WORKSPACE_COUNT: usize = 9;
+pub const WORKSPACE_COUNT: usize = 10;
 
 /// Something the user asked the compositor to do, from a key binding or IPC.
 #[derive(Debug, Clone, PartialEq)]
@@ -515,6 +515,20 @@ impl Skew {
         let layout = mode.default_layout();
         self.mode = mode;
         self.config.default_layout = layout;
+        // Tiling has no taskbar to bring a window back from.
+        if mode == DesktopMode::Tiling {
+            for i in 0..self.workspaces.len() {
+                let hidden: Vec<Window> = self.workspaces[i]
+                    .windows()
+                    .filter(|w| self.workspaces[i].is_minimized(w))
+                    .cloned()
+                    .collect();
+                for w in &hidden {
+                    self.unhide(w);
+                }
+                self.workspaces[i].restore_all();
+            }
+        }
         for ws in &mut self.workspaces {
             ws.layout = layout;
             if layout == LayoutKind::Floating {
@@ -558,6 +572,75 @@ impl Skew {
         })
     }
 
+    /// Title bars have a minimize button (and clients may minimize
+    /// themselves) in Classic and Modern, where a taskbar or dock can bring
+    /// the window back; never in Tiling.
+    pub fn can_minimize(&self) -> bool {
+        self.mode != DesktopMode::Tiling
+    }
+
+    /// Hide `window` until it is restored from the shell.
+    pub fn minimize_window(&mut self, window: &Window) {
+        if !self.can_minimize() {
+            return;
+        }
+        let Some(idx) = self.workspaces.iter().position(|ws| ws.contains(window)) else {
+            return;
+        };
+        if !self.workspaces[idx].minimize(window) {
+            return;
+        }
+        // Fades out like a closing window (a no-op with motion off).
+        self.anim.close(window, self.theme.theme.motion);
+        self.space.unmap_elem(window);
+        self.targets.retain(|(w, _)| w != window);
+        self.borders.forget(window);
+        self.decor.clear_pointer_state(window);
+        if self.resizing.as_ref().is_some_and(|r| &r.window == window) {
+            self.resizing = None;
+        }
+        window.set_active(false);
+        if let Some(x11) = window.x11_surface() {
+            if let Err(err) = x11.set_suspended(true) {
+                tracing::debug!(?err, "x11 suspend failed");
+            }
+        }
+        if self.is_visible(idx) {
+            self.apply_layout();
+        } else {
+            self.sync_shell();
+        }
+    }
+
+    /// The window side of restoring; the workspace flag is the caller's.
+    fn unhide(&mut self, window: &Window) {
+        self.anim.appear(window, self.theme.theme.motion);
+        if let Some(x11) = window.x11_surface() {
+            if let Err(err) = x11.set_suspended(false) {
+                tracing::debug!(?err, "x11 resume failed");
+            }
+        }
+    }
+
+    /// Bring a minimized window back and focus it on its workspace.
+    pub fn restore_window(&mut self, window: &Window) {
+        let Some(idx) = self.workspaces.iter().position(|ws| ws.contains(window)) else {
+            return;
+        };
+        if !self.workspaces[idx].restore(window) {
+            return;
+        }
+        self.unhide(window);
+        if self.is_visible(idx) {
+            self.apply_layout();
+            if self.workspaces[idx].is_floating(window) {
+                self.space.raise_element(window, true);
+            }
+        } else {
+            self.sync_shell();
+        }
+    }
+
     /// The title-bar part under `pos`, honouring stacking: a window above
     /// covers the decorations of the windows below it.
     pub fn decor_under(&self, pos: Point<f64, Logical>) -> Option<(Window, crate::decor::Part)> {
@@ -567,7 +650,11 @@ impl Skew {
             };
             let content = Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
             if let Some(bar) = self.bar_height(window) {
-                let geo = crate::decor::geometry(content, bar);
+                let parts = crate::decor::Parts {
+                    minimize: self.can_minimize(),
+                    icon: false, // the icon is part of the title as far as hits go
+                };
+                let geo = crate::decor::geometry(content, bar, parts);
                 if let Some(part) = crate::decor::hit(&geo, self.config.border_width, pos.x, pos.y)
                 {
                     return Some((window.clone(), part));
@@ -969,4 +1056,17 @@ pub struct ClientState {
 impl ClientData for ClientState {
     fn initialized(&self, _client_id: ClientId) {}
     fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workspace_numbers_are_one_to_ten() {
+        assert_eq!(check_ws(1), Ok(0));
+        assert_eq!(check_ws(10), Ok(9));
+        assert!(check_ws(0).is_err());
+        assert!(check_ws(11).is_err());
+    }
 }

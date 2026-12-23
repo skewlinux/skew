@@ -97,13 +97,13 @@ Item {
                     required property int index
                     required property string appId
                     required property string name
-                    required property string glyph
                     required property string exec
                     required property bool running
                     required property bool focused
                     required property int windowCount
                     required property int firstWindowId
                     required property bool isSettings
+                    required property bool minimized
 
                     width: Forma.space8
                     height: Forma.space8
@@ -146,14 +146,12 @@ Item {
                             }
                         }
 
-                        Text {
+                        AppIcon {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: appTileItem.running ? -1 : 0
-                            text: appTileItem.glyph
-                            font.family: Forma.fontFamily
-                            font.pixelSize: Forma.titleSmall
-                            font.weight: Font.DemiBold
-                            color: appTileItem.focused ? Forma.onPrimaryContainer : Forma.onSurface
+                            size: Forma.space5
+                            appId: appTileItem.appId
+                            dimmed: appTileItem.minimized
                         }
 
                         Rectangle {

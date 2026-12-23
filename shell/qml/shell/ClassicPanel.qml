@@ -32,7 +32,7 @@ Item {
             anchors.bottomMargin: Forma.space1
             spacing: Forma.space2
 
-            // Left: Skew bird search trigger + workspaces 1..9
+            // Left: Skew bird search trigger + workspaces 1..10
             Item {
                 id: birdBtn
                 Layout.preferredWidth: Forma.space7
@@ -74,7 +74,7 @@ Item {
                 spacing: Forma.space1
 
                 Repeater {
-                    model: 9
+                    model: 10
 
                     Item {
                         id: wsPill
@@ -171,11 +171,12 @@ Item {
                     required property int workspace
                     required property bool focused
                     required property bool floating
+                    required property bool minimized
 
                     readonly property string displayLabel: title !== "" ? title : (appId !== "" ? appId : "Window")
 
                     height: windowsStrip.height
-                    width: Math.min(Forma.space8 * 6, Math.max(Forma.space8 * 3, winText.implicitWidth + Forma.space7 + Forma.space3))
+                    width: Math.min(Forma.space8 * 6, Math.max(Forma.space8 * 3, winText.implicitWidth + winIcon.size + Forma.space7 + Forma.space4))
 
                     Rectangle {
                         anchors.fill: parent
@@ -201,6 +202,13 @@ Item {
                             anchors.rightMargin: Forma.space1
                             spacing: Forma.space1
 
+                            AppIcon {
+                                id: winIcon
+                                Layout.alignment: Qt.AlignVCenter
+                                appId: winItem.appId
+                                dimmed: winItem.minimized
+                            }
+
                             Text {
                                 id: winText
                                 Layout.fillWidth: true
@@ -209,6 +217,7 @@ Item {
                                 font.pixelSize: Forma.labelMedium
                                 font.weight: winItem.focused ? Font.DemiBold : Font.Normal
                                 color: winItem.focused ? Forma.onPrimaryContainer : Forma.onSurface
+                                opacity: winItem.minimized ? 0.38 : 1.0
                                 elide: Text.ElideRight
                                 verticalAlignment: Text.AlignVCenter
                             }

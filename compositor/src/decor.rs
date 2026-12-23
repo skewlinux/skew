@@ -11,7 +11,9 @@
 //!
 //! The bar lives outside the window geometry, so layouts and client sizes are
 //! unchanged: the bar sits on top of the window's rectangle and the frame wraps
-//! both. Colours, shape and elevation come from Forma at draw time:
+//! both. The bar holds the application's icon (`icons.rs`), the title and the
+//! buttons (no minimize button in Tiling). Colours, shape and elevation come
+//! from Forma at draw time:
 //! - bar: `surface-container-high` (focused) / `surface-container`;
 //! - title: `on-surface` / `on-surface-variant`, Inter Medium when installed;
 //! - buttons: state layers of `on-surface`; close turns `error` on hover;
@@ -34,12 +36,23 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Transform},
 };
 
-use crate::layout::{Edges, Rect};
+use crate::{
+    icons::Lookup,
+    layout::{Edges, Rect},
+};
 
 /// Bar height in Classic mode (full title bar), logical px.
 pub const BAR_FULL: i32 = 34;
 /// Bar height in Modern mode and for floating windows in Tiling (slim).
 pub const BAR_SLIM: i32 = 28;
+/// Icon size in the full and the slim bar, logical px.
+const ICON_FULL: i32 = 18;
+const ICON_SLIM: i32 = 16;
+/// Space before the icon or title, and between icon and title.
+const LEADING: i32 = 12;
+const GAP: i32 = 8;
+/// Cached icons; past this the cache starts over (app_ids come from clients).
+const ICON_CACHE: usize = 256;
 /// Resize band outside the frame, logical px.
 const EDGE: i32 = 6;
 /// Along an edge, how far from a corner a drag still resizes both sides.
@@ -53,6 +66,7 @@ const FRAME_CORNER: Corner = Corner::Md;
 pub enum Button {
     Close,
     Maximize,
+    Minimize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,31 +76,59 @@ pub enum Part {
     Edge(Edges),
 }
 
+/// What a bar holds besides the title and the maximize and close buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Parts {
+    pub minimize: bool,
+    pub icon: bool,
+}
+
 /// Where everything goes for a window whose content is at `content`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Geometry {
     /// Bar + content: the frame is drawn around this.
     pub outer: Rect,
     pub bar: Rect,
+    /// Left of the title; absent without an icon (or room for one).
+    pub icon: Option<Rect>,
     pub title: Rect,
     pub close: Rect,
     pub maximize: Rect,
+    pub minimize: Option<Rect>,
 }
 
-pub fn geometry(content: Rect, bar_h: i32) -> Geometry {
+pub fn icon_size(bar_h: i32) -> i32 {
+    if bar_h >= BAR_FULL {
+        ICON_FULL
+    } else {
+        ICON_SLIM
+    }
+}
+
+pub fn geometry(content: Rect, bar_h: i32, parts: Parts) -> Geometry {
     let bar = Rect::new(content.x, content.y - bar_h, content.w, bar_h);
     let d = (bar_h as f64 * 0.64).round() as i32;
     let pad = (bar_h - d) / 2;
     let close = Rect::new(bar.x + bar.w - pad - 4 - d, bar.y + pad, d, d);
     let maximize = Rect::new(close.x - 6 - d, close.y, d, d);
-    let title_x = bar.x + 12;
-    let title = Rect::new(title_x, bar.y, (maximize.x - 8 - title_x).max(0), bar_h);
+    let minimize = parts
+        .minimize
+        .then(|| Rect::new(maximize.x - 6 - d, close.y, d, d));
+    let end = minimize.unwrap_or(maximize).x - GAP;
+    let start = bar.x + LEADING;
+    let side = icon_size(bar_h);
+    let icon = (parts.icon && end - start >= side)
+        .then(|| Rect::new(start, bar.y + (bar_h - side) / 2, side, side));
+    let title_x = icon.map_or(start, |i| i.x + i.w + GAP);
+    let title = Rect::new(title_x, bar.y, (end - title_x).max(0), bar_h);
     Geometry {
         outer: Rect::new(content.x, bar.y, content.w, content.h + bar_h),
         bar,
+        icon,
         title,
         close,
         maximize,
+        minimize,
     }
 }
 
@@ -102,6 +144,9 @@ pub fn hit(g: &Geometry, border: i32, x: f64, y: f64) -> Option<Part> {
     }
     if contains(g.maximize, x, y) {
         return Some(Part::Button(Button::Maximize));
+    }
+    if g.minimize.is_some_and(|r| contains(r, x, y)) {
+        return Some(Part::Button(Button::Minimize));
     }
     if contains(g.bar, x, y) {
         return Some(Part::Title);
@@ -139,11 +184,14 @@ pub struct DecorShot {
     pub content: Rect,
     pub bar_h: i32,
     pub focused: bool,
-    pub title: Option<TitleTexture>,
+    pub title: Option<Texture>,
+    pub icon: Option<Texture>,
+    pub minimize: bool,
 }
 
+/// A rendered title or icon.
 #[derive(Clone)]
-pub struct TitleTexture {
+pub struct Texture {
     buffer: MemoryRenderBuffer,
     /// Logical size the buffer is shown at.
     size: (i32, i32),
@@ -224,13 +272,14 @@ struct Slots {
     bar: Slot,
     close: Slot,
     maximize: Slot,
+    minimize: Slot,
 }
 
 struct Entry {
     window: Window,
     slots: Slots,
     /// Rendered title and what it was rendered for.
-    title: Option<(TitleKey, TitleTexture)>,
+    title: Option<(TitleKey, Texture)>,
 }
 
 #[derive(PartialEq)]
@@ -249,11 +298,19 @@ pub struct Decor {
     pub hover: Option<(Window, Button)>,
     pub pressed: Option<(Window, Button)>,
     last_title_click: Option<(Window, std::time::Instant)>,
+    lookup: Option<Lookup>,
+    /// Icons by (app_id, pixel size), including "has none".
+    icons: std::collections::HashMap<(String, i32), Option<Texture>>,
 }
 
 impl Decor {
     pub fn forget(&mut self, window: &Window) {
         self.entries.retain(|e| &e.window != window);
+        self.clear_pointer_state(window);
+    }
+
+    /// The window left the screen: no button of it is hovered or held.
+    pub fn clear_pointer_state(&mut self, window: &Window) {
         if self.hover.as_ref().is_some_and(|(w, _)| w == window) {
             self.hover = None;
         }
@@ -288,6 +345,34 @@ impl Decor {
         &mut self.entries[i]
     }
 
+    fn icon(&mut self, app_id: &str, bar_h: i32, scale: f64) -> Option<Texture> {
+        let side = icon_size(bar_h);
+        let px = (f64::from(side) * scale).round() as i32;
+        let key = (app_id.to_owned(), px);
+        if !self.icons.contains_key(&key) {
+            if self.icons.len() >= ICON_CACHE {
+                self.icons.clear();
+            }
+            let lookup = self.lookup.get_or_insert_with(Lookup::from_env);
+            let texture = lookup
+                .resolve(app_id, px)
+                .and_then(|path| crate::icons::rasterise(&path, px))
+                .map(|data| Texture {
+                    buffer: MemoryRenderBuffer::from_slice(
+                        &data,
+                        Fourcc::Argb8888,
+                        (px, px),
+                        1,
+                        Transform::Normal,
+                        None,
+                    ),
+                    size: (side, side),
+                });
+            self.icons.insert(key.clone(), texture);
+        }
+        self.icons.get(&key).cloned().flatten()
+    }
+
     /// The decoration of a live window at `content`, with its title rendered
     /// (cached until the title, colour, size or scale changes).
     #[allow(clippy::too_many_arguments)] // one call site; a struct would only rename them
@@ -297,11 +382,19 @@ impl Decor {
         content: Rect,
         bar_h: i32,
         focused: bool,
-        title: &str,
+        (app_id, title): (&str, &str),
+        minimize: bool,
         scheme: &Scheme,
         scale: f64,
     ) -> DecorShot {
-        let g = geometry(content, bar_h);
+        let icon = self.icon(app_id, bar_h, scale);
+        let parts = Parts {
+            minimize,
+            icon: icon.is_some(),
+        };
+        let g = geometry(content, bar_h, parts);
+        // No room for it in a very narrow bar.
+        let icon = icon.filter(|_| g.icon.is_some());
         let color = if focused {
             scheme.on_surface
         } else {
@@ -328,6 +421,8 @@ impl Decor {
             bar_h,
             focused,
             title: entry.title.as_ref().map(|(_, t)| t.clone()),
+            icon,
+            minimize,
         }
     }
 
@@ -360,7 +455,11 @@ fn draw(
     let s = &look.scheme;
     let mut content = shot.content;
     content.x += look.x_offset;
-    let g = geometry(content, shot.bar_h);
+    let parts = Parts {
+        minimize: shot.minimize,
+        icon: shot.icon.is_some(),
+    };
+    let g = geometry(content, shot.bar_h, parts);
     let bw = look.border.max(0);
     let elevation = if shot.focused {
         Elevation::Level3
@@ -376,11 +475,18 @@ fn draw(
     let px = vec![(1.0 / look.scale) as f32];
     let mut out = Vec::new();
 
-    // Title text.
-    if let Some(t) = &shot.title {
-        let tl = local(g.title);
-        let y = tl.y + (tl.h - t.size.1) / 2;
-        let loc = Point::<f64, Logical>::from((tl.x as f64, y as f64))
+    // Icon and title text.
+    let title = shot.title.as_ref().map(|t| {
+        let r = local(g.title);
+        (t, (r.x, r.y + (r.h - t.size.1) / 2))
+    });
+    let icon = shot
+        .icon
+        .as_ref()
+        .zip(g.icon.map(local))
+        .map(|(t, r)| (t, (r.x, r.y)));
+    for (t, (x, y)) in icon.into_iter().chain(title) {
+        let loc = Point::<f64, Logical>::from((x as f64, y as f64))
             .to_physical(look.scale)
             .to_i32_round::<i32>()
             .to_f64();
@@ -394,20 +500,26 @@ fn draw(
             Kind::Unspecified,
         ) {
             Ok(e) => out.push(DecorElement::Text(Box::new(e))),
-            Err(err) => tracing::debug!(?err, "title upload failed"),
+            Err(err) => tracing::debug!(?err, "title bar upload failed"),
         }
     }
 
     // Buttons: transparent until hovered (state layer), close turns `error`.
-    let icon = if shot.focused {
+    let glyph = if shot.focused {
         s.on_surface
     } else {
         s.on_surface_variant
     };
+    let minimize = g
+        .minimize
+        .map(|r| (Button::Minimize, r, &mut slots.minimize, 2.0));
     for (button, rect, slot, kind) in [
         (Button::Close, g.close, &mut slots.close, 0.0),
         (Button::Maximize, g.maximize, &mut slots.maximize, 1.0),
-    ] {
+    ]
+    .into_iter()
+    .chain(minimize)
+    {
         let state_layer = if look.pressed == Some(button) {
             0.16
         } else if look.hover == Some(button) {
@@ -417,7 +529,7 @@ fn draw(
         };
         let (bg, fg) = match button {
             Button::Close if state_layer > 0.0 => (s.error, s.on_error),
-            _ => (s.on_surface.with_alpha((255.0 * state_layer) as u8), icon),
+            _ => (s.on_surface.with_alpha((255.0 * state_layer) as u8), glyph),
         };
         let r = local(rect);
         out.push(DecorElement::Shape(shape(
@@ -526,7 +638,7 @@ pub fn outer_radius(outer: Rect, bw: i32, roundness: f64) -> f64 {
 /// Content clip for a decorated window: the frame's inside, so only the lower
 /// corners of the content are rounded (the upper ones meet the bar).
 pub fn content_clip(content: Rect, bar_h: i32, bw: i32, roundness: f64) -> (Rect, f64) {
-    let g = geometry(content, bar_h);
+    let g = geometry(content, bar_h, Parts::default());
     let r = nested_radius(outer_radius(g.outer, bw, roundness), bw.max(0) as f64);
     (g.outer, r)
 }
@@ -569,7 +681,7 @@ fn load_font() -> Option<fontdue::Font> {
 }
 
 /// Rasterises a one-line title at physical resolution, ellipsised to `max_w`.
-fn render_title(font: &fontdue::Font, key: &TitleKey) -> Option<TitleTexture> {
+fn render_title(font: &fontdue::Font, key: &TitleKey) -> Option<Texture> {
     let px = key.px as f32 * key.scale as f32;
     let max_w = (key.max_w as f64 * key.scale).floor() as i32;
     if key.text.is_empty() || max_w <= 0 {
@@ -643,7 +755,7 @@ fn render_title(font: &fontdue::Font, key: &TitleKey) -> Option<TitleTexture> {
         (w as f64 / key.scale).round() as i32,
         (h as f64 / key.scale).round() as i32,
     );
-    Some(TitleTexture { buffer, size })
+    Some(Texture { buffer, size })
 }
 
 #[cfg(test)]
@@ -652,7 +764,7 @@ mod tests {
 
     #[test]
     fn bar_sits_above_content_and_buttons_inside_it() {
-        let g = geometry(Rect::new(100, 200, 800, 500), BAR_FULL);
+        let g = geometry(Rect::new(100, 200, 800, 500), BAR_FULL, Parts::default());
         assert_eq!(g.bar, Rect::new(100, 166, 800, 34));
         assert_eq!(g.outer, Rect::new(100, 166, 800, 534));
         for b in [g.close, g.maximize] {
@@ -667,8 +779,72 @@ mod tests {
     }
 
     #[test]
+    fn minimize_button_sits_left_of_maximize() {
+        let content = Rect::new(100, 200, 800, 500);
+        for bar_h in [BAR_FULL, BAR_SLIM] {
+            let without = geometry(content, bar_h, Parts::default());
+            assert_eq!(without.minimize, None);
+            let with = geometry(
+                content,
+                bar_h,
+                Parts {
+                    minimize: true,
+                    icon: false,
+                },
+            );
+            let min = with.minimize.unwrap();
+            assert!(min.x + min.w < with.maximize.x);
+            assert_eq!((min.y, min.w), (with.maximize.y, with.maximize.w));
+            assert!(with.title.x + with.title.w <= min.x);
+            assert!(with.title.w < without.title.w);
+            assert_eq!(
+                (with.close, with.maximize),
+                (without.close, without.maximize)
+            );
+
+            let at = |r: Rect| (f64::from(r.x + r.w / 2), f64::from(r.y + r.h / 2));
+            let (x, y) = at(min);
+            assert_eq!(hit(&with, 2, x, y), Some(Part::Button(Button::Minimize)));
+            assert_eq!(hit(&without, 2, x, y), Some(Part::Title), "tiling");
+        }
+    }
+
+    #[test]
+    fn icon_sits_before_the_title_and_leaves_no_gap_when_absent() {
+        let content = Rect::new(100, 200, 800, 500);
+        let parts = Parts {
+            minimize: true,
+            icon: true,
+        };
+        for (bar_h, side) in [(BAR_FULL, 18), (BAR_SLIM, 16)] {
+            let g = geometry(content, bar_h, parts);
+            let icon = g.icon.unwrap();
+            assert_eq!((icon.x, icon.w, icon.h), (112, side, side));
+            assert_eq!(icon.y - g.bar.y, (bar_h - side) / 2);
+            assert_eq!(g.title.x, icon.x + icon.w + 8);
+            // Dragging by the icon moves the window like the title does.
+            assert_eq!(
+                hit(&g, 2, f64::from(icon.x + 2), f64::from(icon.y + 2)),
+                Some(Part::Title)
+            );
+            let plain = geometry(
+                content,
+                bar_h,
+                Parts {
+                    icon: false,
+                    ..parts
+                },
+            );
+            assert_eq!((plain.icon, plain.title.x), (None, 112));
+        }
+        // Too narrow: the icon goes before it would cover the buttons.
+        let narrow = geometry(Rect::new(0, 100, 100, 100), BAR_FULL, parts);
+        assert_eq!(narrow.icon, None);
+    }
+
+    #[test]
     fn hits_buttons_title_and_edges() {
-        let g = geometry(Rect::new(100, 200, 800, 500), BAR_FULL);
+        let g = geometry(Rect::new(100, 200, 800, 500), BAR_FULL, Parts::default());
         let c = (g.close.x + g.close.w / 2, g.close.y + g.close.h / 2);
         assert_eq!(
             hit(&g, 2, c.0 as f64, c.1 as f64),

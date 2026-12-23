@@ -122,6 +122,7 @@ impl Skew {
                 match pressed {
                     Button::Close => window.close(),
                     Button::Maximize => self.toggle_maximize(&window),
+                    Button::Minimize => self.minimize_window(&window),
                 }
             }
             return true;

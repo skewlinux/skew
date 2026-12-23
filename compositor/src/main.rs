@@ -8,6 +8,7 @@ mod focus;
 mod grabs;
 mod handlers;
 mod headless;
+mod icons;
 mod input;
 mod interactive;
 mod ipc;

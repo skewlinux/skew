@@ -20,6 +20,7 @@ struct ShellWindowEntry {
     uint32_t workspace = 1;
     bool focused = false;
     bool floating = false;
+    bool minimized = false;
 
     bool operator==(const ShellWindowEntry& o) const = default;
 };
@@ -36,6 +37,7 @@ public:
         WorkspaceRole,
         FocusedRole,
         FloatingRole,
+        MinimizedRole,
     };
 
     explicit WindowListModel(QObject* parent = nullptr);

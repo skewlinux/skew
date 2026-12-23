@@ -27,16 +27,6 @@ QString fallbackDisplayName(const QString& appId)
     return base;
 }
 
-QString glyphForName(const QString& name)
-{
-    for (const QChar ch : name) {
-        if (ch.isLetterOrNumber()) {
-            return QString(ch.toUpper());
-        }
-    }
-    return QStringLiteral("▸");
-}
-
 } // namespace
 
 DockAppsModel::DockAppsModel(QObject* parent)
@@ -69,8 +59,6 @@ QVariant DockAppsModel::data(const QModelIndex& index, int role) const
         return item.appId;
     case NameRole:
         return item.name;
-    case GlyphRole:
-        return item.glyph;
     case ExecRole:
         return item.exec;
     case RunningRole:
@@ -83,6 +71,9 @@ QVariant DockAppsModel::data(const QModelIndex& index, int role) const
         return item.firstWindowId;
     case IsSettingsRole:
         return item.isSettings;
+    case MinimizedRole:
+        // Every window of the app is hidden.
+        return item.running && item.minimizedCount == item.windowCount;
     default:
         return {};
     }
@@ -93,13 +84,13 @@ QHash<int, QByteArray> DockAppsModel::roleNames() const
     return {
         {AppIdRole, "appId"},
         {NameRole, "name"},
-        {GlyphRole, "glyph"},
         {ExecRole, "exec"},
         {RunningRole, "running"},
         {FocusedRole, "focused"},
         {WindowCountRole, "windowCount"},
         {FirstWindowIdRole, "firstWindowId"},
         {IsSettingsRole, "isSettings"},
+        {MinimizedRole, "minimized"},
     };
 }
 
@@ -122,7 +113,7 @@ void DockAppsModel::trigger(int row)
 
     const DockItem& item = m_items.at(row);
     if (item.running) {
-        emit activateWindowRequested(item.firstWindowId);
+        emit activateWindowRequested(item.minimizedWindowId != 0 ? item.minimizedWindowId : item.firstWindowId);
     } else if (item.isSettings) {
         emit openSettingsRequested();
     } else if (!item.exec.isEmpty()) {
@@ -137,15 +128,14 @@ void DockAppsModel::rebuildItems()
     struct FavoriteSpec {
         QString appId;
         QString name;
-        QString glyph;
         QString exec;
         bool isSettings;
     };
 
     const QVector<FavoriteSpec> favorites = {
-        {QStringLiteral("foot"), QStringLiteral("Terminal"), QStringLiteral(">_"), QStringLiteral("foot"), false},
-        {QStringLiteral("chromium"), QStringLiteral("Browser"), QStringLiteral("◎"), QStringLiteral("chromium"), false},
-        {QStringLiteral("skew-control"), QStringLiteral("Settings"), QStringLiteral("⚙"), QStringLiteral("skew-control"), true},
+        {QStringLiteral("foot"), QStringLiteral("Terminal"), QStringLiteral("foot"), false},
+        {QStringLiteral("chromium"), QStringLiteral("Browser"), QStringLiteral("chromium"), false},
+        {QStringLiteral("org.skewlinux.Control"), QStringLiteral("Settings"), QStringLiteral("skew-control"), true},
     };
 
     QVector<DockItem> nextItems;
@@ -158,7 +148,6 @@ void DockAppsModel::rebuildItems()
         nextItems.append({
             fav.appId,
             fav.name,
-            fav.glyph,
             fav.exec,
             false,
             false,
@@ -185,13 +174,14 @@ void DockAppsModel::rebuildItems()
             nextItems.append({
                 rawAppId,
                 name,
-                glyphForName(name),
                 exec,
                 true,
                 win.focused,
                 1,
                 win.id,
                 false,
+                win.minimized ? win.id : 0,
+                win.minimized ? 1 : 0,
             });
         } else {
             DockItem& item = nextItems[it.value()];
@@ -200,6 +190,12 @@ void DockAppsModel::rebuildItems()
                 item.firstWindowId = win.id;
             }
             item.windowCount += 1;
+            if (win.minimized) {
+                item.minimizedCount += 1;
+                if (item.minimizedWindowId == 0) {
+                    item.minimizedWindowId = win.id;
+                }
+            }
             if (win.focused) {
                 item.focused = true;
             }

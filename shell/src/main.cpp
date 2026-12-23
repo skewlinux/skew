@@ -1,3 +1,4 @@
+#include "AppIconProvider.h"
 #include "FormaSpring.h"
 #include "FormaTokens.h"
 #include "LayerWindow.h"
@@ -360,7 +361,7 @@ private:
         const auto& wins = m_client->windows()->entries();
         list.reserve(wins.size());
         for (const auto& w : wins) {
-            list.push_back({w.id, w.appId, w.title, w.focused});
+            list.push_back({w.id, w.appId, w.title, w.focused, w.minimized});
         }
         m_dock->updateWindows(list);
     }
@@ -440,6 +441,7 @@ int main(int argc, char* argv[]) {
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
+    engine.addImageProvider(QStringLiteral("appicon"), new AppIconProvider());
     engine.addImportPath(QStringLiteral("qrc:/qml"));
 
     if (parser.isSet(galleryOpt)) {

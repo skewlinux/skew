@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>qml/components/AppIcon.qml</file>
         <file>qml/components/FormaButton.qml</file>
         <file>qml/components/FormaCheckbox.qml</file>
         <file>qml/components/FormaChip.qml</file>

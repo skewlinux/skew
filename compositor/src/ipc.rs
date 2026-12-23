@@ -143,6 +143,7 @@ struct WindowInfo {
     x11: bool,
     focused: bool,
     floating: bool,
+    minimized: bool,
     /// Rect the layout asked for (active workspace only).
     target: Option<Rect>,
     /// Geometry the client actually committed, as mapped (active workspace only).
@@ -228,6 +229,7 @@ fn snapshot(state: &mut Skew) -> Snapshot {
                         x11,
                         focused: ws.focused() == Some(w),
                         floating: ws.is_floating(w),
+                        minimized: ws.is_minimized(w),
                         target: active
                             .then(|| state.targets.iter().find(|(t, _)| t == w).map(|t| t.1))
                             .flatten(),
@@ -340,6 +342,18 @@ mod tests {
         assert_eq!(
             parse_command("toggle-search"),
             Ok(Command::Action(Action::ToggleSearch))
+        );
+    }
+
+    #[test]
+    fn workspace_ten_parses() {
+        assert_eq!(
+            parse_command("workspace 10"),
+            Ok(Command::Action(Action::Workspace(10)))
+        );
+        assert_eq!(
+            parse_command("move-to-workspace 10"),
+            Ok(Command::Action(Action::MoveToWorkspace(10)))
         );
     }
 

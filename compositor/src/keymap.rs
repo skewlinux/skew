@@ -125,15 +125,16 @@ impl Preset {
     }
 }
 
-/// Workspace 1..9 bindings for a modifier prefix, generated to avoid typos.
+/// Workspace 1..=10 bindings for a modifier prefix, generated to avoid typos.
+/// Workspace 10 is on the `0` key.
 fn numbered(prefix: &str, command: &str) -> Vec<(String, String)> {
-    (1..=9)
-        .map(|n| (format!("{prefix}+{n}"), format!("{command} {n}")))
+    (1..=crate::state::WORKSPACE_COUNT)
+        .map(|n| (format!("{prefix}+{}", n % 10), format!("{command} {n}")))
         .collect()
 }
 
 /// Omarchy (basecamp/omarchy, default/hypr/bindings/tiling.conf and
-/// config/hypr/bindings.conf, checked 2026-12-23). Workspaces 1-9 added in `Keymap::preset`.
+/// config/hypr/bindings.conf, checked 2026-12-23). Workspaces 1-10 added in `Keymap::preset`.
 const OMARCHY: &[(&str, &str)] = &[
     ("Super+Return", "spawn-terminal"),
     ("Super+Shift+Return", "spawn-browser"),
@@ -226,7 +227,7 @@ impl Keymap {
                 table.extend(numbered("Super", "workspace"));
                 table.extend(numbered("Super+Shift", "move-to-workspace"));
             }
-            // macOS: Ctrl+1..9 switches Spaces (once enabled in System Settings).
+            // macOS: Ctrl+1..0 switches Spaces (once enabled in System Settings).
             Preset::MacOs => table.extend(numbered("Ctrl", "workspace")),
             Preset::Windows => {}
         }
@@ -326,8 +327,8 @@ mod tests {
             let raw = p.table().len()
                 + match p {
                     Preset::Windows => 0,
-                    Preset::MacOs => 9,
-                    _ => 18,
+                    Preset::MacOs => 10,
+                    _ => 20,
                 };
             assert_eq!(km.len(), raw, "{p:?} has a duplicated combo");
         }
@@ -387,6 +388,39 @@ mod tests {
             Some(&Action::MoveToWorkspace(3))
         );
         assert_eq!(km.lookup(Mods::default(), ks::KEY_w), None);
+    }
+
+    #[test]
+    fn digit_keys_reach_ten_workspaces() {
+        let digits = [
+            ks::KEY_1,
+            ks::KEY_2,
+            ks::KEY_3,
+            ks::KEY_4,
+            ks::KEY_5,
+            ks::KEY_6,
+            ks::KEY_7,
+            ks::KEY_8,
+            ks::KEY_9,
+            ks::KEY_0,
+        ];
+        let shift = Mods {
+            shift: true,
+            ..SUPER
+        };
+        for p in [Preset::Skew, Preset::Omarchy, Preset::Hyprland] {
+            let km = Keymap::preset(p).unwrap();
+            for (i, key) in digits.into_iter().enumerate() {
+                assert_eq!(km.lookup(SUPER, key), Some(&Action::Workspace(i + 1)));
+                assert_eq!(km.lookup(shift, key), Some(&Action::MoveToWorkspace(i + 1)));
+            }
+        }
+        let ctrl = Mods {
+            ctrl: true,
+            ..Mods::default()
+        };
+        let mac = Keymap::preset(Preset::MacOs).unwrap();
+        assert_eq!(mac.lookup(ctrl, ks::KEY_0), Some(&Action::Workspace(10)));
     }
 
     #[test]

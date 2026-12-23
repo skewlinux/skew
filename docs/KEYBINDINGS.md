@@ -23,7 +23,7 @@ Every Omarchy binding below, plus these on keys Omarchy leaves free:
 
 ## Mouse (all presets)
 
-- Several monitors: each shows its own workspace (workspaces 1–9 are shared);
+- Several monitors: each shows its own workspace (workspaces 1–10 are shared);
   moving the pointer to a monitor focuses its workspace, and switching to a
   workspace another monitor shows jumps there.
 
@@ -45,7 +45,7 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Super+Shift+V | toggle floating (tiling layout) |
 | Super+Arrows | focus left/right/up/down |
 | Super+Shift+Arrows | swap left/right/up/down |
-| Super+1..9 / Super+Shift+1..9 | workspace / move window to workspace |
+| Super+1..0 / Super+Shift+1..0 | workspace 1–10 / move window to workspace (0 is workspace 10) |
 | Super+Tab / Super+Shift+Tab | next / previous workspace |
 | Super+Ctrl+Tab | former workspace |
 | Alt+Tab / Alt+Shift+Tab | cycle windows |
@@ -56,7 +56,7 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 Gaming mode deliberately has no direct shortcut (owner decision); it is entered only from the Super+Escape system menu or Super+Space search.
 
 Not yet bound: Super+K key help,
-Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
+Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen,
 Super+scroll workspaces, Super+Shift+B browser,
 Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/menu keys.
 
@@ -70,7 +70,7 @@ Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/m
 | Super+M | quit session |
 | Super+V | toggle floating |
 | Super+Arrows | focus |
-| Super+1..9 / Super+Shift+1..9 | workspace / move to workspace |
+| Super+1..0 / Super+Shift+1..0 | workspace 1–10 / move to workspace |
 
 Not yet bound: Super+E file manager, Super+P pseudo, Super+J split,
 Super+S special workspace, Super+mouse move/resize.
@@ -95,7 +95,7 @@ Win+L lock, Win+Tab task view, Win+Shift+S screenshot, Win+1..9 taskbar apps.
 | Cmd+Space | search/launcher (`spawn-launcher`) |
 | Cmd+W | close window |
 | Cmd+Tab / Cmd+Shift+Tab, Cmd+` | cycle windows |
-| Ctrl+Right / Left, Ctrl+1..9 | next / previous / numbered Space |
+| Ctrl+Right / Left, Ctrl+1..0 | next / previous / numbered Space (0 is 10) |
 
 Not yet bound: Cmd+Q quit app, Cmd+H hide, Cmd+M minimise,
 Ctrl+Up Mission Control, Cmd+Shift+3/4/5 screenshots.

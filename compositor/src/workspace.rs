@@ -17,6 +17,8 @@ struct Entry<W> {
     floating_rect: Option<Rect>,
     /// Floating exception: stays floating even under a tiling policy.
     force_floating: bool,
+    /// Hidden from the screen: not arranged and never focused until restored.
+    minimized: bool,
 }
 
 /// Where the shell should put one window after arranging.
@@ -95,6 +97,7 @@ impl<W: Clone + PartialEq> Workspace<W> {
             window,
             floating_rect: None,
             force_floating: false,
+            minimized: false,
         });
         self.focused = Some(self.entries.len() - 1);
     }
@@ -108,36 +111,97 @@ impl<W: Clone + PartialEq> Workspace<W> {
         self.focused = match self.focused {
             _ if self.entries.is_empty() => None,
             Some(f) if f > i => Some(f - 1),
-            Some(f) => Some(f.min(self.entries.len() - 1)),
+            Some(f) => self.next_shown(f.min(self.entries.len() - 1), 1),
             None => None,
         };
         true
     }
 
+    /// Focus `w`. A minimized window can't take focus; [`Self::restore`] it.
     pub fn focus(&mut self, w: &W) {
         if let Some(i) = self.index_of(w) {
-            self.focused = Some(i);
+            if !self.entries[i].minimized {
+                self.focused = Some(i);
+            }
         }
     }
 
-    /// Move focus by `delta` positions, wrapping.
-    pub fn focus_step(&mut self, delta: isize) {
+    /// The first window that is not minimized, looking from `from` (inclusive)
+    /// in steps of `dir` (±1), wrapping.
+    fn next_shown(&self, from: usize, dir: isize) -> Option<usize> {
         let n = self.entries.len() as isize;
-        if n == 0 {
-            return;
+        (0..n)
+            .map(|k| (from as isize + k * dir).rem_euclid(n) as usize)
+            .find(|&i| !self.entries[i].minimized)
+    }
+
+    pub fn is_minimized(&self, w: &W) -> bool {
+        self.index_of(w).is_some_and(|i| self.entries[i].minimized)
+    }
+
+    /// Hide `w`. If it had focus, the next shown window gets it. Returns
+    /// whether anything changed.
+    pub fn minimize(&mut self, w: &W) -> bool {
+        let Some(i) = self.index_of(w) else {
+            return false;
+        };
+        if std::mem::replace(&mut self.entries[i].minimized, true) {
+            return false;
         }
-        let cur = self.focused.unwrap_or(0) as isize;
-        self.focused = Some((cur + delta).rem_euclid(n) as usize);
+        if self.focused == Some(i) {
+            self.focused = self.next_shown(i, 1);
+        }
+        true
+    }
+
+    /// Show `w` again and focus it. Returns whether it was minimized.
+    pub fn restore(&mut self, w: &W) -> bool {
+        let Some(i) = self.index_of(w) else {
+            return false;
+        };
+        if !std::mem::replace(&mut self.entries[i].minimized, false) {
+            return false;
+        }
+        self.focused = Some(i);
+        true
+    }
+
+    /// Show every window again, keeping the focus where it is (if anywhere).
+    pub fn restore_all(&mut self) {
+        for e in &mut self.entries {
+            e.minimized = false;
+        }
+        if self.focused.is_none() && !self.entries.is_empty() {
+            self.focused = Some(self.entries.len() - 1);
+        }
+    }
+
+    /// The position `delta` shown windows away from `from`, wrapping.
+    fn step(&self, from: usize, delta: isize) -> usize {
+        let shown: Vec<usize> = (0..self.entries.len())
+            .filter(|&i| !self.entries[i].minimized)
+            .collect();
+        let Some(at) = shown.iter().position(|&i| i == from) else {
+            return from;
+        };
+        shown[(at as isize + delta).rem_euclid(shown.len() as isize) as usize]
+    }
+
+    /// Move focus by `delta` positions, wrapping and skipping minimized ones.
+    pub fn focus_step(&mut self, delta: isize) {
+        let Some(cur) = self.focused.or_else(|| self.next_shown(0, 1)) else {
+            return;
+        };
+        self.focused = Some(self.step(cur, delta));
     }
 
     /// Swap the focused window with its neighbour, keeping focus on it.
     pub fn swap_step(&mut self, delta: isize) {
-        let n = self.entries.len() as isize;
         let Some(cur) = self.focused else { return };
-        if n < 2 {
+        let other = self.step(cur, delta);
+        if other == cur {
             return;
         }
-        let other = (cur as isize + delta).rem_euclid(n) as usize;
         self.entries.swap(cur, other);
         self.focused = Some(other);
     }
@@ -207,7 +271,7 @@ impl<W: Clone + PartialEq> Workspace<W> {
     pub fn arrange(&mut self, area: Rect) -> Vec<Placement<W>> {
         // Give every window without a floating rect a stable cascade slot now,
         // so the geometry survives later policy switches.
-        for e in &mut self.entries {
+        for e in self.entries.iter_mut().filter(|e| !e.minimized) {
             if e.floating_rect.is_none() {
                 e.floating_rect = Some(cascade_position(area, self.spawned));
                 self.spawned += 1;
@@ -221,10 +285,18 @@ impl<W: Clone + PartialEq> Workspace<W> {
         };
 
         match self.layout {
-            LayoutKind::Floating => self.entries.iter().map(floating).collect(),
+            LayoutKind::Floating => self
+                .entries
+                .iter()
+                .filter(|e| !e.minimized)
+                .map(floating)
+                .collect(),
             LayoutKind::Tiling => {
-                let tiled: Vec<&Entry<W>> =
-                    self.entries.iter().filter(|e| !e.force_floating).collect();
+                let tiled: Vec<&Entry<W>> = self
+                    .entries
+                    .iter()
+                    .filter(|e| !e.force_floating && !e.minimized)
+                    .collect();
                 let rects = master_stack(tiled.len(), area, &self.tiling);
                 let mut out: Vec<Placement<W>> = tiled
                     .into_iter()
@@ -238,7 +310,7 @@ impl<W: Clone + PartialEq> Workspace<W> {
                 out.extend(
                     self.entries
                         .iter()
-                        .filter(|e| e.force_floating)
+                        .filter(|e| e.force_floating && !e.minimized)
                         .map(floating),
                 );
                 out
@@ -358,6 +430,70 @@ mod tests {
         w.remove(&1);
         assert_eq!(w.focused(), None);
         assert!(!w.remove(&9));
+    }
+
+    #[test]
+    fn minimize_hides_and_moves_focus_to_the_next_window() {
+        let mut w = ws(3);
+        w.layout = LayoutKind::Tiling;
+        w.focus(&2);
+        assert!(w.minimize(&2));
+        assert!(!w.minimize(&2), "already minimized");
+        assert!(w.is_minimized(&2) && w.contains(&2));
+        assert_eq!(w.focused(), Some(&3), "next window");
+        let shown: Vec<u32> = w.arrange(AREA).iter().map(|p| p.window).collect();
+        assert_eq!(shown, vec![1, 3], "excluded from the layout");
+        w.focus(&2);
+        assert_eq!(w.focused(), Some(&3), "not focusable");
+        w.focus_step(1);
+        assert_eq!(w.focused(), Some(&1), "skipped by cycling");
+        w.focus_step(-1);
+        assert_eq!(w.focused(), Some(&3));
+        w.swap_step(1);
+        assert_eq!(w.windows().copied().collect::<Vec<_>>(), vec![3, 2, 1]);
+
+        assert!(w.restore(&2));
+        assert_eq!(w.focused(), Some(&2));
+        assert!(!w.restore(&2));
+        assert_eq!(w.arrange(AREA).len(), 3);
+    }
+
+    #[test]
+    fn minimizing_everything_leaves_no_focus() {
+        let mut w = ws(2);
+        w.minimize(&2);
+        assert_eq!(w.focused(), Some(&1), "wraps");
+        w.minimize(&1);
+        assert_eq!(w.focused(), None);
+        w.focus_step(1);
+        w.swap_step(1);
+        assert_eq!(w.focused(), None);
+        assert!(w.arrange(AREA).is_empty());
+        w.restore_all();
+        assert!(w.focused().is_some());
+        assert_eq!(w.arrange(AREA).len(), 2);
+    }
+
+    #[test]
+    fn closing_the_focused_window_never_focuses_a_minimized_one() {
+        let mut w = ws(3);
+        w.minimize(&3);
+        w.focus(&2);
+        w.remove(&2);
+        assert_eq!(w.focused(), Some(&1));
+    }
+
+    #[test]
+    fn minimized_windows_keep_their_floating_geometry() {
+        let mut w = ws(2);
+        w.arrange(AREA);
+        let rect = Rect::new(11, 22, 333, 244);
+        w.set_floating_rect(&2, rect);
+        w.minimize(&2);
+        w.arrange(AREA);
+        w.restore(&2);
+        let placed = w.arrange(AREA);
+        assert_eq!(placed.iter().find(|p| p.window == 2).unwrap().rect, rect);
     }
 
     #[test]

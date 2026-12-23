@@ -33,7 +33,7 @@ cargo run -- --modifier alt -c foot
 ```
 
 Shortcuts default to the Skew preset (Omarchy-compatible): Super+Return terminal,
-Super+W close, Super+L toggle floating/tiling, Super+Arrows focus, Super+1..9
+Super+W close, Super+L toggle floating/tiling, Super+Arrows focus, Super+1..0
 workspaces. Other presets and the full lists: [KEYBINDINGS.md](KEYBINDINGS.md).
 Use `--modifier alt` when the host desktop grabs the Super key.
 

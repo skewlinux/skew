@@ -177,13 +177,15 @@ pub fn output_elements(
             shaders.as_ref()?;
             let g = state.space.element_geometry(window)?;
             let content = Rect::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
-            let title = window.info().1;
+            let (app_id, title) = window.info();
+            let minimize = state.can_minimize();
             Some(state.decor.shot(
                 window,
                 content,
                 bar,
                 focused.as_ref() == Some(window),
-                &title,
+                (&app_id, &title),
+                minimize,
                 &state.theme.scheme,
                 scale,
             ))

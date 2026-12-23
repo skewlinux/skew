@@ -77,7 +77,7 @@ pub struct ShellState {
 
 impl ShellState {
     pub fn init(dh: &DisplayHandle) -> Self {
-        let global = dh.create_global::<Skew, ZskewShellManagerV1, ()>(1, ());
+        let global = dh.create_global::<Skew, ZskewShellManagerV1, ()>(2, ());
         Self {
             next_window_id: 1,
             global: Some(global),
@@ -180,6 +180,9 @@ fn current_windows_snap(state: &mut Skew) -> Vec<WindowSnap> {
             if ws.is_floating(&w) {
                 flags |= ProtoWindowState::Floating as u32;
             }
+            if ws.is_minimized(&w) {
+                flags |= ProtoWindowState::Minimized as u32;
+            }
             snaps.push(WindowSnap {
                 id,
                 app_id,
@@ -206,15 +209,28 @@ fn send_theme(client: &ZskewShellManagerV1, theme: &ThemeSnap) {
     client.theme_done();
 }
 
+fn send_window(client: &ZskewShellManagerV1, w: &WindowSnap) {
+    client.window_info(
+        w.id,
+        w.app_id.clone(),
+        w.title.clone(),
+        w.workspace,
+        state_for(client.version(), w.state),
+    );
+}
+
+/// `window_state` bits a client of protocol `version` knows about.
+fn state_for(version: u32, state: u32) -> u32 {
+    if version >= 2 {
+        state
+    } else {
+        state & !(ProtoWindowState::Minimized as u32)
+    }
+}
+
 fn send_windows_full(client: &ZskewShellManagerV1, windows: &[WindowSnap]) {
     for w in windows {
-        client.window_info(
-            w.id,
-            w.app_id.clone(),
-            w.title.clone(),
-            w.workspace,
-            w.state,
-        );
+        send_window(client, w);
     }
     client.windows_done();
 }
@@ -263,13 +279,7 @@ impl Skew {
                     client.window_closed(id);
                 }
                 for w in &changed {
-                    client.window_info(
-                        w.id,
-                        w.app_id.clone(),
-                        w.title.clone(),
-                        w.workspace,
-                        w.state,
-                    );
+                    send_window(client, w);
                 }
                 client.windows_done();
             }
@@ -311,6 +321,7 @@ impl Skew {
         if ws_idx != self.active {
             self.switch_workspace(ws_idx);
         }
+        self.restore_window(&window);
         self.workspaces[ws_idx].focus(&window);
         if self.workspaces[ws_idx].is_floating(&window) {
             self.space.raise_element(&window, true);
@@ -408,5 +419,19 @@ impl Dispatch<ZskewShellManagerV1, ()> for Skew {
                 state.loop_signal.stop();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_one_clients_never_see_the_minimized_bit() {
+        let all = ProtoWindowState::Focused as u32
+            | ProtoWindowState::Floating as u32
+            | ProtoWindowState::Minimized as u32;
+        assert_eq!(state_for(2, all), all);
+        assert_eq!(state_for(1, all), all & !4);
     }
 }

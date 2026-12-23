@@ -81,6 +81,8 @@ set(SOURCES
     src/LayerWindow.cpp
     src/DesktopEntryScanner.h
     src/DesktopEntryScanner.cpp
+    src/AppIconProvider.h
+    src/AppIconProvider.cpp
     src/SearchModel.h
     src/SearchModel.cpp
     src/SessionActions.h

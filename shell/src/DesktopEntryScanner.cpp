@@ -244,3 +244,77 @@ QVector<DesktopEntry> scanDesktopEntries()
 
     return entries;
 }
+
+QString desktopIconName(const QString& appId)
+{
+    if (appId.isEmpty()) {
+        return {};
+    }
+    int bestRank = 4;
+    QString best;
+    QSet<QString> seenIds;
+    const QStringList appDirs = applicationDirectories();
+    for (const QString& appDirPath : appDirs) {
+        const QDir appDir(appDirPath);
+        QDirIterator it(
+            appDirPath,
+            {QStringLiteral("*.desktop")},
+            QDir::Files | QDir::Readable,
+            QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
+        while (it.hasNext()) {
+            const QString filePath = it.next();
+            QString id = appDir.relativeFilePath(filePath);
+            id.replace(QLatin1Char('/'), QLatin1Char('-'));
+            id.chop(8);
+            // The first directory with an id shadows the others.
+            if (seenIds.contains(id)) {
+                continue;
+            }
+            seenIds.insert(id);
+
+            QFile file(filePath);
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text) || file.size() > 4 * 1024 * 1024) {
+                continue;
+            }
+            QTextStream stream(&file);
+            bool inEntry = false;
+            QString icon;
+            QString wmClass;
+            while (!stream.atEnd()) {
+                const QString line = stream.readLine().trimmed();
+                if (line.startsWith(QLatin1Char('['))) {
+                    inEntry = line == QLatin1String("[Desktop Entry]");
+                    continue;
+                }
+                const qsizetype eq = line.indexOf(QLatin1Char('='));
+                if (!inEntry || eq <= 0) {
+                    continue;
+                }
+                const QString key = line.left(eq).trimmed();
+                if (key == QLatin1String("Icon")) {
+                    icon = line.mid(eq + 1).trimmed();
+                } else if (key == QLatin1String("StartupWMClass")) {
+                    wmClass = line.mid(eq + 1).trimmed();
+                }
+            }
+            if (icon.isEmpty()) {
+                continue;
+            }
+            int rank = 4;
+            if (id == appId) {
+                rank = 0;
+            } else if (id.compare(appId, Qt::CaseInsensitive) == 0) {
+                rank = 1;
+            } else if (wmClass.compare(appId, Qt::CaseInsensitive) == 0) {
+                rank = 2;
+            } else if (id.section(QLatin1Char('.'), -1).compare(appId, Qt::CaseInsensitive) == 0) {
+                rank = 3;
+            }
+            if (rank < bestRank) {
+                bestRank = rank;
+                best = icon;
+            }
+        }
+    }
+    return best;
+}

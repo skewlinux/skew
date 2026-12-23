@@ -3,7 +3,8 @@
 #
 # Starts skew-compositor nested inside a headless X server (Xvfb) with
 # skew-shell and two foot terminals, then exercises SystemMenu (Super+Esc),
-# Gaming Mode action logging, Classic/Modern/Tiling desktop modes, native
+# Gaming Mode action logging, application icons, minimize/restore, workspace
+# 10, Classic/Modern/Tiling desktop modes, native
 # SearchOverlay (Super+Space), live Forma theme reload, and the Forma
 # component gallery (--gallery).
 #
@@ -32,6 +33,19 @@ cat > "$XDG_CONFIG_HOME/skew/compositor.toml" <<'TOML'
 terminal = "foot"
 TOML
 chmod 700 "$WORK"
+
+# A fixture desktop file and solid magenta icon for foot, so the test can find
+# the icon on screen (XDG_DATA_HOME shadows the system's foot entry).
+export XDG_DATA_HOME=$WORK/data
+mkdir -p "$XDG_DATA_HOME/applications" "$XDG_DATA_HOME/icons/hicolor/48x48/apps"
+cat > "$XDG_DATA_HOME/applications/foot.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Foot
+Exec=foot
+Icon=skew-test-icon
+DESKTOP
+convert -size 48x48 xc:'#ff00ff' "PNG32:$XDG_DATA_HOME/icons/hicolor/48x48/apps/skew-test-icon.png"
 
 export SKEW_SHELL_DRY_RUN=1
 export SKEW_SHELL_ACTION_LOG="$WORK/actions.log"
@@ -167,6 +181,94 @@ time.sleep(0.4)
 capture("01-classic")
 print("ok   classic mode: shell connected, skew-panel reserves bottom area, 2 foot windows mapped")
 
+def screen():
+    xwd = subprocess.Popen(["xwd", "-display", DISP, "-root", "-silent"], stdout=subprocess.PIPE)
+    out = subprocess.run(["convert", "xwd:-", "-depth", "8", "rgb:-"], stdin=xwd.stdout,
+                         capture_output=True, check=True, timeout=10)
+    xwd.wait(timeout=5)
+    return out.stdout  # 1280x800, 3 bytes per pixel
+
+def icons_in(x0, y0, x1, y1):
+    """Centres of the fixture's magenta icons inside a screen area, left to right."""
+    img = screen()
+    cols = {}
+    for y in range(max(y0, 0), min(y1, 800)):
+        for x in range(max(x0, 0), min(x1, 1280)):
+            r, g, b = img[(y * 1280 + x) * 3:(y * 1280 + x) * 3 + 3]
+            if r > 230 and g < 30 and b > 230:
+                cols.setdefault(x, []).append(y)
+    runs = []
+    for x in sorted(cols):
+        if runs and x - runs[-1][-1] <= 1:
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    return [((r[0] + r[-1]) // 2, sum(cols[r[len(r) // 2]]) // len(cols[r[len(r) // 2]]))
+            for r in runs if len(r) >= 8]
+
+def wait_icons(area, count, what):
+    end = time.time() + 8
+    found = []
+    while time.time() < end:
+        found = icons_in(*area)
+        if len(found) == count:
+            return found
+        time.sleep(0.3)
+    capture("fail-icons")
+    raise SystemExit(f"FAIL: {what}: expected {count} icons, found {found}")
+
+def click(x, y):
+    xdo("mousemove", "--window", win, str(x), str(y))
+    time.sleep(0.2)
+    xdo("click", "1")
+
+PANEL = (0, 736, 1280, 800)
+
+# 1b. Icons in the panel and title bar; minimize from the title bar, restore
+# from the panel; Super+0 is workspace 10.
+win = focus_nested_window()
+panel_icons = wait_icons(PANEL, 2, "classic panel")
+top = max(ws["windows"], key=lambda w: w["stack"])
+a = top["actual"]
+title_icons = wait_icons((a["x"], a["y"] - 34, a["x"] + 60, a["y"]), 1, "title bar")
+assert a["x"] + 12 <= title_icons[0][0] <= a["x"] + 30, title_icons
+print("ok   app icon shows in the title bar and in the panel entries")
+
+index = ws["windows"].index(top)  # panel entries are in the same order
+# Minimize button: third circle from the right of the 34px bar.
+click(a["x"] + a["w"] - 77, a["y"] - 17)
+s, ws = settle(
+    lambda s, ws: ws["windows"][index]["minimized"] and ws["windows"][index]["stack"] is None,
+    "title bar minimize hides the window",
+)
+assert not ws["windows"][index]["focused"] and ws["windows"][1 - index]["focused"], ws
+assert pids() == start_pids, "clients died on minimize"
+wait_icons(PANEL, 1, "panel dims the minimized entry")
+capture("01b-minimized")
+print("ok   title bar minimize: window hidden, focus on the other, panel entry dimmed")
+
+msg("workspace 2")
+msg("workspace 1")
+s, ws = snapshot()
+assert ws["windows"][index]["minimized"] and ws["windows"][index]["stack"] is None, ws
+click(*panel_icons[index])
+settle(
+    lambda s, ws: not ws["windows"][index]["minimized"]
+    and ws["windows"][index]["focused"]
+    and ws["windows"][index]["stack"] is not None,
+    "panel click restores and focuses the minimized window",
+)
+wait_icons(PANEL, 2, "restored panel entry")
+print("ok   minimized window survives workspace switches; panel click restores it")
+
+key("super+0")
+settle(lambda s, ws: s["active_workspace"] == 10, "Super+0 switches to workspace 10")
+time.sleep(0.6)
+capture("01c-workspace-10")
+key("super+1")
+settle(lambda s, ws: s["active_workspace"] == 1 and len(ws["windows"]) == 2, "Super+1 back")
+print("ok   Super+0 switches to workspace 10")
+
 # 2. Super+Escape opens skew-system-menu.
 win = focus_nested_window()
 key("super+Escape")
@@ -222,6 +324,8 @@ s, ws = settle(
 )
 assert pids() == start_pids, "clients died during classic->modern"
 time.sleep(0.4)
+wait_icons((0, 720, 1280, 800), 1, "modern dock")
+wait_icons((640, 0, 1280, 48), 1, "modern top bar")
 capture("04-modern")
 print("ok   modern mode: floating layout, skew-bar + skew-dock active, PIDs intact")
 

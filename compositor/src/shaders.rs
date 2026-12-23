@@ -77,7 +77,8 @@ void main() {
 "#;
 
 /// Title-bar button (decor.rs): a circular state layer `bg` and a 1.2px icon
-/// in `fg`, a cross (kind 0) or a square (kind 1). Colours premultiplied.
+/// in `fg`, a cross (kind 0), a square (kind 1) or a dash (kind 2). Colours
+/// premultiplied.
 const BUTTON_SHADER: &str = r#"
 precision highp float;
 uniform float alpha;
@@ -108,9 +109,11 @@ void main() {
     float d;
     if (kind < 0.5) {
         d = min(segment(p, vec2(-k), vec2(k)), segment(p, vec2(-k, k), vec2(k, -k)));
-    } else {
+    } else if (kind < 1.5) {
         vec2 q = abs(p) - vec2(k * 0.95);
         d = abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+    } else {
+        d = segment(p, vec2(-k, 0.0), vec2(k, 0.0));
     }
     float icon = clamp((0.6 - d) / px + 0.5, 0.0, 1.0);
     vec4 color = bg * circle;

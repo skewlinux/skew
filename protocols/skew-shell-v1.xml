@@ -9,7 +9,7 @@
     (at your option) any later version.
   </copyright>
 
-  <interface name="zskew_shell_manager_v1" version="1">
+  <interface name="zskew_shell_manager_v1" version="2">
     <description summary="private protocol between skew-compositor and skew-shell">
       Exposes desktop mode switching, workspace/window state, live Forma theme
       tokens, and overlay toggles (search, system menu) to the out-of-process
@@ -36,6 +36,7 @@
     <enum name="window_state">
       <entry name="focused" value="1"/>
       <entry name="floating" value="2"/>
+      <entry name="minimized" value="4" since="2" summary="hidden; activate_window restores it"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -47,7 +48,7 @@
     </request>
 
     <request name="activate_workspace">
-      <arg name="index" type="uint" summary="1-based workspace index (1..=9)"/>
+      <arg name="index" type="uint" summary="1-based workspace index (1..=10)"/>
     </request>
 
     <request name="set_layout">

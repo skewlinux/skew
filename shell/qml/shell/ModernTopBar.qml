@@ -33,7 +33,7 @@ Item {
             anchors.leftMargin: Forma.space2
             anchors.rightMargin: Forma.space2
 
-            // Left: Skew bird mark + workspace pills/dots 1..9
+            // Left: Skew bird mark + workspace pills/dots 1..10
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
@@ -66,7 +66,7 @@ Item {
                     spacing: Forma.space1
 
                     Repeater {
-                        model: 9
+                        model: 10
 
                         Item {
                             id: wsItem
@@ -137,14 +137,27 @@ Item {
                     visible: root._focusedLabel !== ""
                     anchors.verticalCenter: parent.verticalCenter
                     height: Forma.space5
-                    width: Math.min(Forma.space8 * 5, badgeText.implicitWidth + Forma.space3)
+                    width: Math.min(Forma.space8 * 5, badgeText.implicitWidth + badgeIcon.width + Forma.space4)
                     radius: Forma.radius("full", width, height)
                     color: Forma.secondaryContainer
 
+                    AppIcon {
+                        id: badgeIcon
+                        anchors.left: parent.left
+                        anchors.leftMargin: Forma.space2
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Shell.focusedAppId !== ""
+                        width: visible ? size : 0
+                        appId: Shell.focusedAppId
+                    }
+
                     Text {
                         id: badgeText
-                        anchors.centerIn: parent
-                        width: Math.max(0, parent.width - Forma.space2)
+                        anchors.left: badgeIcon.right
+                        anchors.leftMargin: badgeIcon.visible ? Forma.space1 : 0
+                        anchors.right: parent.right
+                        anchors.rightMargin: Forma.space2
+                        anchors.verticalCenter: parent.verticalCenter
                         text: root._focusedLabel
                         font.family: Forma.fontFamily
                         font.pixelSize: Forma.labelSmall

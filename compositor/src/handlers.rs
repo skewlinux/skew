@@ -245,6 +245,12 @@ impl XdgShellHandler for Skew {
     }
 
     fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}
+
+    fn minimize_request(&mut self, surface: ToplevelSurface) {
+        if let Some((_, window)) = self.workspace_of_surface(surface.wl_surface()) {
+            self.minimize_window(&window);
+        }
+    }
 }
 
 impl Skew {

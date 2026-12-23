@@ -124,7 +124,10 @@ impl PointerGrab<Skew> for MoveGrab {
         handle.motion(data, None, event);
         let delta = event.location - self.start_data.location;
         let loc = (self.initial.to_f64() + delta).to_i32_round();
-        data.space.map_element(self.window.clone(), loc, true);
+        // The window may have been minimized mid-drag: keep it hidden.
+        if data.space.element_location(&self.window).is_some() {
+            data.space.map_element(self.window.clone(), loc, true);
+        }
         self.last = event.location;
     }
 

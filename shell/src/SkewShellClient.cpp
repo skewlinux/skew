@@ -61,6 +61,8 @@ QVariant WindowListModel::data(const QModelIndex& index, int role) const {
         return e.focused;
     case FloatingRole:
         return e.floating;
+    case MinimizedRole:
+        return e.minimized;
     default:
         return QVariant();
     }
@@ -74,6 +76,7 @@ QHash<int, QByteArray> WindowListModel::roleNames() const {
         {WorkspaceRole, "workspace"},
         {FocusedRole, "focused"},
         {FloatingRole, "floating"},
+        {MinimizedRole, "minimized"},
     };
 }
 
@@ -142,7 +145,7 @@ void SkewShellClient::handleRegistryGlobal(uint32_t name, const char* iface, uin
         return;
     }
     m_manager = static_cast<zskew_shell_manager_v1*>(
-        wl_registry_bind(m_registry, name, &zskew_shell_manager_v1_interface, std::min(version, 1u)));
+        wl_registry_bind(m_registry, name, &zskew_shell_manager_v1_interface, std::min(version, 2u)));
     if (!m_manager) {
         return;
     }
@@ -216,6 +219,7 @@ void SkewShellClient::handleWindowInfo(
     e.workspace = workspace;
     e.focused = (state & ZSKEW_SHELL_MANAGER_V1_WINDOW_STATE_FOCUSED) != 0;
     e.floating = (state & ZSKEW_SHELL_MANAGER_V1_WINDOW_STATE_FLOATING) != 0;
+    e.minimized = (state & ZSKEW_SHELL_MANAGER_V1_WINDOW_STATE_MINIMIZED) != 0;
     m_pendingWindows.insert(id, e);
 }
 
@@ -303,7 +307,7 @@ void SkewShellClient::setMode(const QString& mode) {
 }
 
 void SkewShellClient::activateWorkspace(int index) {
-    if (!m_manager || index < 1 || index > 9) {
+    if (!m_manager || index < 1 || index > 10) {
         return;
     }
     zskew_shell_manager_v1_activate_workspace(m_manager, static_cast<uint32_t>(index));

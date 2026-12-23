@@ -143,6 +143,18 @@ impl XwmHandler for Skew {
 
     fn destroyed_window(&mut self, _xwm: XwmId, _window: X11Surface) {}
 
+    fn minimize_request(&mut self, _xwm: XwmId, window: X11Surface) {
+        if let Some((_, w)) = self.managed_x11(&window) {
+            self.minimize_window(&w);
+        }
+    }
+
+    fn unminimize_request(&mut self, _xwm: XwmId, window: X11Surface) {
+        if let Some((_, w)) = self.managed_x11(&window) {
+            self.restore_window(&w);
+        }
+    }
+
     fn configure_request(
         &mut self,
         _xwm: XwmId,

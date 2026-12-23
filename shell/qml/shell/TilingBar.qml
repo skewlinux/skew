@@ -39,7 +39,7 @@ Item {
             anchors.rightMargin: Forma.space2
             spacing: Forma.space2
 
-            // Left: Skew bird + compact workspace pills 1..9
+            // Left: Skew bird + compact workspace pills 1..10
             Item {
                 Layout.preferredWidth: Forma.space5
                 Layout.preferredHeight: Forma.space5
@@ -66,7 +66,7 @@ Item {
                 spacing: 2
 
                 Repeater {
-                    model: 9
+                    model: 10
 
                     Item {
                         id: wsItem
@@ -121,16 +121,33 @@ Item {
                 }
             }
 
-            // Center: focused window title in monospace
-            Text {
+            // Center: focused app's icon and window title in monospace
+            Item {
+                id: center
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                text: root._centerTitle
-                font.family: Forma.monoFontFamily
-                font.pixelSize: Forma.labelMedium
-                color: Forma.onSurface
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
+                Layout.fillHeight: true
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Forma.space1
+
+                    AppIcon {
+                        id: centerIcon
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Shell.focusedAppId !== ""
+                        appId: Shell.focusedAppId
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, center.width - (centerIcon.visible ? centerIcon.width + Forma.space1 : 0))
+                        text: root._centerTitle
+                        font.family: Forma.monoFontFamily
+                        font.pixelSize: Forma.labelMedium
+                        color: Forma.onSurface
+                        elide: Text.ElideRight
+                    }
+                }
             }
 
             // Right: layout toggle pill + clock + System Menu trigger

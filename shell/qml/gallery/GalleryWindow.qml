@@ -960,6 +960,23 @@ Window {
                             }
                         }
                     }
+
+                    // 18. AppIcon (normal, dimmed = minimized, no icon)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Forma.space3
+                        Text {
+                            Layout.preferredWidth: Forma.space8 * 5
+                            text: "App icon"
+                            font.family: Forma.fontFamily
+                            font.pixelSize: Forma.bodySmall
+                            color: Forma.onSurfaceVariant
+                        }
+                        AppIcon { appId: "foot"; size: Forma.space5 }
+                        AppIcon { appId: "foot"; size: Forma.space5; dimmed: true }
+                        AppIcon { appId: ""; size: Forma.space5 }
+                        Item { Layout.fillWidth: true }
+                    }
                 }
             }
         }
