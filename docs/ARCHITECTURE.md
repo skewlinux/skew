@@ -62,7 +62,7 @@ Bus name `org.freedesktop.impl.portal.desktop.skew`, object
 `accent-color` ((ddd), primary role), `contrast` (u, 0), `reduced-motion`
 (u). `SettingChanged` only for keys that changed. Portal routing:
 `distro/session/portal/skew-portals.conf` (gtk default, wlr for
-Screenshot/ScreenCast, **blocked**: compositor lacks screencopy).
+Screenshot/ScreenCast via the compositor's wlr-screencopy v3).
 
 ### `org.skewlinux.Settings1` **[impl]** (D-018)
 Object `/org/skewlinux/Settings1` on the session bus, served by `skew-settingsd`

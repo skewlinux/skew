@@ -19,6 +19,7 @@ compositor/                skew-compositor (Rust, Smithay)
   src/theme.rs             Active theme: loads/polls theme.forma.toml
   src/anim.rs              Spring motion for tiled windows on layout changes
   src/render.rs            Render element list shared by winit and DRM backends
+  src/screencopy.rs        wlr-screencopy v3 (grim, xdg-desktop-portal-wlr), shm buffers
   src/border.rs            Rounded border + shadow around tiled windows
   src/decor.rs             Forma title bars of floating windows (frame, title, buttons, hit-testing)
   src/shaders.rs           GLES shaders: frame (border/shadow), rounded content clip

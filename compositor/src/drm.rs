@@ -106,6 +106,7 @@ pub fn init(
     // SAFETY: the context is current only on this thread.
     let renderer = unsafe { GlesRenderer::new(context)? };
     state.shm_state.update_formats(renderer.shm_formats());
+    state.screencopy.enabled = true;
     let render_formats = renderer.dmabuf_formats();
 
     let manager = DrmOutputManager::new(
@@ -265,6 +266,7 @@ fn scan_connectors(state: &mut Skew, b: &mut Backend) {
         if let Some(head) = b.heads.remove(&crtc) {
             tracing::info!(name = %head.output.name(), "monitor disconnected");
             state.space.unmap_output(&head.output);
+            crate::screencopy::fail_output(state, &head.output);
         }
     }
     for (info, crtc) in connected {
@@ -381,6 +383,8 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
                 false
             }
         };
+    // Copies queued by screencopy clients are served from this frame's elements.
+    crate::screencopy::render_pending(state, &mut b.renderer, &output, &elements);
     head.flip_pending = queued;
 
     // Nothing changed on screen: no flip, so no vblank will wake us. Poll

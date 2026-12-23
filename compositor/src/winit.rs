@@ -55,6 +55,7 @@ pub fn init(
     );
     output.set_preferred(mode);
     state.space.map_output(&output, (0, 0));
+    state.screencopy.enabled = true;
 
     let mut damage_tracker = OutputDamageTracker::from_output(&output);
     // Smithay's damage tracker does not compare scales; start over when it changes.
@@ -90,7 +91,7 @@ pub fn init(
                         .map_err(|e| e.to_string())
                         .and_then(|(renderer, mut fb)| {
                             let elements = output_elements(state, renderer, &output);
-                            damage_tracker
+                            let result = damage_tracker
                                 .render_output(
                                     renderer,
                                     &mut fb,
@@ -99,7 +100,10 @@ pub fn init(
                                     state.theme.background(),
                                 )
                                 .map(|r| r.damage.cloned())
-                                .map_err(|e| format!("{e:?}"))
+                                .map_err(|e| format!("{e:?}"));
+                            // Screencopy copies are served from the same elements.
+                            crate::screencopy::render_pending(state, renderer, &output, &elements);
+                            result
                         });
                 match result {
                     Ok(damage) => {

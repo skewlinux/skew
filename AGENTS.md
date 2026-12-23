@@ -130,9 +130,10 @@ important to the user.
   fixed, its colour may follow the theme. Brand amber #FFB547 is the default accent,
   not a fixed scheme: all UI uses theme tokens (D-015).
 - Boot splash: distro/plymouth/ (D-014); test VM: distro/image/.
-- Status: M0–M5 done (M5 = `skew-shell` v0: `Super+Esc` system menu,
+- Status: M0–M6 done (M5 = `skew-shell` v0: `Super+Esc` system menu,
   `Super+Space` search, Classic/Modern/Tiling modes, component gallery);
-  next is M6 (services + Skew Control, `.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
+  M6 done (Skew Control, skew-settingsd, Theme1, notifications, portal
+  Settings backend, screencopy); next is M7 (installer/ISO, `.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
 - Build and test:
 
   ```bash
@@ -147,5 +148,6 @@ important to the user.
   ./scripts/settings-dbus-test.sh  # org.skewlinux.Settings1 (private bus, headless compositor)
   ./scripts/notifications-test.sh  # org.freedesktop.Notifications popups (real clicks)
   ./scripts/portal-dbus-test.sh    # portal Settings backend (private bus)
+  ./scripts/screencopy-test.sh     # wlr-screencopy with grim (nested)
   (cd settingsd && go vet ./... && go test ./...)
   ```

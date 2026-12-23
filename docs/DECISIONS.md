@@ -161,6 +161,9 @@ else uses maintained upstream backends, selected in
 `distro/session/portal/skew-portals.conf`: xdg-desktop-portal-gtk by default
 (file chooser, …), xdg-desktop-portal-wlr for Screenshot/ScreenCast. Writing our
 own file chooser or screen-cast backend would duplicate those for no gain.
-Screenshot/ScreenCast need wlr-screencopy (or ext-image-copy-capture) in the
-compositor, which is not implemented yet.
+Screenshot/ScreenCast use the compositor's `zwlr_screencopy_manager_v1` v3
+(`compositor/src/screencopy.rs`, shm only), the protocol Debian 13's
+xdg-desktop-portal-wlr 0.7.1 and grim speak. Known gap: the global is open to
+every client; once `wp-security-context` is supported, sandboxed clients must
+be denied it so they go through the portal (which asks the user).
 

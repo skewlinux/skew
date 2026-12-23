@@ -99,6 +99,8 @@ pub struct Skew {
     pub mode: DesktopMode,
     /// Private `skew-shell-v1` protocol state.
     pub shell: crate::skew_shell::ShellState,
+    /// wlr-screencopy frames waiting for their output to be rendered.
+    pub screencopy: crate::screencopy::ScreencopyState,
 
     pub space: Space<Window>,
     pub popups: PopupManager,
@@ -200,6 +202,7 @@ impl Skew {
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
         let shell = crate::skew_shell::ShellState::init(&dh);
+        let screencopy = crate::screencopy::ScreencopyState::init(&dh);
         let mode = config.mode;
         let socket_name = Self::init_wayland_listener(display, event_loop);
         let workspaces = (0..WORKSPACE_COUNT)
@@ -221,6 +224,7 @@ impl Skew {
             theme: crate::theme::ThemeState::load(),
             mode,
             shell,
+            screencopy,
             config,
             cli,
             keymap,
