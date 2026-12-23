@@ -3,6 +3,7 @@ mod focus;
 mod grabs;
 mod handlers;
 mod input;
+mod interactive;
 mod ipc;
 mod keymap;
 mod layer_shell;

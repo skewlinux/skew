@@ -7,7 +7,7 @@ prove the desktop architecture before visuals, packaging or optional apps.
 |---|---|---|---|
 | M0 | Repository, docs, agent instructions | Docs let a new agent continue | Done |
 | M1 | Nested compositor, floating ↔ tiling | Smoke test: clients survive layout + workspace switches | **Done** |
-| M2 | Compositor foundations | Done: TOML config + live reload (incl. custom bindings), Xwayland, layer-shell, xdg-decoration policy, keyboard layouts, launcher/browser bindings. Remaining: interactive resize + Super+mouse, cursor, fractional scale, headless multi-output backend | **In progress** |
+| M2 | Compositor foundations | Done: TOML config + live reload (incl. custom bindings), Xwayland, layer-shell, xdg-decoration policy, keyboard layouts, launcher/browser bindings. interactive move/resize + Super+drag. Remaining: cursor, fractional scale, headless multi-output backend | **In progress** |
 | M3 | Real session | DRM/KMS, libinput, libseat; multi-monitor; per-output workspaces; launches from greetd/SDDM in a VM | Planned |
 | M4 | Forma in the compositor | `forma` token crate; theme engine with the three personalisation modes (D-015); rounded corners, borders, shadows; spring animation engine (open/close, tiling rearrange, workspace switch); reduced motion | Planned |
 | M5 | Shell v0 + modes | QML panel/launcher/dock/bar; `skew-shell-v1`; runtime Classic/Modern/Tiling switch; component gallery | Planned |

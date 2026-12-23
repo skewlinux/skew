@@ -11,11 +11,23 @@ use smithay::{
 };
 
 use crate::{
+    config::Modifier,
     keymap::{lower_latin, Mods},
     state::{Action, Skew},
 };
 
 impl Skew {
+    /// The binding modifier (Super, or its `--modifier` replacement) is held.
+    fn drag_modifier_held(&self) -> bool {
+        let keyboard = self.seat.get_keyboard().expect("seat has keyboard");
+        let m = keyboard.modifier_state();
+        match self.config.modifier {
+            Modifier::Super => m.logo,
+            Modifier::Alt => m.alt,
+            Modifier::Ctrl => m.ctrl,
+        }
+    }
+
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
         match event {
             InputEvent::Keyboard { event, .. } => {
@@ -73,6 +85,16 @@ impl Skew {
             InputEvent::PointerButton { event, .. } => {
                 let pointer = self.seat.get_pointer().expect("seat has pointer");
                 let serial = SERIAL_COUNTER.next_serial();
+                if event.state() == ButtonState::Pressed
+                    && !pointer.is_grabbed()
+                    && self.drag_modifier_held()
+                    && self.mod_drag(event.button_code(), pointer.current_location(), serial)
+                {
+                    // Mod + drag started a move/resize grab; the press stays
+                    // with the compositor (the grab gets the release).
+                    pointer.frame(self);
+                    return;
+                }
                 if event.state() == ButtonState::Pressed && !pointer.is_grabbed() {
                     // Click to focus.
                     let clicked = self

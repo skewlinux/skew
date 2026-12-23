@@ -21,15 +21,20 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - TOML config `~/.config/skew/compositor.toml`, validation, live reload (1 s mtime poll);
   legacy `~/.config/veyra/`, `preset = "veyra"` and `VEYRA_SOCKET` still accepted.
 - Xwayland + X11 WM (`window.rs` WindowExt, `focus.rs`), clipboard bridging.
+- Interactive move/resize of floating windows (`interactive.rs`): client requests
+  (xdg + X11) and Super+left/right-drag; resize keeps the opposite edges anchored
+  to whatever size the client commits; geometry is remembered.
 - wlr-layer-shell (exclusive zones shrink the tiling area) and xdg-decoration policy
   (tiled → server-side, floating → client-side).
 - Branding: canonical SVGs in `branding/svg/`, icons 16–512 px, os-release/issue overlay.
 - Boot splash `distro/plymouth/` → `skew-plymouth-theme` .deb; test VM builder `distro/image/`.
 
 ## Verification (2026-12-23, Ubuntu 24.04 container, Mesa llvmpipe, QEMU TCG)
-- fmt, clippy `-D warnings`: clean. `cargo test`: 27 passed.
+- fmt, clippy `-D warnings`: clean. `cargo test`: 33 passed.
 - `scripts/nested-smoke-test.sh`: PASS (layouts, PIDs, workspaces, real keys incl.
-  Super+Space/Super+Shift+Return/Super+W, Xwayland xterm, waybar exclusive zone, config reload).
+  Super+Space/Super+Shift+Return/Super+W, Xwayland xterm, pointer drags: Super+drag
+  move/resize incl. top-left anchoring and X11, foot title-bar move and border resize,
+  waybar exclusive zone, config reload).
 - SVGs: xmllint-valid, copied byte-identical from the kit; 1x splash frames byte-identical.
 - Plymouth, X11 renderer (`distro/plymouth/test-x11.sh`, Ubuntu plymouth 24.004.60):
   intro → loop, centred at 1920×1080 and 3840×2160 (2x set), messages, password and
@@ -44,7 +49,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
   (device scale 2), multi-monitor, display-manager handover (no DM in the image), UEFI/GRUB boot.
 
 ## Known issues / gaps
-- Interactive resize, Super+mouse move/resize, cursor rendering, fractional scale,
+- Super+drag on tiled windows does nothing (Hyprland floats them); cursor rendering, fractional scale,
   headless multi-output backend: not done (M2).
 - Compositor background colour is a constant; theme engine (D-015) is spec only.
 - Clipboard bridge untested (xwm only grants the focused X11 client).
@@ -52,7 +57,7 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. M2: interactive resize (floating) + Super+LMB move / Super+RMB resize (Omarchy).
+1. Custom unlock-prompt design in the boot splash (owner request).
 2. Cursor rendering (client cursor surfaces + default xcursor).
 3. Headless backend for multi-output tests; fractional-scale protocol.
 4. Then M3 (real DRM session) — ask the owner before starting.

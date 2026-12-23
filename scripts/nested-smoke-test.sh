@@ -177,6 +177,64 @@ if shutil.which("Xwayland") and shutil.which("xterm"):
 else:
     print("skip Xwayland checks (Xwayland or xterm not installed)")
 
+# Pointer: Super+left-drag moves and Super+right-drag resizes a floating window;
+# dragging foot's own title bar (client-drawn) asks the compositor to move it.
+if shutil.which("xdotool"):
+    xenv = {**os.environ, "DISPLAY": DISP}
+    def xdo(*args):
+        subprocess.run(["xdotool", *args], check=True, env=xenv, timeout=5)
+    win = subprocess.run(["xdotool", "search", "--name", "^Skew \\(nested\\)$"], capture_output=True,
+                         text=True, env=xenv, timeout=5).stdout.split()[0]
+    def drag(button, x0, y0, x1, y1, mod=None):
+        xdo("mousemove", "--window", win, str(x0), str(y0)); time.sleep(0.15)
+        if mod: xdo("keydown", mod)
+        xdo("mousedown", str(button)); time.sleep(0.1)
+        for i in range(1, 6):  # several motion events, like a real drag
+            xdo("mousemove", "--window", win, str(x0 + (x1 - x0) * i // 5), str(y0 + (y1 - y0) * i // 5))
+            time.sleep(0.05)
+        xdo("mouseup", str(button))
+        if mod: xdo("keyup", mod)
+        time.sleep(0.3)
+    msg("workspace 5"); msg("layout floating"); msg("spawn foot")
+    ws = settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["actual"], "foot on workspace 5")
+    a = ws["windows"][0]["actual"]
+    drag(1, a["x"] + 200, a["y"] + 200, a["x"] + 300, a["y"] + 250, mod="super")
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["x"] == a["x"] + 100 and ws["windows"][0]["actual"]["y"] == a["y"] + 50,
+                "Super+left-drag moves the window")
+    a = ws["windows"][0]["actual"]
+    drag(3, a["x"] + a["w"] - 40, a["y"] + a["h"] - 40, a["x"] + a["w"] + 60, a["y"] + a["h"] + 10, mod="super")
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["w"] == a["w"] + 100 and ws["windows"][0]["actual"]["h"] == a["h"] + 50
+                and ws["windows"][0]["actual"]["x"] == a["x"], "Super+right-drag resizes from the corner")
+    a = ws["windows"][0]["actual"]
+    drag(3, a["x"] + 40, a["y"] + 40, a["x"] + 90, a["y"] + 70, mod="super")
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["w"] == a["w"] - 50 and
+                ws["windows"][0]["actual"]["x"] + ws["windows"][0]["actual"]["w"] == a["x"] + a["w"],
+                "top-left resize keeps the bottom-right corner")
+    a = ws["windows"][0]["actual"]
+    msg("workspace 1"); msg("workspace 5")  # geometry is remembered across re-arrange
+    settle(lambda ws: ws["windows"][0]["actual"] == a, "resized geometry survives a workspace switch")
+    drag(1, a["x"] + a["w"] // 2, a["y"] + 8, a["x"] + a["w"] // 2 + 80, a["y"] + 8 + 40)
+    ws = settle(lambda ws: ws["windows"][0]["actual"]["x"] == a["x"] + 80, "client title-bar drag moves the window")
+    a = ws["windows"][0]["actual"]
+    # foot's resize border lies just outside its window geometry.
+    drag(1, a["x"] + a["w"] + 2, a["y"] + a["h"] + 2, a["x"] + a["w"] + 62, a["y"] + a["h"] + 32)
+    settle(lambda ws: ws["windows"][0]["actual"]["w"] > a["w"] + 30 and ws["windows"][0]["actual"]["x"] == a["x"],
+           "client border drag resizes the window")
+    msg("close")
+    settle(lambda ws: not ws["windows"], "closed")
+    if shutil.which("Xwayland") and shutil.which("xterm"):  # X11 path: configure + place directly
+        msg("spawn xterm")
+        ws = settle(lambda ws: len(ws["windows"]) == 1 and ws["windows"][0]["actual"], "xterm on workspace 5", timeout=15)
+        a = ws["windows"][0]["actual"]
+        drag(3, a["x"] + a["w"] - 20, a["y"] + a["h"] - 20, a["x"] + a["w"] + 80, a["y"] + a["h"] + 40, mod="super")
+        settle(lambda ws: ws["windows"][0]["actual"]["w"] > a["w"] + 50 and ws["windows"][0]["actual"]["x"] == a["x"],
+               "Super+right-drag resizes an X11 window")
+        msg("close")
+        settle(lambda ws: not ws["windows"], "xterm closed")
+    print("ok   pointer: Super+drag move/resize, client move + resize requests, geometry remembered")
+else:
+    print("skip pointer checks (xdotool not installed)")
+
 # Layer shell: a panel's exclusive zone shrinks the tiling area; closing it restores it.
 if shutil.which("waybar") and shutil.which("dbus-run-session"):
     msg("workspace 1")

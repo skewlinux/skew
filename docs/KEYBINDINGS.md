@@ -37,11 +37,12 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Super+Tab / Super+Shift+Tab | next / previous workspace |
 | Super+Ctrl+Tab | former workspace |
 | Alt+Tab / Alt+Shift+Tab | cycle windows |
+| Super+Left-drag / Super+Right-drag | move / resize a floating window (nearest corner) |
 | Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
 
 Not yet bound: Super+Escape system menu, Super+K key help,
 Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen, Super+0 workspace 10,
-Super+mouse move/resize, Super+scroll workspaces, Super+Shift+B browser,
+Super+scroll workspaces, Super+Shift+B browser,
 Super+Shift+F file manager, Print screenshot, Ctrl+Alt+Delete close all, theme/menu keys.
 
 ## Hyprland (example config, mainMod = Super)

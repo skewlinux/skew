@@ -8,7 +8,6 @@ use std::{os::fd::OwnedFd, process::Stdio};
 
 use smithay::{
     desktop::Window,
-    input::pointer::Focus,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Rectangle, SERIAL_COUNTER},
     wayland::{
@@ -31,7 +30,7 @@ use smithay::{
     },
 };
 
-use crate::{focus::KeyboardFocusTarget, grabs::MoveGrab, layout::Rect, state::Skew};
+use crate::{focus::KeyboardFocusTarget, layout::Rect, state::Skew};
 
 impl Skew {
     /// Spawn Xwayland. Failure is logged, not fatal: Wayland apps keep working.
@@ -201,42 +200,35 @@ impl XwmHandler for Skew {
         }
     }
 
-    fn resize_request(
-        &mut self,
-        _xwm: XwmId,
-        _window: X11Surface,
-        _button: u32,
-        _edges: ResizeEdge,
-    ) {
-        // Interactive resize is not implemented yet (see .github/handoff.md).
-    }
-
-    fn move_request(&mut self, _xwm: XwmId, window: X11Surface, _button: u32) {
+    fn resize_request(&mut self, _xwm: XwmId, window: X11Surface, button: u32, edges: ResizeEdge) {
         let Some((ws, managed)) = self.managed_x11(&window) else {
             return;
         };
-        if ws != self.active || !self.ws().is_floating(&managed) {
-            return;
-        }
-        let Some(pointer) = self.seat.get_pointer() else {
+        let Some(start_data) = self.seat.get_pointer().and_then(|p| p.grab_start_data()) else {
             return;
         };
-        let Some(start_data) = pointer.grab_start_data() else {
-            return;
-        };
-        let Some(initial) = self.space.element_location(&managed) else {
-            return;
-        };
-        pointer.set_grab(
-            self,
-            MoveGrab {
+        if ws == self.active {
+            let edges = crate::interactive::edges_from_x11(edges);
+            self.start_resize(
+                managed,
                 start_data,
-                window: managed,
-                initial,
-            },
-            SERIAL_COUNTER.next_serial(),
-            Focus::Clear,
-        );
+                edges,
+                button,
+                SERIAL_COUNTER.next_serial(),
+            );
+        }
+    }
+
+    fn move_request(&mut self, _xwm: XwmId, window: X11Surface, button: u32) {
+        let Some((ws, managed)) = self.managed_x11(&window) else {
+            return;
+        };
+        let Some(start_data) = self.seat.get_pointer().and_then(|p| p.grab_start_data()) else {
+            return;
+        };
+        if ws == self.active {
+            self.start_move(managed, start_data, button, SERIAL_COUNTER.next_serial());
+        }
     }
 
     fn allow_selection_access(&mut self, xwm: XwmId, _selection: SelectionTarget) -> bool {

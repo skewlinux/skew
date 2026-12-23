@@ -109,6 +109,8 @@ pub struct Skew {
     pub xdisplay: Option<u32>,
     /// Override-redirect X11 windows (menus, tooltips): placed by the client.
     pub override_redirect: Vec<Window>,
+    /// Interactive resize in progress (or awaiting the client's final commit).
+    pub resizing: Option<crate::interactive::Resizing>,
 
     pub layer_shell_state: WlrLayerShellState,
     /// Held to keep the xdg-decoration global alive.
@@ -190,6 +192,7 @@ impl Skew {
             xwm: None,
             xdisplay: None,
             override_redirect: Vec::new(),
+            resizing: None,
             layer_shell_state,
             xdg_decoration_state,
             layer_focus: None,

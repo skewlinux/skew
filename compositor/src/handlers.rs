@@ -6,10 +6,7 @@ use smithay::{
     delegate_compositor, delegate_data_device, delegate_output, delegate_primary_selection,
     delegate_seat, delegate_shm, delegate_xdg_decoration, delegate_xdg_shell,
     desktop::{find_popup_root_surface, get_popup_toplevel_coords, PopupKind, Window},
-    input::{
-        pointer::{CursorImageStatus, Focus},
-        Seat, SeatHandler, SeatState,
-    },
+    input::{pointer::CursorImageStatus, Seat, SeatHandler, SeatState},
     reexports::{
         wayland_protocols::xdg::{
             decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
@@ -53,7 +50,6 @@ use smithay::xwayland::XWaylandClientData;
 
 use crate::{
     focus::KeyboardFocusTarget,
-    grabs::MoveGrab,
     state::{ClientState, Skew},
     window::WindowExt,
 };
@@ -89,6 +85,7 @@ impl CompositorHandler for Skew {
             } else if let Some((_, window)) = self.workspace_of_surface(&root) {
                 window.on_commit();
                 if root == *surface {
+                    self.resize_commit(&window);
                     if let Some(toplevel) = window.toplevel() {
                         if !toplevel.is_initial_configure_sent() {
                             // Pending state already holds the layout's size.
@@ -224,61 +221,55 @@ impl XdgShellHandler for Skew {
     }
 
     fn move_request(&mut self, surface: ToplevelSurface, seat: wl_seat::WlSeat, serial: Serial) {
-        let Some(seat) = Seat::<Self>::from_resource(&seat) else {
-            return;
-        };
-        let Some((ws, window)) = self.workspace_of_surface(surface.wl_surface()) else {
-            return;
-        };
-        // Tiled windows are placed by the layout; only floating ones move freely.
-        if ws != self.active || !self.ws().is_floating(&window) {
-            return;
+        if let Some((window, start_data)) = self.client_grab(&surface, &seat, serial) {
+            let button = start_data.button;
+            self.start_move(window, start_data, button, serial);
         }
-        let Some(pointer) = seat.get_pointer() else {
-            return;
-        };
-        if !pointer.has_grab(serial) {
-            return;
-        }
-        let Some(start_data) = pointer.grab_start_data() else {
-            return;
-        };
-        if !start_data
-            .focus
-            .as_ref()
-            .is_some_and(|(focus, _)| focus.id().same_client_as(&surface.wl_surface().id()))
-        {
-            return;
-        }
-        let Some(initial) = self.space.element_location(&window) else {
-            return;
-        };
-        pointer.set_grab(
-            self,
-            MoveGrab {
-                start_data,
-                window,
-                initial,
-            },
-            serial,
-            Focus::Clear,
-        );
     }
 
     fn resize_request(
         &mut self,
-        _surface: ToplevelSurface,
-        _seat: wl_seat::WlSeat,
-        _serial: Serial,
-        _edges: xdg_toplevel::ResizeEdge,
+        surface: ToplevelSurface,
+        seat: wl_seat::WlSeat,
+        serial: Serial,
+        edges: xdg_toplevel::ResizeEdge,
     ) {
-        // Interactive resize is not implemented yet (see .github/handoff.md).
+        if let Some((window, start_data)) = self.client_grab(&surface, &seat, serial) {
+            let button = start_data.button;
+            let edges = crate::interactive::edges_from_xdg(edges);
+            self.start_resize(window, start_data, edges, button, serial);
+        }
     }
 
     fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}
 }
 
 impl Skew {
+    /// Validate a client's move/resize request: the pointer must hold an
+    /// implicit grab from a press on this client, under the request's serial.
+    fn client_grab(
+        &self,
+        surface: &ToplevelSurface,
+        seat: &wl_seat::WlSeat,
+        serial: Serial,
+    ) -> Option<(Window, smithay::input::pointer::GrabStartData<Skew>)> {
+        let seat = Seat::<Self>::from_resource(seat)?;
+        let (ws, window) = self.workspace_of_surface(surface.wl_surface())?;
+        if ws != self.active {
+            return None;
+        }
+        let pointer = seat.get_pointer()?;
+        if !pointer.has_grab(serial) {
+            return None;
+        }
+        let start_data = pointer.grab_start_data()?;
+        let same_client = start_data
+            .focus
+            .as_ref()
+            .is_some_and(|(focus, _)| focus.id().same_client_as(&surface.wl_surface().id()));
+        same_client.then_some((window, start_data))
+    }
+
     fn unconstrain_popup(&self, popup: &PopupSurface) {
         let Ok(root) = find_popup_root_surface(&PopupKind::Xdg(popup.clone())) else {
             return;
