@@ -80,12 +80,16 @@ M4 Forma in the compositor: **in progress** (docs/ROADMAP.md).
 2. M4: `forma` crate done (scheme.rs/theme.rs/shape.rs/motion.rs/color.rs, 17 tests);
    compositor `theme.rs` loads/polls theme.forma.toml, background follows it (verified:
    headless IPC stage + Xvfb pixel check #0E0E10 → light surface). IPC `theme` field.
-   Borders done: `border.rs` (solid-colour strips with stable ids, inset into the tile by
-   `layout.border_width`, default 2), shared `render.rs` element list for winit + drm.
-   Verified: unit tests, headless + nested smoke tests, Xvfb pixel check (focused
-   #FFB547, unfocused #45423D, gap #0E0E10, 8px gap + 4px border geometry).
-   Next: rounded corners + shadows (GLES shader elements, forma Corner tokens +
-   roundness), then springs for open/close, tiling rearrange and workspace switch.
+   Borders done (`border.rs`, inset into the tile by `layout.border_width`, default 2).
+   Rounded corners + shadow done: `shaders.rs` (pixel shader: SDF rounded border ring +
+   elevation-1 shadow; texture shader: clips window content to the nested radius, with
+   opaque regions minus corners and no direct scanout). `render.rs` builds the element
+   list by hand (mirrors space_render_elements) so popups stay unclipped.
+   Verified: unit tests, smoke tests, Xvfb screenshots (dark + light theme, roundness 1.5).
+   Unverified: real GPU/DRM scanout path, fractional scale rendering, rotated buffers
+   (left unclipped by design).
+   Next: springs (forma::Spring) for window open/close, tiling rearrange and workspace
+   switch, honouring the motion level.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` builds
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,

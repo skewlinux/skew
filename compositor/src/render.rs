@@ -1,24 +1,40 @@
-//! Render elements shared by the winit and DRM backends: cursor on top, then
-//! windows and layer surfaces, then compositor-drawn borders underneath (they
-//! sit in the gaps between tiles, so floating windows cover them).
+//! Render elements shared by the winit and DRM backends, front to back:
+//! cursor, overlay/top layer surfaces, windows (top of the stack first, popups
+//! above their window), the frames of tiled windows, bottom/background layers.
+//!
+//! This mirrors `smithay::desktop::space::space_render_elements`, written out
+//! so tiled windows can be clipped to rounded corners while their popups stay
+//! unclipped. Frames go under every window: they sit in the gaps between
+//! tiles, and floating windows (always above tiled ones) cover them.
 
 use smithay::{
     backend::renderer::{
-        element::{solid::SolidColorRenderElement, surface::WaylandSurfaceRenderElement},
-        gles::GlesRenderer,
+        element::{
+            surface::{render_elements_from_surface_tree, WaylandSurfaceRenderElement},
+            AsRenderElements, Kind,
+        },
+        gles::{element::PixelShaderElement, GlesRenderer},
     },
-    desktop::space::{space_render_elements, SpaceRenderElements},
+    desktop::{layer_map_for_output, PopupManager, Window, WindowSurface},
     output::Output,
     render_elements,
+    utils::{Logical, Physical, Point, Rectangle, Scale},
+    wayland::shell::wlr_layer::Layer,
 };
 
-use crate::{cursor::CursorRenderElement, state::Skew};
+use crate::{
+    border::{to_physical, Style},
+    cursor::CursorRenderElement,
+    shaders::{ClippedSurface, Shaders},
+    state::Skew,
+};
 
 render_elements! {
     pub OutputElement<=GlesRenderer>;
     Cursor=CursorRenderElement<GlesRenderer>,
-    Space=SpaceRenderElements<GlesRenderer, WaylandSurfaceRenderElement<GlesRenderer>>,
-    Border=SolidColorRenderElement,
+    Surface=WaylandSurfaceRenderElement<GlesRenderer>,
+    Clipped=ClippedSurface,
+    Frame=PixelShaderElement,
 }
 
 /// Everything drawn on `output` this frame, front to back.
@@ -47,22 +63,126 @@ pub fn output_elements(
                 .map(OutputElement::Cursor),
         );
     }
-    match space_render_elements(renderer, [&state.space], output, 1.0) {
-        Ok(space) => elements.extend(space.into_iter().map(OutputElement::Space)),
-        Err(err) => tracing::warn!(?err, "no space elements"),
-    }
-    let focused = state.ws().focused().cloned();
-    let scheme = &state.theme.scheme;
-    let (active, inactive) = (
-        scheme.primary.to_f32_premultiplied(),
-        scheme.outline_variant.to_f32_premultiplied(),
-    );
-    elements.extend(
-        state
-            .borders
-            .elements(geo, scale, focused.as_ref(), active, inactive)
+
+    let shaders = Shaders::get(renderer);
+    let layer_map = layer_map_for_output(output);
+    let (lower, upper): (Vec<_>, Vec<_>) = layer_map
+        .layers()
+        .rev()
+        .partition(|s| matches!(s.layer(), Layer::Background | Layer::Bottom));
+    let layer_elements = |renderer: &mut GlesRenderer, layers: Vec<_>| {
+        layers
             .into_iter()
-            .map(OutputElement::Border),
-    );
+            .filter_map(|s| layer_map.layer_geometry(s).map(|g| (g.loc, s)))
+            .flat_map(|(loc, s)| {
+                AsRenderElements::<GlesRenderer>::render_elements::<OutputElement>(
+                    s,
+                    renderer,
+                    loc.to_physical_precise_round(scale),
+                    Scale::from(scale),
+                    1.0,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    elements.extend(layer_elements(renderer, upper));
+
+    let roundness = state.theme.theme.roundness;
+    for window in state.space.elements().rev() {
+        let Some(bbox) = state.space.element_bbox(window) else {
+            continue;
+        };
+        if !geo.overlaps(bbox) {
+            continue;
+        }
+        let Some(loc) = state.space.element_location(window) else {
+            continue;
+        };
+        let render_loc = (loc - window.geometry().loc - geo.loc).to_physical_precise_round(scale);
+        let clip = shaders.as_ref().and_then(|s| {
+            let (rect, radius) = state.borders.clip(window, roundness)?;
+            let r = Rectangle::new(
+                Point::from((rect.x, rect.y)) - geo.loc,
+                (rect.w, rect.h).into(),
+            );
+            Some((s, to_physical(r, scale), radius * scale))
+        });
+        let (popups, surface) = window_elements(renderer, window, render_loc, scale);
+        elements.extend(popups.into_iter().map(OutputElement::Surface));
+        match clip {
+            Some((s, rect, radius)) => elements.extend(surface.into_iter().map(|e| {
+                if ClippedSurface::needed(&e, rect, radius, Scale::from(scale)) {
+                    OutputElement::Clipped(ClippedSurface::new(e, &s.clip, rect, radius))
+                } else {
+                    OutputElement::Surface(e)
+                }
+            })),
+            None => elements.extend(surface.into_iter().map(OutputElement::Surface)),
+        }
+    }
+
+    if let Some(s) = &shaders {
+        let focused = state.ws().focused().cloned();
+        let scheme = &state.theme.scheme;
+        let style = Style {
+            active: scheme.primary,
+            inactive: scheme.outline_variant,
+            shadow: scheme.shadow,
+            roundness,
+        };
+        elements.extend(
+            state
+                .borders
+                .elements(&s.frame, geo, scale, focused.as_ref(), &style)
+                .into_iter()
+                .map(OutputElement::Frame),
+        );
+    }
+
+    elements.extend(layer_elements(renderer, lower));
     elements
+}
+
+/// A window's popups and its own surface tree, separately (only the latter is
+/// clipped).
+fn window_elements(
+    renderer: &mut GlesRenderer,
+    window: &Window,
+    location: Point<i32, Physical>,
+    scale: f64,
+) -> (
+    Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
+    Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
+) {
+    let scale = Scale::from(scale);
+    let surface = match window.underlying_surface() {
+        WindowSurface::Wayland(t) => t.wl_surface().clone(),
+        WindowSurface::X11(x) => match x.wl_surface() {
+            Some(s) => s,
+            None => return (Vec::new(), Vec::new()),
+        },
+    };
+    let mut popups = Vec::new();
+    if let WindowSurface::Wayland(_) = window.underlying_surface() {
+        for (popup, offset) in PopupManager::popups_for_surface(&surface) {
+            let offset: Point<i32, Logical> = window.geometry().loc + offset - popup.geometry().loc;
+            popups.extend(render_elements_from_surface_tree(
+                renderer,
+                popup.wl_surface(),
+                location + offset.to_physical_precise_round(scale),
+                scale,
+                1.0,
+                Kind::Unspecified,
+            ));
+        }
+    }
+    let tree = render_elements_from_surface_tree(
+        renderer,
+        &surface,
+        location,
+        scale,
+        1.0,
+        Kind::Unspecified,
+    );
+    (popups, tree)
 }

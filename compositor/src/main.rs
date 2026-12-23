@@ -14,6 +14,7 @@ mod layer_shell;
 mod layout;
 mod render;
 mod scale;
+mod shaders;
 mod state;
 mod theme;
 mod window;

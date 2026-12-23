@@ -5,15 +5,18 @@
 //!   Material 3 colour science (D-011) or taken from a handcrafted palette.
 //! - [`theme`]: `.forma.toml` theme files, the three personalisation modes (D-015).
 //! - [`shape`]: corner radii and spacing.
+//! - [`elevation`]: shadows per elevation level.
 //! - [`motion`]: interruptible springs and the motion setting.
 
 pub mod color;
+pub mod elevation;
 pub mod motion;
 pub mod scheme;
 pub mod shape;
 pub mod theme;
 
 pub use color::Color;
+pub use elevation::{Elevation, Shadow};
 pub use motion::{MotionLevel, Spring, SpringParams};
 pub use scheme::{Scheme, Variant};
 pub use shape::Corner;

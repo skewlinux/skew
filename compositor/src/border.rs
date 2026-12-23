@@ -1,21 +1,27 @@
-//! Compositor-drawn borders around tiled windows (M4).
+//! Compositor-drawn frames around tiled windows (M4): a rounded border and a
+//! drop shadow.
 //!
-//! Tiled windows have no client decorations, so the compositor draws a thin
-//! frame in the gap the layout leaves for it: `apply_layout` insets each tile
-//! by the border width and records the tile here. Colours come from the Forma
-//! scheme (`primary` for the focused window, `outline-variant` otherwise), so a
-//! theme change recolours them on the next frame.
+//! Tiled windows have no client decorations, so the compositor draws them.
+//! `apply_layout` insets each tile by the border width and records the window
+//! rectangle here. Everything else comes from Forma at draw time, so theme
+//! changes apply on the next frame:
+//! - colour: `primary` for the focused window, `outline-variant` otherwise;
+//! - shape: the tile's outer corner is the `md` token scaled by Roundness, and
+//!   the window content is clipped to the nested radius (outer − border);
+//! - shadow: elevation level 1 in the `shadow` colour.
 //!
-//! Each side is a solid-colour element with a persistent id and commit
-//! counter: the id stays the same while the window lives and the counter only
-//! moves when the side's geometry or colour changes, so the damage tracker
-//! redraws a border only when it moves or changes colour.
+//! Each window keeps one `PixelShaderElement` whose id lives as long as the
+//! window, and its area and uniforms are only touched when they change, so the
+//! damage tracker redraws a frame only when it moves or restyles.
 
+use forma::{shape::nested_radius, Color, Corner, Elevation};
 use smithay::{
-    backend::renderer::element::{solid::SolidColorRenderElement, Id, Kind},
-    backend::renderer::utils::CommitCounter,
+    backend::renderer::{
+        element::Kind,
+        gles::{element::PixelShaderElement, GlesPixelProgram, Uniform},
+    },
     desktop::Window,
-    utils::{Logical, Physical, Point, Rectangle, Scale},
+    utils::{Logical, Physical, Point, Rectangle},
 };
 
 use crate::layout::Rect;
@@ -23,28 +29,51 @@ use crate::layout::Rect;
 /// Default border width in logical pixels.
 pub const DEFAULT_WIDTH: i32 = 2;
 
+/// Corner token for tiled windows (docs/DESIGN.md, corner hierarchy).
+const TILED_CORNER: Corner = Corner::Md;
+/// Elevation of tiled windows: a shadow that fits in half the default gap.
+const TILED_ELEVATION: Elevation = Elevation::Level1;
+
+/// Everything that determines how a frame looks, compared frame to frame.
+#[derive(Debug, Clone, PartialEq)]
+struct Params {
+    area: Rectangle<i32, Logical>,
+    rect: [f32; 4],
+    radius: f32,
+    border: f32,
+    border_color: [f32; 4],
+    shadow_color: [f32; 4],
+    shadow: [f32; 2],
+    px: f32,
+}
+
+impl Params {
+    fn uniforms(&self) -> Vec<Uniform<'static>> {
+        vec![
+            Uniform::new("rect", self.rect),
+            Uniform::new("radius", self.radius),
+            Uniform::new("border", self.border),
+            Uniform::new("border_color", self.border_color),
+            Uniform::new("shadow_color", self.shadow_color),
+            Uniform::new("shadow", self.shadow),
+            Uniform::new("px", self.px),
+        ]
+    }
+}
+
 struct Frame {
     window: Window,
-    /// The window's rectangle (the border is drawn outside it).
+    /// The window's rectangle; the border is drawn outside it.
     rect: Rect,
-    /// Top, bottom, left, right.
-    sides: [Side; 4],
+    element: Option<(PixelShaderElement, Params)>,
 }
 
-struct Side {
-    id: Id,
-    commit: CommitCounter,
-    last: Option<(Rectangle<i32, Physical>, [f32; 4])>,
-}
-
-impl Default for Side {
-    fn default() -> Self {
-        Self {
-            id: Id::new(),
-            commit: CommitCounter::default(),
-            last: None,
-        }
-    }
+/// Colours and shape settings for one draw, taken from the theme.
+pub struct Style {
+    pub active: Color,
+    pub inactive: Color,
+    pub shadow: Color,
+    pub roundness: f64,
 }
 
 #[derive(Default)]
@@ -54,23 +83,20 @@ pub struct Borders {
 }
 
 impl Borders {
-    /// Replace the set of framed windows. Buffers of windows that stay framed
-    /// are kept so their element ids remain stable.
+    /// Replace the set of framed windows. Elements of windows that stay framed
+    /// are kept so their ids remain stable.
     pub fn set(&mut self, width: i32, windows: impl IntoIterator<Item = (Window, Rect)>) {
         let mut old = std::mem::take(&mut self.frames);
         self.width = width;
-        if width <= 0 {
-            return;
-        }
         for (window, rect) in windows {
-            let sides = match old.iter().position(|f| f.window == window) {
-                Some(i) => old.swap_remove(i).sides,
-                None => Default::default(),
+            let element = match old.iter().position(|f| f.window == window) {
+                Some(i) => old.swap_remove(i).element,
+                None => None,
             };
             self.frames.push(Frame {
                 window,
                 rect,
-                sides,
+                element,
             });
         }
     }
@@ -80,71 +106,115 @@ impl Borders {
         self.frames.retain(|f| &f.window != window);
     }
 
-    /// Solid-colour elements for the borders visible on an output whose
-    /// logical geometry is `output`.
+    /// The window's rectangle and the radius its content is clipped to, if
+    /// it is framed and rounded.
+    pub fn clip(&self, window: &Window, roundness: f64) -> Option<(Rect, f64)> {
+        let f = self.frames.iter().find(|f| &f.window == window)?;
+        let radius = nested_radius(
+            outer_radius(f.rect, self.width, roundness),
+            self.width.max(0) as f64,
+        );
+        (radius > 0.0).then_some((f.rect, radius))
+    }
+
+    /// Frame elements for the windows visible on an output whose logical
+    /// geometry is `output`.
     pub fn elements(
         &mut self,
+        program: &GlesPixelProgram,
         output: Rectangle<i32, Logical>,
         scale: f64,
         focused: Option<&Window>,
-        active: [f32; 4],
-        inactive: [f32; 4],
-    ) -> Vec<SolidColorRenderElement> {
-        let bw = self.width;
+        style: &Style,
+    ) -> Vec<PixelShaderElement> {
+        let bw = self.width.max(0);
+        let shadow = TILED_ELEVATION.shadow();
+        let extent = shadow.map_or(0, |s| s.extent().ceil() as i32);
+        let shadow_color = match shadow {
+            Some(s) => style
+                .shadow
+                .with_alpha(scale_alpha(style.shadow.a, s.opacity)),
+            None => Color::rgb(0, 0, 0).with_alpha(0),
+        };
         let mut out = Vec::new();
         for frame in &mut self.frames {
-            let color = if Some(&frame.window) == focused {
-                active
-            } else {
-                inactive
-            };
-            for (side, r) in frame.sides.iter_mut().zip(sides(frame.rect, bw)) {
-                if !r.overlaps(output) {
-                    continue;
-                }
-                let geo = to_physical(r, output.loc, scale);
-                if side.last != Some((geo, color)) {
-                    side.last = Some((geo, color));
-                    side.commit.increment();
-                }
-                out.push(SolidColorRenderElement::new(
-                    side.id.clone(),
-                    geo,
-                    side.commit,
-                    color,
-                    Kind::Unspecified,
-                ));
+            if bw == 0 && shadow.is_none() {
+                continue;
             }
+            let r = frame.rect;
+            let (ow, oh) = (r.w + 2 * bw, r.h + 2 * bw);
+            let area = Rectangle::new(
+                Point::from((r.x - bw - extent, r.y - bw - extent)),
+                (ow + 2 * extent, oh + 2 * extent).into(),
+            );
+            if !area.overlaps(output) {
+                continue;
+            }
+            let color = if Some(&frame.window) == focused {
+                style.active
+            } else {
+                style.inactive
+            };
+            let params = Params {
+                area: Rectangle::new(area.loc - output.loc, area.size),
+                rect: [extent as f32, extent as f32, ow as f32, oh as f32],
+                radius: outer_radius(r, bw, style.roundness) as f32,
+                border: bw as f32,
+                border_color: color.to_f32_premultiplied(),
+                shadow_color: shadow_color.to_f32_premultiplied(),
+                shadow: shadow.map_or([0.0, 0.0], |s| [s.offset_y as f32, s.blur as f32]),
+                px: (1.0 / scale) as f32,
+            };
+            let element = match &mut frame.element {
+                Some((element, last)) => {
+                    if last.area != params.area {
+                        element.resize(params.area, None);
+                    }
+                    let same_look = Params {
+                        area: last.area,
+                        ..params.clone()
+                    } == *last;
+                    if !same_look {
+                        element.update_uniforms(params.uniforms());
+                    }
+                    *last = params;
+                    element
+                }
+                slot @ None => {
+                    let element = PixelShaderElement::new(
+                        program.clone(),
+                        params.area,
+                        None,
+                        1.0,
+                        params.uniforms(),
+                        Kind::Unspecified,
+                    );
+                    &mut slot.insert((element, params)).0
+                }
+            };
+            out.push(element.clone());
         }
         out
     }
 }
 
-/// The four border strips around `r` (top and bottom span the corners).
-fn sides(r: Rect, bw: i32) -> [Rectangle<i32, Logical>; 4] {
-    let rect = |x, y, w, h| Rectangle::new((x, y).into(), (w, h).into());
-    [
-        rect(r.x - bw, r.y - bw, r.w + 2 * bw, bw),
-        rect(r.x - bw, r.y + r.h, r.w + 2 * bw, bw),
-        rect(r.x - bw, r.y, bw, r.h),
-        rect(r.x + r.w, r.y, bw, r.h),
-    ]
+/// Outer corner radius of a framed window's tile.
+fn outer_radius(r: Rect, bw: i32, roundness: f64) -> f64 {
+    let bw = bw.max(0);
+    TILED_CORNER.radius(roundness, (r.w + 2 * bw) as f64, (r.h + 2 * bw) as f64)
 }
 
-/// Convert a global logical rectangle to output-local physical pixels.
-/// Both corners are rounded (instead of position and size separately) so
-/// adjacent strips meet without seams at fractional scales.
-fn to_physical(
-    r: Rectangle<i32, Logical>,
-    origin: Point<i32, Logical>,
-    scale: f64,
-) -> Rectangle<i32, Physical> {
-    let s = Scale::from(scale);
-    let local = Rectangle::new(r.loc - origin, r.size);
-    let a = local.loc.to_f64().to_physical(s).to_i32_round();
-    let b = (local.loc + local.size.to_point())
+fn scale_alpha(a: u8, opacity: f64) -> u8 {
+    (a as f64 * opacity.clamp(0.0, 1.0)).round() as u8
+}
+
+/// Convert an output-local logical rectangle to physical pixels, rounding
+/// both corners so adjacent shapes meet without seams at fractional scales.
+pub fn to_physical(r: Rectangle<i32, Logical>, scale: f64) -> Rectangle<i32, Physical> {
+    let a = r.loc.to_f64().to_physical(scale).to_i32_round();
+    let b = (r.loc + r.size.to_point())
         .to_f64()
-        .to_physical(s)
+        .to_physical(scale)
         .to_i32_round::<i32>();
     Rectangle::new(a, (b.x - a.x, b.y - a.y).into())
 }
@@ -154,34 +224,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sides_surround_rect_without_overlap() {
+    fn content_radius_is_nested() {
         let r = Rect {
-            x: 10,
-            y: 20,
-            w: 100,
-            h: 50,
+            x: 0,
+            y: 0,
+            w: 400,
+            h: 300,
         };
-        let [top, bottom, left, right] = sides(r, 2);
-        assert_eq!(
-            (top.loc.x, top.loc.y, top.size.w, top.size.h),
-            (8, 18, 104, 2)
-        );
-        assert_eq!((bottom.loc.y, bottom.size.w), (70, 104));
-        assert_eq!((left.loc.x, left.size.h), (8, 50));
-        assert_eq!((right.loc.x, right.loc.y), (110, 20));
-        let total: i32 = [top, bottom, left, right]
-            .iter()
-            .map(|s| s.size.w * s.size.h)
-            .sum();
-        assert_eq!(total, 104 * 54 - 100 * 50);
+        // md = 12 at roundness 1; content = 12 − 2.
+        assert_eq!(outer_radius(r, 2, 1.0), 12.0);
+        assert_eq!(nested_radius(outer_radius(r, 2, 1.0), 2.0), 10.0);
+        assert_eq!(outer_radius(r, 2, 0.0), 0.0);
+        assert_eq!(outer_radius(r, 2, 1.5), 18.0);
     }
 
     #[test]
-    fn fractional_scale_strips_meet() {
-        // At 1.5x, a strip at x=1 (1.5px) must start where the previous ends.
-        let origin = Point::from((0, 0));
-        let a = to_physical(Rectangle::new((0, 0).into(), (1, 1).into()), origin, 1.5);
-        let b = to_physical(Rectangle::new((1, 0).into(), (1, 1).into()), origin, 1.5);
+    fn fractional_scale_shapes_meet() {
+        let a = to_physical(Rectangle::new((0, 0).into(), (1, 1).into()), 1.5);
+        let b = to_physical(Rectangle::new((1, 0).into(), (1, 1).into()), 1.5);
         assert_eq!(a.loc.x + a.size.w, b.loc.x);
     }
 }

@@ -23,7 +23,7 @@ Every Omarchy binding below, plus these on keys Omarchy leaves free:
 
 ## Mouse (all presets)
 
-- Several monitors: each shows its own workspace (workspaces 1–10 are shared);
+- Several monitors: each shows its own workspace (workspaces 1–9 are shared);
   moving the pointer to a monitor focuses its workspace, and switching to a
   workspace another monitor shows jumps there.
 

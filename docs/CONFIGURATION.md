@@ -32,7 +32,7 @@ applies. The file is polled with the config: changes apply live, an invalid file
 keeps the previous theme (reported as `theme.error` in `msg state`), and deleting
 it restores the default.
 
-The compositor uses the theme for the background and for the border around tiled
+The compositor uses the theme for the background and for the frame around tiled
 windows (`primary` on the focused window, `outline-variant` on the rest). The border
 width is `layout.border_width` in compositor.toml (default 2, 0 turns it off); it is
 taken from inside the tile, so gaps look the same with or without a border.
@@ -50,7 +50,9 @@ motion = "default"       # off | reduced | default | playful
 
 Text colours that fail WCAG 4.5:1 against their background are adjusted
 automatically. Wallpaper mode needs `skew-themed` (planned) to extract the seed.
-Rounded corners, shadows and animations (roundness and motion keys) are not used
-by the compositor yet; they follow in M4.
+Tiled windows have rounded corners (the `md` corner token scaled by `roundness`;
+0 gives square corners) and a level-1 shadow in the scheme's `shadow` colour; the
+window content is clipped to match. Floating windows keep their own client
+decorations. Animations (the `motion` key) are not used by the compositor yet.
 
 Keyboard shortcuts: [KEYBINDINGS.md](KEYBINDINGS.md).
