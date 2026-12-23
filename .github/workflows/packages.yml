@@ -1,0 +1,166 @@
+# Release ONE Debian package from a tag named <package>-<version>.
+#
+# The .deb is published as a release of skewlinux/packages (never of this
+# repository, whose releases hold only ISOs and checksums), then skew-mirror is
+# told to re-index. Unrelated to the ISO deploy on the `deploy` branch.
+#
+# To reuse in another repository, copy this file, scripts/parse-package-tag.sh
+# and scripts/check-package-deb.sh, and write its own .github/packages.tsv.
+#
+# Secrets:
+#   PACKAGES_TOKEN  fine-grained token, Contents: write on skewlinux/packages only
+#   MIRROR_TOKEN    fine-grained token, Contents: write on skewlinux/skew-mirror
+#                   only (GitHub requires that for repository_dispatch). If unset,
+#                   PACKAGES_TOKEN is used and must then cover skew-mirror too.
+name: Release package
+
+on:
+  push:
+    # Only tags: branch pushes, including `deploy`, never start this workflow.
+    tags:
+      - "skew-*-[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing package tag to release, e.g. skew-code-1.5.2"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-package-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  PACKAGES_REPO: skewlinux/packages
+  MIRROR_REPO: skewlinux/skew-mirror
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      package: ${{ steps.tag.outputs.package }}
+      version: ${{ steps.tag.outputs.version }}
+      script: ${{ steps.package.outputs.script }}
+      matrix: ${{ steps.package.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Parse tag
+        id: tag
+        run: scripts/parse-package-tag.sh "$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Look up package
+        id: package
+        env:
+          PACKAGE: ${{ steps.tag.outputs.package }}
+        run: |
+          read -r arch script < <(awk -v p="$PACKAGE" '$1 == p { print $2, $3; exit }' .github/packages.tsv) || true
+          case "${arch:-}" in
+            all) matrix='[{"arch":"all","runner":"ubuntu-24.04"}]' ;;
+            # arm64 runners are free only once the repository is public.
+            any) matrix='[{"arch":"amd64","runner":"ubuntu-24.04"},{"arch":"arm64","runner":"ubuntu-24.04-arm"}]' ;;
+            "")
+              echo "::error::Unknown package '$PACKAGE': add it to .github/packages.tsv"
+              exit 1
+              ;;
+            *)
+              echo "::error::.github/packages.tsv: architecture of '$PACKAGE' must be all or any, not '$arch'"
+              exit 1
+              ;;
+          esac
+          printf 'script=%s\nmatrix=%s\n' "$script" "$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Build
+        env:
+          SCRIPT: ${{ needs.prepare.outputs.script }}
+        run: '"./$SCRIPT" "$RUNNER_TEMP/deb"'
+
+      - name: Check package against tag
+        env:
+          PACKAGE: ${{ needs.prepare.outputs.package }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: scripts/check-package-deb.sh "$RUNNER_TEMP/deb" "$PACKAGE" "$VERSION" "$ARCH"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb-${{ matrix.arch }}
+          path: ${{ runner.temp }}/deb/*.deb
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deb-*
+          merge-multiple: true
+          path: debs
+
+      # A published .deb is never replaced: clients would get hash mismatches.
+      - name: Refuse to overwrite an existing release
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The PACKAGES_TOKEN secret is not set"
+            exit 1
+          fi
+          # Any API failure stops the job here; only a clean "not found" continues.
+          if ! gh api "repos/$PACKAGES_REPO/commits?per_page=1" --silent; then
+            echo "::error::Cannot read $PACKAGES_REPO. Check the token; the repository also needs at least one commit."
+            exit 1
+          fi
+          refs=$(gh api "repos/$PACKAGES_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          releases=$(gh api --paginate "repos/$PACKAGES_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -qFx "refs/tags/$TAG" <<< "$refs" || grep -qFx "$TAG" <<< "$releases"; then
+            echo "::error::$TAG already exists in $PACKAGES_REPO. Release a higher version instead."
+            exit 1
+          fi
+
+      - name: Publish to the packages repository
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          PACKAGE: ${{ needs.prepare.outputs.package }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          gh release create "$TAG" debs/*.deb \
+            --repo "$PACKAGES_REPO" \
+            --title "$PACKAGE $VERSION" \
+            --notes "Built from $GITHUB_REPOSITORY, tag $TAG." \
+            --latest=false
+
+  # Separate job: if only the ping fails, "Re-run failed jobs" repeats just this.
+  notify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Ask skew-mirror to re-index
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN || secrets.PACKAGES_TOKEN }}
+        run: |
+          gh api "repos/$MIRROR_REPO/dispatches" \
+            -f event_type=skew-release \
+            -f "client_payload[tag]=$TAG"

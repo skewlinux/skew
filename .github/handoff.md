@@ -87,7 +87,11 @@ Release plan (ROADMAP v1.0): first public release is v1.0; pushing to `deploy` b
 amd64 + arm64 ISOs. Tell the owner BEFORE the first v1 deploy (Vercel mirror). Updates
 are plain APT: debs live in public skewlinux/packages releases (tag `<package>-<version>`,
 never overwritten); skew releases carry only ISOs. skew-mirror (Vercel, being built) serves
-signed indexes and 302s `/pool/<tag>/<file>` there. TODO: skew package workflow (PACKAGES_TOKEN).
+signed indexes and 302s `/pool/<tag>/<file>` there.
+Package workflow `.github/workflows/packages.yml` (tag-triggered, BUILDING.md "Releasing a
+package"): only `skew-plymouth-theme` listed. Parser, deb check, actionlint pass; never run on
+GitHub. Needs secrets PACKAGES_TOKEN + MIRROR_TOKEN and a first commit in skewlinux/packages.
+TODO: skew-compositor / skew-session packaging.
 v2.0: Skew Code (separate `skew-code` repo, docs/plans/skew-code.md, D-016), deferred.
 Queued owner requests: Super+Esc system menu incl. "Switch to Gaming Mode" (M5);
 theme engine with three personalisation modes (D-015, M4/M6); installer browser

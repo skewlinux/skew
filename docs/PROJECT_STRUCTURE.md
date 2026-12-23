@@ -27,6 +27,9 @@ compositor/                skew-compositor (Rust, Smithay)
   src/winit.rs             Nested backend + rendering
 data/compositor.toml       Annotated example config (validated by a unit test)
 scripts/nested-smoke-test.sh  Headless runtime test
+scripts/*package*             Release tag parser (+ tests) and .deb checker
+.github/workflows/packages.yml  Tag-triggered release of one .deb to skewlinux/packages
+.github/packages.tsv          Releasable packages and their build scripts
 branding/                  Canonical SVGs (bird, wordmark, lockup), generated icons/PNGs, boot preview
 distro/plymouth/           Boot splash theme, .deb builder, X11 test, frame sources
 distro/image/              Debian 13 test-VM image builder and QEMU runner

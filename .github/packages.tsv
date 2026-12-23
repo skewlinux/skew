@@ -1,0 +1,12 @@
+# Packages this repository can release with .github/workflows/packages.yml.
+#
+#   name          Debian package name, as used in the tag <name>-<version>
+#   architecture  "all" (built once) or "any" (built for amd64 and arm64)
+#   build script  run from the repository root as "<script> <outdir>"; it must
+#                 write exactly one .deb into <outdir>
+#
+# The .deb's Version comes from the package's own sources (for the Plymouth
+# theme: distro/plymouth/VERSION) and must match the tag.
+#
+# name                architecture  build script
+skew-plymouth-theme   all           distro/plymouth/build-deb.sh

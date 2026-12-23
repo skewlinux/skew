@@ -57,6 +57,57 @@ missing) to test the default bindings end to end, an Xwayland client (xterm), a
 layer-shell panel (waybar) and live config reload. Uses Mesa's software renderer,
 so it runs in CI containers.
 
+## Releasing a package
+
+`.github/workflows/packages.yml` releases one Debian package per tag. The .deb
+goes to a release of the public repository
+[skewlinux/packages](https://github.com/skewlinux/packages) with the same tag,
+never to this repository's releases (ISOs and checksums only). Packages are
+versioned independently of Skew, so a hotfix needs no new ISO.
+
+1. Commit the change.
+2. Bump the package's version and commit it (Plymouth theme:
+   `distro/plymouth/VERSION`).
+3. `git tag <package>-<version>`, e.g. `git tag skew-plymouth-theme-1.0.0`.
+4. `git push origin <tag>`.
+
+**Never reuse a version.** A published .deb is never replaced (clients would hit
+hash mismatches); to fix a release, publish a higher version. The workflow refuses
+a tag that already exists in skewlinux/packages.
+
+Tags: no epochs (`:`) and no `-` inside the version (no Debian revisions). Git
+forbids `~` in tags, so write it as `_`: tag `skew-code-2.0.0_rc1` releases
+version `2.0.0~rc1` (the form to use in the package's version file).
+
+Packages are listed in `.github/packages.tsv` (name, `all` or `any`, build script
+run as `<script> <outdir>`). `any` packages are built natively for amd64 and
+arm64 (arm64 runners are free only once the repository is public). Currently only
+`skew-plymouth-theme` is listed.
+
+TODO: `skew-compositor` and `skew-session` have no .deb packaging yet. Compiled
+packages must be built against Debian 13 (e.g. in a `debian:trixie` container),
+not the runner's Ubuntu libraries.
+
+`skew-code` (separate repository) uses the same workflow: copy
+`.github/workflows/packages.yml`, `scripts/parse-package-tag.sh` and
+`scripts/check-package-deb.sh` there, write its own `.github/packages.tsv`, add
+the secrets, and push tags such as `skew-code-1.5.2` in that repository.
+
+Setup, once:
+
+- skewlinux/packages needs at least one commit (GitHub cannot create releases in
+  an empty repository).
+- Secret `PACKAGES_TOKEN`: fine-grained token, **Contents: write** on
+  skewlinux/packages only.
+- Secret `MIRROR_TOKEN`: fine-grained token, **Contents: write** on
+  skewlinux/skew-mirror only, which `repository_dispatch` requires. Without it
+  `PACKAGES_TOKEN` is used and must also cover skew-mirror.
+
+If publishing fails part-way, delete any draft release left in skewlinux/packages
+before re-running. If only the mirror ping fails, use "Re-run failed jobs". A
+manual run (Actions, "Release package") takes an existing tag as input. Parser
+tests: `scripts/test-parse-package-tag.sh`.
+
 ## Boot splash (Plymouth) and test VM
 
 The theme is in `distro/plymouth/skew/` and ships as the `skew-plymouth-theme`
