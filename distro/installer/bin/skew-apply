@@ -1,0 +1,111 @@
+#!/bin/sh
+# Applies the installer's Skew-specific choices to the freshly installed
+# system. Called by Calamares (shellprocess@skew-apply) on the live system:
+#   skew-apply <target-root> <user> <shortcut-preset> <browser>
+# Runs after the packages step and before the initramfs is rebuilt; the
+# install medium is still an APT source (sources-media), so Debian packages
+# such as Chromium install without a network connection.
+set -eu
+
+ROOT=$1 USERNAME=$2 PRESET=$3 BROWSER=$4
+
+die() { echo "skew-apply: $*" >&2; exit 1; }
+in_target() { chroot "$ROOT" "$@"; }
+apt_target() { in_target env DEBIAN_FRONTEND=noninteractive apt-get -y -q "$@"; }
+
+[ -d "$ROOT/etc" ] || die "no target system at $ROOT"
+# Calamares validates user names, but this script runs as root: refuse
+# anything that is not a plain user name before it reaches a command line.
+case $USERNAME in
+  ''|-*|*[!a-z0-9_-]*) die "unexpected user name '$USERNAME'" ;;
+esac
+in_target getent passwd "$USERNAME" >/dev/null || die "user $USERNAME does not exist in the target"
+# Check every choice before changing anything.
+case $PRESET in
+  skew|omarchy|hyprland|windows|macos) ;;
+  *) die "unknown shortcut preset '$PRESET'" ;;
+esac
+case $BROWSER in
+  chromium|chrome|none) ;;
+  *) die "unknown browser choice '$BROWSER'" ;;
+esac
+
+# --- Shortcut preset -------------------------------------------------------
+# skew-settingsd validates the value and writes ~/.config/skew/compositor.toml
+# (seeded from /etc/skew/compositor.toml), exactly as Skew Control does.
+home=$(in_target getent passwd "$USERNAME" | cut -d: -f6)
+in_target runuser -u "$USERNAME" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+  skew-settingsd set keybindings.preset "$PRESET"
+echo "skew-apply: shortcut preset $PRESET"
+
+# --- Browser ---------------------------------------------------------------
+installed() { in_target dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+# Google Chrome is bootstrapped from Google's repository with their published
+# signing key in a dedicated keyring used only for that repository
+# (Signed-By), never for Debian's. Chrome's own postinst then rewrites
+# google-chrome.sources to its URI and its own keyring under
+# /usr/share/keyrings, and its daily cron job keeps that up to date. Once that
+# has happened the bootstrap keyring is no longer referenced and is deleted,
+# so only Chrome's own key setup remains.
+CHROME_SOURCES=/etc/apt/sources.list.d/google-chrome.sources
+CHROME_BOOTSTRAP_KEYRING=/etc/apt/keyrings/skew-google-chrome-bootstrap.gpg
+
+add_google_chrome_repo() {
+  mkdir -p "$ROOT/etc/apt/keyrings"
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL --proto '=https' --tlsv1.2 https://dl.google.com/linux/linux_signing_key.pub -o "$tmp" \
+    || die "could not download Google's signing key (no network?)"
+  gpg --batch --yes --dearmor -o "$ROOT$CHROME_BOOTSTRAP_KEYRING" "$tmp" \
+    || die "Google's signing key is not a valid OpenPGP key"
+  chmod 644 "$ROOT$CHROME_BOOTSTRAP_KEYRING"
+  cat > "$ROOT$CHROME_SOURCES" <<SRC
+Types: deb
+URIs: https://dl.google.com/linux/chrome/deb/
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: $CHROME_BOOTSTRAP_KEYRING
+SRC
+}
+
+drop_chrome_bootstrap_keyring() {
+  if grep -q "$CHROME_BOOTSTRAP_KEYRING" "$ROOT$CHROME_SOURCES" 2>/dev/null; then
+    echo "skew-apply: Chrome kept the bootstrap repository entry; keeping its keyring"
+  else
+    rm -f "$ROOT$CHROME_BOOTSTRAP_KEYRING"
+  fi
+}
+
+case $BROWSER in
+  chromium)
+    installed chromium || apt_target install --no-install-recommends chromium
+    ;;
+  chrome)
+    [ "$(in_target dpkg --print-architecture)" = amd64 ] || die "Google Chrome for Linux is only built for amd64"
+    add_google_chrome_repo
+    apt_target update
+    apt_target install google-chrome-stable
+    drop_chrome_bootstrap_keyring
+    # Chromium may be on the live image; it was not picked.
+    if installed chromium; then apt_target purge chromium chromium-common chromium-sandbox; fi
+    ;;
+  none)
+    if installed chromium; then apt_target purge chromium chromium-common chromium-sandbox; fi
+    ;;
+  *) die "unknown browser choice '$BROWSER'" ;;
+esac
+apt_target autoremove --purge
+echo "skew-apply: browser $BROWSER"
+
+# The session's default browser setting follows the choice (Desktop page).
+case $BROWSER in
+  chromium) cmd=chromium ;;
+  chrome) cmd=google-chrome-stable ;;
+  *) cmd= ;;
+esac
+if [ -n "$cmd" ]; then
+  in_target runuser -u "$USERNAME" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+    skew-settingsd set general.browser "$cmd"
+fi

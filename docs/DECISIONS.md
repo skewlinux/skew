@@ -172,3 +172,30 @@ which asks the user. Tested end to end by `compositor/tests/security_context.rs`
 (real compositor, headless backend). Not restricted: the XWayland shell global,
 because Smithay offers no client filter for it and only Xwayland binds it.
 
+## D-021 Installer: Calamares with Skew steps, reusing Debian's helpers — Accepted
+
+Skew installs with Calamares 3.3 from Debian 13, configured in `distro/installer/`
+and packaged as `skew-installer` (live image only; the packages step removes it
+from the installed system). The configuration is loaded with
+`calamares -c /usr/share/skew/installer` instead of replacing `/etc/calamares`,
+because that directory belongs to calamares-settings-debian, whose tested helper
+jobs (sources-media, bootloader-config, dpkg-unsafe-io, sources-final) Skew reuses;
+shipping the same paths would be a dpkg file conflict.
+
+Skew's own steps are two `packagechooser` instances in legacy mode (shortcut preset,
+browser), whose picks are applied by one `shellprocess` job running
+`/usr/lib/skew/installer/skew-apply` on the live system. The preset is written with
+`skew-settingsd set keybindings.preset`, the code path Skew Control uses. Chromium is
+Debian's; Google Chrome is bootstrapped from Google's repository with their published
+key in a dedicated `Signed-By` keyring, which is deleted once Chrome's own postinst has
+taken over `google-chrome.sources` with its own keyring. Nothing of Google's is added
+unless Chrome is picked. ext4 stays the default file system until Btrfs + snapper
+rollback is implemented.
+
+Verified: Calamares 3.3.14 loads the configuration (nested under Skew's compositor);
+both Skew pages render and real clicks store `packagechooser_shortcuts` /
+`packagechooser_browser`; `skew-apply` run against a Debian 13 tree for all three
+browser choices (Chrome: handover leaves only Chrome's keyring, `apt update` clean)
+and rejects bad input before changing anything. Not yet verified: a full installation
+from the live ISO (needs the ISO to carry skew-installer and GRUB in its pool).
+

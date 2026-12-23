@@ -1,0 +1,15 @@
+#!/bin/sh
+# Starts the Skew installer from the live session. Calamares must run as
+# root; the live user has passwordless sudo (live-config). sudo keeps only
+# what a Wayland client needs to reach the session's compositor socket.
+set -eu
+[ -e /run/live/medium ] || { echo "skew-install: not running from the live image" >&2; exit 1; }
+# live-build leaves a stale /etc/fstab that confuses the partition module
+# (Debian's calamares-install-debian works around it the same way).
+restore=
+if [ -e /etc/fstab ]; then sudo mv /etc/fstab /etc/fstab.skew-install; restore=1; fi
+rc=0
+sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,XDG_CURRENT_DESKTOP,XDG_SESSION_TYPE \
+  env QT_QPA_PLATFORM=wayland calamares -c /usr/share/skew/installer "$@" || rc=$?
+[ -z "$restore" ] || sudo mv /etc/fstab.skew-install /etc/fstab
+exit $rc

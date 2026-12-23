@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added (M7)
+- Debian 13 packages for every Skew component (`distro/packages/`), built in a clean trixie chroot; Rust pinned to 1.97.0.
+- `skew-installer` package: Calamares installer for the live image with Skew branding and two Skew steps, the keyboard shortcut preset and the web browser (Chromium from Debian, Google Chrome from Google's repository only if picked, or none). Login goes through greetd; the live image's autologin is removed unless chosen.
+- Compositor: sandboxed clients (wp-security-context) no longer see screen capture, the shell protocol, layer shell or the security-context manager.
+
 ### Added (M6)
 - `skew-themed` CLI: `wallpaper <image>` extracts a seed colour (Material colour science) and writes the theme; `colors <#hex>`, `show`, `reset`. Official wallpapers can ship a handcrafted `<image>.forma.toml`.
 - Wallpapers: the shell draws the theme's wallpaper on the background layer and cross-fades on change (`skew-shell-v1` `theme_wallpaper` event).

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Hide Debian's own "Install Debian" launcher and its desktop-icon autostart:
+# on the Skew live image the installer is "Install Skew Linux".
+set -e
+if [ "$1" = configure ]; then
+  for f in /usr/share/applications/calamares-install-debian.desktop /etc/xdg/autostart/calamares-desktop-icon.desktop; do
+    dpkg-divert --package skew-installer --add --rename --divert "$f.skew-disabled" "$f"
+  done
+fi

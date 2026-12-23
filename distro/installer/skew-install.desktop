@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Skew Linux
+Comment=Install Skew on this computer
+Exec=skew-install
+Icon=skew-linux
+Terminal=false
+Categories=System;
+Keywords=installer;calamares;install;

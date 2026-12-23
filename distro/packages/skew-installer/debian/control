@@ -1,0 +1,13 @@
+Package: skew-installer
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: calamares, calamares-settings-debian, python3-toml, sudo, curl, gpg, skew-settingsd, skew-session
+Section: admin
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Linux installer (live image only)
+ Calamares configuration and branding for installing Skew Linux from the
+ live image, with Skew's own steps for the keyboard shortcut preset and the
+ web browser. Reuses the helper jobs of calamares-settings-debian. Removed
+ from the installed system at the end of the installation.

@@ -1,0 +1,35 @@
+# Skew Linux branding for Calamares. Images are copied from branding/ at
+# package build time (distro/packages/skew-installer/build-deb.sh); colours
+# are the Forma defaults (amber #FFB547 on #0E0E10, docs/DESIGN.md).
+---
+componentName: skew
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 960px,640px
+windowPlacement: center
+strings:
+    productName:         Skew Linux
+    shortProductName:    Skew
+    version:             0.7.0
+    shortVersion:        0.7
+    versionedName:       Skew Linux 0.7
+    shortVersionedName:  Skew 0.7
+    bootloaderEntryName: Skew
+    productUrl:          https://github.com/skewlinux/skew
+    supportUrl:          https://github.com/skewlinux/skew/issues
+    knownIssuesUrl:      https://github.com/skewlinux/skew/issues
+    releaseNotesUrl:     https://github.com/skewlinux/skew/blob/main/CHANGELOG.md
+sidebar: widget
+navigation: widget
+images:
+    productLogo:    "skew-bird.png"
+    productIcon:    "skew-bird.png"
+    productWelcome: "skew-lockup.png"
+slideshow:    "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground:        "#0E0E10"
+    SidebarText:              "#E8E6E3"
+    SidebarTextCurrent:       "#0E0E10"
+    SidebarBackgroundCurrent: "#FFB547"
