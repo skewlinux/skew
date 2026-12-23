@@ -34,3 +34,5 @@ liblayershellqtinterface-dev
 # polkit authentication agent in skew-shell (PolkitQt6-1). Without it the shell
 # builds without the agent (the Ubuntu host has no package).
 libpolkit-qt6-1-dev
+# Updates page in Skew Control (PackageKitQt6).
+libpackagekitqt6-dev

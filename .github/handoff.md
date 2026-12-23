@@ -25,7 +25,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
   - **Snapshots + rollback** (D-022, `distro/snapshots/`, package skew-snapshots): installer Btrfs layout `@ @home @snapshots @var_log` (`mount.conf`), `shellprocess@skew-snapshots` runs `skew-snapshots-setup --first-snapshot` in the target; `skew-rollback <n>|undo|clean|list` swaps the `@` subvolume (Debian GRUB/fstab hard-code subvol=@, so `snapper rollback` can't work). Verified: `sudo scripts/snapshots-test.sh target/trixie-clean` PASS (7 checks on real Btrfs). Not verified: GRUB boot of a rolled-back system, the Calamares Btrfs path; ext4 remains the default until then.
   - **Live ISO** (`distro/iso/`, `b15e8d9`): live-build in the shared Debian 13 chroot (`distro/packages/lib/trixie-chroot.sh`), `sudo distro/iso/build-iso.sh` (≈20 min, 950 MiB, needs root + http Debian mirror; https/`SKEW_EXTRA_CA` not supported), greetd autologin as `skew` (absolute command paths), user-setup, firmware listed explicitly, skew-installer + chromium in the live system, GRUB/shim/efibootmgr in the medium pool (grub-pc left out: conflicts with grub-efi-amd64; grub-pc-bin in). `distro/iso/test-iso.sh <iso>` boots in QEMU (TCG, `-cpu Nehalem`: `max` crashes llvmpipe) and passes on two desktop frames. Verified: BIOS boot to the Skew desktop (≈3.5 min). Not verified: UEFI, input, Calamares from the ISO. Known: no Xwayland package on the image; live-config's tty1 autologin still runs (`nottyautologin` would stop it); "Unable to become drm master" logged but desktop renders. The last built ISO predates skew-snapshots and the polkit agent: rebuild after `build-in-trixie.sh`.
   - **Polkit agent** (D-023, `ac77cd1`): `shell/src/PolkitAgent.*` + `qml/shell/PolkitDialog.qml`, registered for the logind session, Forma dialog in an exclusive-keyboard overlay, 3 attempts, queue; built only with PolkitQt6-1 (Debian), skew-session depends on polkitd. Verified: `sudo scripts/polkit-agent-test.sh target/trixie-clean` PASS (wrong/right password, Escape, no password in logs). Not verified: real logind session, queue, polkit-side cancel; one `GLib-GObject-CRITICAL g_object_unref` at agent start (source unknown).
-  - **Update manager** (planned, researched): PackageKit 1.3.1 (`libpackagekitqt6-dev`) from a Skew Control "Updates" page. PackageKit's apt backend runs APT's DPkg::Pre/Post-Invoke, so snapper's hook snapshots GUI updates (verify on a booted system). Polkit: `system-update` and refresh are allowed for the active local user without a password; installs/removals need the admin password (polkit agent). Do NOT add snapper ALLOW_GROUPS for the UI: it grants root-equivalent snapper access (undochange) without a password.
+  - **Update manager** (D-025, `shell/src/control/UpdatesClient.*`, `shell/qml/control/UpdatesPage.qml`): `skew-control --section updates` checks and installs updates, marks security updates and reports progress, errors and restart requests. CTest passed with and without PackageKitQt6 (`libpackagekitqt6-dev`). In Debian 13 Docker, real clicks upgraded a local test package from v1 to v2 on a private system bus with `pkttyagent`. A booted system still needs testing with Skew's polkit agent registered through logind and Snapper's APT hook enabled. The snapshot notice checks for the root config only.
   - **Sandboxed clients** (D-020): `compositor/src/security.rs`, wp-security-context; sandboxed clients don't see screencopy, skew-shell, layer shell or the security-context manager. Verified by `compositor/tests/security_context.rs` (with a negative control).
   - **Showcase site** (`site/`, Go stdlib): serves on `$PORT` (default 8080), `-export DIR` for static hosting; screenshots from `site/screenshots/`. Vercel uses its preset (no vercel.json). Verified: 11 Go tests, Playwright both schemes/widths, zero third-party requests. Owner's domain: skewlinux.dev (www recommended as primary). APT mirror: `mirror.skewlinux.dev` (skewlinux/skew-mirror).
 
@@ -65,7 +65,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
 ## Planned
-- **M7 rest**: update manager, recovery, snapshot boot menu. **M8–M10**: Skew Studio + `skew` CLI, Skew Play (`gamescope` + Steam `-gamepadui`), Skew Bridge (WinBoat).
+- **M7 rest**: recovery, snapshot boot menu. **M8–M10**: Skew Studio + `skew` CLI, Skew Play (`gamescope` + Steam `-gamepadui`), Skew Bridge (WinBoat).
 - **v1.0**: First public release (`deploy` branch → amd64 + arm64 ISOs; warn owner before first deploy for Vercel mirror). **v2.0**: Skew Code (`skew-code` repo).
 
 ## Changed files (`bd5b9bf`, M5 Units 2–4 + docs)
@@ -76,7 +76,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 ## Exact next action
 1. Rebuild the .debs (`sudo distro/packages/build-in-trixie.sh`, now includes skew-snapshots and the polkit-enabled shell), add `xwayland` and `skew-snapshots` to `distro/iso/config/package-lists/skew.list.chroot`, rebuild the ISO, re-run `distro/iso/test-iso.sh`.
 2. Full install test in QEMU: ISO + blank 25 GB disk, UEFI (OVMF) and BIOS; run `skew-install`; pick Btrfs once and ext4 once; reboot into the installed system; check greetd login (no autologin), shortcut preset + browser applied, `/.snapshots` + "fresh install" snapshot, `skew-rollback` through a real GRUB reboot. Then make Btrfs the default in `distro/installer/calamares/modules/partition.conf`.
-3. Update manager (above), as a Skew Control page.
+3. In the installed Btrfs VM, run `skew-control --section updates` as the active user. Check and install an update, verify polkit behaviour and compare the snapper snapshot list before and after the transaction.
 4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
 5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
 
@@ -85,6 +85,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
+ctest --test-dir shell/build -R '^updates$' --output-on-failure --no-tests=error  # Qt6 Test
+./scripts/updates-test.sh        # Docker + Debian 13 build with PackageKit, private system bus, Xvfb clicks
 ./scripts/headless-smoke-test.sh
 ./scripts/nested-smoke-test.sh
 ./scripts/theme-dbus-test.sh      # org.skewlinux.Theme1 on a private session bus

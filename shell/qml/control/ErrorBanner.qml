@@ -19,6 +19,7 @@ FormaSurface {
         y: Forma.space3
         width: banner.width - Forma.space3 * 2
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
         text: banner.message
         font.family: Forma.fontFamily
         font.pixelSize: Forma.bodyMedium

@@ -4,8 +4,7 @@ import QtQuick.Layouts
 import Skew.Forma 1.0
 import "../components"
 
-// Skew Control. The sidebar lists only pages that exist; new pages (Keyboard,
-// M6) are added to `pages` when they work, never as placeholders.
+// The sidebar lists only pages supported by this build.
 Window {
     id: root
 
@@ -21,7 +20,7 @@ Window {
         { key: "appearance", label: "Appearance", source: "AppearancePage.qml" },
         { key: "desktop",    label: "Desktop",    source: "DesktopPage.qml" },
         { key: "keyboard",   label: "Keyboard",   source: "KeyboardPage.qml" }
-    ]
+    ].concat(Updates.available ? [{ key: "updates", label: "Updates", source: "UpdatesPage.qml" }] : [])
     property int currentPage: Math.max(0, pages.findIndex(p => p.key === initialPage))
 
     RowLayout {

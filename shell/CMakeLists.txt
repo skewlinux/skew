@@ -160,6 +160,34 @@ install(TARGETS skew-shell RUNTIME DESTINATION bin)
 
 # Skew Control (settings app): an ordinary Qt Quick window on the same Forma
 # components, themed over org.skewlinux.Theme1.
+add_library(skew-updates STATIC src/control/UpdatesClient.h src/control/UpdatesClient.cpp)
+target_include_directories(skew-updates PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
+target_link_libraries(skew-updates PUBLIC Qt6::Core)
+
+# Debian 13 provides PackageKitQt6 in libpackagekitqt6-dev.
+find_package(PackageKitQt6 QUIET)
+if(PackageKitQt6_FOUND)
+    message(STATUS "skew-control: building Updates with PackageKitQt6 ${PackageKitQt6_VERSION}")
+    target_compile_definitions(skew-updates PRIVATE SKEW_HAVE_PACKAGEKIT=1)
+    target_link_libraries(skew-updates PRIVATE PK::packagekitqt6)
+else()
+    message(STATUS "skew-control: PackageKitQt6 not found; building without Updates")
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6Test QUIET)
+    if(TARGET Qt6::Test)
+        add_executable(updates-test tests/UpdatesClientTest.cpp)
+        target_link_libraries(updates-test PRIVATE skew-updates Qt6::Test)
+        if(PackageKitQt6_FOUND)
+            target_compile_definitions(updates-test PRIVATE SKEW_HAVE_PACKAGEKIT=1)
+            target_link_libraries(updates-test PRIVATE PK::packagekitqt6)
+        endif()
+        add_test(NAME updates COMMAND updates-test)
+    endif()
+endif()
+
 add_executable(skew-control
     src/control/main.cpp
     src/control/ThemeClient.h
@@ -169,7 +197,7 @@ add_executable(skew-control
     control.qrc
 )
 target_include_directories(skew-control PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
-target_link_libraries(skew-control PRIVATE skew-forma-qt Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
+target_link_libraries(skew-control PRIVATE skew-forma-qt skew-updates Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
     Qt6::QuickControls2 Qt6::DBus)
 install(TARGETS skew-control RUNTIME DESTINATION bin)
 install(FILES data/org.skewlinux.Control.desktop DESTINATION share/applications)
