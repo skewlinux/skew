@@ -74,34 +74,62 @@
   </div>
 </section>
 
-<section class="section" id="principles" aria-labelledby="principles-title">
+<section class="section" id="shortcuts" aria-labelledby="shortcuts-title">
   <div class="wrap grid">
     <header class="section-head">
       <p class="label">02</p>
-      <h2 id="principles-title">Your system, your settings.</h2>
+      <h2 id="shortcuts-title">Keep your muscle memory.</h2>
     </header>
-    <dl class="spec">
+    <div class="keyboard">
       <div>
-        <dt>Offline first</dt>
-        <dd>The desktop, its settings and its themes work without a network connection. Updates are ordinary APT packages and need one when you install them.</dd>
+        <h3>Which keys do you reach for?</h3>
+        <p>Pick a preset to preview its shortcuts. On the desktop, you can switch presets in Skew Control under Keyboard.</p>
+        <a href="https://github.com/skewlinux/skew/blob/main/docs/KEYBINDINGS.md">See all keyboard shortcuts</a>
       </div>
-      <div>
-        <dt>No accounts</dt>
-        <dd>There is no Skew account and no sign-in. You install it and use it.</dd>
-      </div>
-      <div>
-        <dt>No telemetry</dt>
-        <dd>Skew does not report usage to anyone. This page loads nothing from other sites either.</dd>
-      </div>
-      <div>
-        <dt>Modular</dt>
-        <dd>Each component ships as its own Debian package, so one part can be updated or replaced without the rest.</dd>
-      </div>
-      <div>
-        <dt>Configurable</dt>
-        <dd>Skew Control gives you a graphical way to change settings. The command line can change the same settings, and both write the same files.</dd>
-      </div>
-    </dl>
+      <fieldset class="presets">
+        <legend>Shortcut preset</legend>
+        <input type="radio" name="preset" id="preset-skew" checked>
+        <label for="preset-skew">Skew</label>
+        <dl aria-label="Skew shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Switch between floating and tiling</dt><dd><kbd>Super</kbd> + <kbd>L</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-windows">
+        <label for="preset-windows">Windows</label>
+        <dl aria-label="Windows shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Alt</kbd> + <kbd>F4</kbd></dd></div>
+          <div><dt>Cycle through windows</dt><dd><kbd>Alt</kbd> + <kbd>Tab</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-macos">
+        <label for="preset-macos">macOS</label>
+        <dl aria-label="macOS shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Cmd</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Cmd</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Cmd</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-hyprland">
+        <label for="preset-hyprland">Hyprland</label>
+        <dl aria-label="Hyprland shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Q</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>C</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>R</kbd></dd></div>
+          <div><dt>Float the active window</dt><dd><kbd>Super</kbd> + <kbd>V</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-omarchy">
+        <label for="preset-omarchy">Omarchy</label>
+        <dl aria-label="Omarchy shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Super</kbd> + <kbd>Tab</kbd></dd></div>
+        </dl>
+      </fieldset>
+    </div>
   </div>
 </section>
 
