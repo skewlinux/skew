@@ -136,11 +136,13 @@ UNIT
 vt = 7
 
 [default_session]
-command = "agreety --cmd skew-session"
+# Absolute paths: greetd runs commands through /bin/sh with a PATH that lacks
+# /usr/sbin, where agreety lives.
+command = "/usr/sbin/agreety --cmd /usr/bin/skew-session"
 user = "_greetd"
 
 [initial_session]
-command = "skew-session"
+command = "/usr/bin/skew-session"
 user = "skew"
 GREETD
     chroot "$TARGET" systemctl enable greetd.service

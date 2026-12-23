@@ -109,3 +109,22 @@ if [ -n "$cmd" ]; then
   in_target runuser -u "$USERNAME" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
     skew-settingsd set general.browser "$cmd"
 fi
+
+# --- Login (greetd) ----------------------------------------------------------
+# Calamares' displaymanager step (3.3.14, main.py DMgreetd) writes
+# command = "agreety --cmd skew-session". greetd runs it through /bin/sh with a
+# PATH that lacks /usr/sbin, where Debian installs agreety, so the login would
+# fail with "agreety: not found". Make both commands absolute.
+greetd_conf="$ROOT/etc/greetd/config.toml"
+if [ -f "$greetd_conf" ]; then
+  sed -i -E \
+    -e 's#^(command = ")agreety #\1/usr/sbin/agreety #' \
+    -e 's#--cmd skew-session"#--cmd /usr/bin/skew-session"#' \
+    -e 's#^(command = ")skew-session"#\1/usr/bin/skew-session"#' \
+    "$greetd_conf"
+  grep -q '^command = "/usr/sbin/agreety --cmd /usr/bin/skew-session"' "$greetd_conf" \
+    || die "unexpected greetd config from Calamares: $greetd_conf"
+  echo "skew-apply: greetd commands made absolute"
+else
+  echo "skew-apply: warning: $greetd_conf missing; login is not configured" >&2
+fi
