@@ -3,6 +3,7 @@ mod cursor;
 mod focus;
 mod grabs;
 mod handlers;
+mod headless;
 mod input;
 mod interactive;
 mod ipc;
@@ -23,13 +24,14 @@ use std::time::Duration;
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
 
 use crate::{
-    config::{CliArgs, Config},
+    config::{Backend, CliArgs, Config},
     state::Skew,
 };
 
 const USAGE: &str = "\
 usage: skew-compositor [--config FILE] [--keymap skew|omarchy|hyprland|windows|macos]
                         [--modifier super|alt|ctrl] [--terminal CMD] [-c CMD]...
+                        [--backend winit|headless] [--output WxH]...  (--output: headless only)
        skew-compositor msg <command>
 
 msg commands: state | layout floating|tiling|toggle | workspace N|next|prev|back |
@@ -115,7 +117,13 @@ fn run(cli: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
         },
     )?;
 
-    winit::init(&mut event_loop, &mut state)?;
+    match state.cli.backend {
+        Backend::Winit => winit::init(&mut event_loop, &mut state)?,
+        Backend::Headless => {
+            let outputs = state.cli.outputs.clone();
+            headless::init(&mut event_loop, &mut state, &outputs)?
+        }
+    }
 
     if state.config.xwayland {
         state.start_xwayland();

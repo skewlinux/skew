@@ -164,7 +164,24 @@ struct Snapshot {
     output: Option<Rect>,
     /// Output scale factor (general.scale); `output` is in logical pixels.
     output_scale: f64,
+    /// Every output (logical geometry), left to right; windows use the first.
+    outputs: Vec<OutputInfo>,
+    /// Layer-shell surfaces (panels, launchers) per output name.
+    layers: Vec<LayerInfo>,
     workspaces: Vec<WorkspaceInfo>,
+}
+
+#[derive(Serialize)]
+struct OutputInfo {
+    name: String,
+    geometry: Option<Rect>,
+    scale: f64,
+}
+
+#[derive(Serialize)]
+struct LayerInfo {
+    output: String,
+    namespace: String,
 }
 
 fn snapshot(state: &Skew) -> Snapshot {
@@ -211,6 +228,28 @@ fn snapshot(state: &Skew) -> Snapshot {
         bindings: state.keymap.len(),
         output: state.work_area(),
         output_scale: state.output_scale(),
+        outputs: state
+            .space
+            .outputs()
+            .map(|o| OutputInfo {
+                name: o.name(),
+                geometry: state.space.output_geometry(o).map(rect_of),
+                scale: o.current_scale().fractional_scale(),
+            })
+            .collect(),
+        layers: state
+            .space
+            .outputs()
+            .flat_map(|o| {
+                smithay::desktop::layer_map_for_output(o)
+                    .layers()
+                    .map(|l| LayerInfo {
+                        output: o.name(),
+                        namespace: l.namespace().to_owned(),
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect(),
         workspaces,
     }
 }

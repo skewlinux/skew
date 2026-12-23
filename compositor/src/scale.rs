@@ -32,12 +32,20 @@ impl Skew {
 
     /// Set the output scale if it differs, then re-advertise it to clients.
     /// Callers re-arrange windows (`apply_layout`) themselves.
+    /// All outputs share `general.scale` (per-output scale comes with M3).
     pub fn set_output_scale(&mut self, scale: f64) {
-        let Some(output) = self.space.outputs().next().cloned() else {
-            return;
-        };
-        if output.current_scale().fractional_scale() != scale {
-            output.change_current_state(None, None, Some(Scale::Fractional(scale)), None);
+        let outputs: Vec<_> = self.space.outputs().cloned().collect();
+        let mut x = 0;
+        for output in outputs {
+            if output.current_scale().fractional_scale() != scale {
+                output.change_current_state(None, None, Some(Scale::Fractional(scale)), None);
+            }
+            // Re-pack side by side: logical widths change with the scale.
+            if self.space.output_geometry(&output).map(|g| g.loc.x) != Some(x) {
+                output.change_current_state(None, None, None, Some((x, 0).into()));
+                self.space.map_output(&output, (x, 0));
+            }
+            x += self.space.output_geometry(&output).map_or(0, |g| g.size.w);
         }
         self.sync_surface_scales();
     }
@@ -59,8 +67,10 @@ impl Skew {
         for window in self.space.elements() {
             window.with_surfaces(&mut send);
         }
-        for layer in layer_map_for_output(output).layers() {
-            layer.with_surfaces(&mut send);
+        for output in self.space.outputs() {
+            for layer in layer_map_for_output(output).layers() {
+                layer.with_surfaces(&mut send);
+            }
         }
     }
 }

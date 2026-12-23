@@ -62,15 +62,16 @@ M2 compositor foundations: **in progress** (docs/ROADMAP.md).
 - Output scale (`general.scale`, fractional, live reload) + wp-fractional-scale/viewporter
   (`scale.rs`): verified via IPC + WAYLAND_DEBUG in the nested window; no real HiDPI hardware.
   `preferred_buffer_scale` inert (Smithay 0.7.1 advertises wl_compositor v5).
-- Headless multi-output backend: not done (M2).
+- Headless backend (`headless.rs`, `--backend headless --output WxH`...): no renderer/input,
+  outputs side by side, 60 Hz frame timer; windows still use the first output (per-output
+  workspaces = M3). IPC `outputs` + `layers`. `scripts/headless-smoke-test.sh` passes (no X).
 - Compositor background colour is a constant; theme engine (D-015) is spec only.
 - Clipboard bridge untested (xwm only grants the focused X11 client).
 - IPC reads can block the loop up to 500 ms per misbehaving client (debug socket).
 - foot crashes if focused before its first configure; focus waits (state.rs `update_focus`).
 
 ## Next actions
-1. Headless backend for multi-output tests.
-2. Then M3 (real DRM session) — ask the owner before starting.
+1. M2 is complete. Next: M3 (real DRM session) — ask the owner before starting.
 Release plan (ROADMAP v1.0): first public release is v1.0; pushing to a `deploy` branch
 builds amd64 + arm64 ISOs and publishes the release. Tell the owner BEFORE the first v1
 deploy so they can set up the Vercel mirror; Skew APT repo on Vercel (separate repo, owner's domain; pending).

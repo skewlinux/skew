@@ -132,4 +132,5 @@ important to the user.
   cargo fmt --all --check && cargo clippy --workspace -- -D warnings
   cargo test --workspace
   ./scripts/nested-smoke-test.sh   # runtime test: Xvfb, foot, weston-terminal (+ xdotool)
+  ./scripts/headless-smoke-test.sh # no X/GPU: headless backend, two outputs
   ```

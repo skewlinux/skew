@@ -177,6 +177,29 @@ pub struct CliArgs {
     pub modifier: Option<Modifier>,
     pub terminal: Option<String>,
     pub commands: Vec<String>,
+    pub backend: Backend,
+    /// Output sizes for the headless backend, in physical pixels.
+    pub outputs: Vec<(i32, i32)>,
+}
+
+/// Where the compositor draws. `Headless` has no renderer and no input; it
+/// exists for CI and multi-output tests (DRM/KMS is M3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Backend {
+    #[default]
+    Winit,
+    Headless,
+}
+
+/// Parse `WIDTHxHEIGHT`, e.g. `1920x1080` (16..=16384 per side).
+pub fn parse_output_size(s: &str) -> Result<(i32, i32), String> {
+    let bad = || format!("invalid output size '{s}', expected WIDTHxHEIGHT like 1920x1080");
+    let (w, h) = s.split_once('x').ok_or_else(bad)?;
+    let (w, h): (i32, i32) = (w.parse().map_err(|_| bad())?, h.parse().map_err(|_| bad())?);
+    if !(16..=16384).contains(&w) || !(16..=16384).contains(&h) {
+        return Err(bad());
+    }
+    Ok((w, h))
 }
 
 impl CliArgs {
@@ -199,8 +222,19 @@ impl CliArgs {
                 }
                 "--terminal" => cli.terminal = Some(val("--terminal")?),
                 "-c" | "--command" => cli.commands.push(val("--command")?),
+                "--backend" => {
+                    cli.backend = match val("--backend")?.as_str() {
+                        "winit" => Backend::Winit,
+                        "headless" => Backend::Headless,
+                        v => return Err(format!("unknown backend '{v}' (winit|headless)")),
+                    }
+                }
+                "--output" => cli.outputs.push(parse_output_size(&val("--output")?)?),
                 other => return Err(format!("unknown argument '{other}'")),
             }
+        }
+        if !cli.outputs.is_empty() && cli.backend != Backend::Headless {
+            return Err("--output is only supported with --backend headless".into());
         }
         Ok(cli)
     }
@@ -379,6 +413,30 @@ mod tests {
 
     fn cli(a: &[&str]) -> Result<CliArgs, String> {
         CliArgs::parse(a.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn parses_backend_and_outputs() {
+        let c = cli(&[
+            "--backend",
+            "headless",
+            "--output",
+            "1920x1080",
+            "--output",
+            "800x600",
+        ])
+        .unwrap();
+        assert_eq!(c.backend, Backend::Headless);
+        assert_eq!(c.outputs, vec![(1920, 1080), (800, 600)]);
+        assert_eq!(cli(&[]).unwrap().backend, Backend::Winit);
+        for bad in [
+            &["--backend", "drm"][..],
+            &["--backend", "headless", "--output", "1920"],
+            &["--backend", "headless", "--output", "0x600"],
+            &["--output", "800x600"],
+        ] {
+            assert!(cli(bad).is_err(), "{bad:?} should be rejected");
+        }
     }
 
     #[test]
