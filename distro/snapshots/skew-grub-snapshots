@@ -1,0 +1,100 @@
+#!/bin/sh
+# GRUB menu entries for booting Skew snapshots (D-028). Installed as
+# /etc/grub.d/15_skew_snapshots; grub-mkconfig (update-grub) runs it and
+# puts what it prints into grub.cfg, after the normal Skew entries.
+#
+# Each entry boots a snapper snapshot of / with that snapshot's own kernel
+# and initramfs (boot files live in @, so every snapshot carries its /boot):
+#   rootflags=subvol=@snapshots/<n>/snapshot ro overlayroot=tmpfs:recurse=0
+# The snapshot itself stays read-only; overlayroot (Debian package) puts a
+# tmpfs layer over it so the system runs normally and every change to / is
+# gone at the next boot. recurse=0 keeps /home, /var/log and /.snapshots
+# real, so files saved in /home are kept. To keep the snapshot's system:
+# `skew-rollback <n>` from inside it, then reboot.
+#
+# Only snapshots whose initramfs contains overlayroot's boot script are
+# listed (older ones would boot read-only and fail half-way). At most
+# SKEW_SNAPSHOT_MENU_MAX (default 10), newest first.
+#
+# A failing /etc/grub.d script makes update-grub fail, and with it kernel
+# updates, so this prints nothing and exits 0 whenever anything is off.
+# shellcheck disable=SC2015,SC3013 # A && B || continue is intended; dash has -nt
+# No `set -u`: grub-mkconfig_lib reads variables it expects may be unset.
+
+max=${SKEW_SNAPSHOT_MENU_MAX:-10}
+snapdir=${SKEW_SNAPSHOT_DIR:-/.snapshots}
+
+# grub-mkconfig exports pkgdatadir; fall back to Debian's location.
+lib=${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib
+[ -r "$lib" ] || exit 0
+# shellcheck source=/dev/null
+. "$lib" || exit 0
+
+main() {
+  [ "${GRUB_FS:-}" = btrfs ] || return 0
+  [ -n "${GRUB_DEVICE_UUID:-}" ] && [ -n "${GRUB_DEVICE:-}" ] || return 0
+  [ -d "$snapdir" ] || return 0
+  # A booted snapshot's /boot is a throwaway layer; never build menus there.
+  grep -qw 'overlayroot=tmpfs:recurse=0' /proc/cmdline 2>/dev/null && return 0
+  case $(findmnt -n -o SOURCE "$snapdir" 2>/dev/null) in
+    *"[/@snapshots]") ;;
+    *) return 0 ;;
+  esac
+  case $max in '' | *[!0-9]*) max=10 ;; esac
+  # Computed once, after the cheap checks: grub-probe is slow.
+  snaprel=$(make_system_path_relative_to_its_root "$snapdir" 2>/dev/null) || return 0
+  [ -n "$snaprel" ] || return 0
+  access=$(prepare_grub_to_access_device "$GRUB_DEVICE" 2>/dev/null) || return 0
+
+  entries=
+  count=0
+  # shellcheck disable=SC2010 # only all-digit names pass the grep
+  for n in $(ls -1 "$snapdir" 2>/dev/null | grep -E '^[0-9]+$' | sort -rn); do
+    [ "$count" -lt "$max" ] || break
+    snap=$snapdir/$n/snapshot
+    info=$snapdir/$n/info.xml
+    [ -r "$info" ] && [ -d "$snap/boot" ] || continue
+    hook=$snap/usr/share/initramfs-tools/scripts/init-bottom/overlayroot
+    [ -f "$hook" ] || continue
+    kernels=
+    for k in "$snap"/boot/vmlinuz-*; do
+      [ -f "$k" ] && kernels="$kernels $k"
+    done
+    [ -n "$kernels" ] || continue
+    # shellcheck disable=SC2086 # word splitting is the list
+    kernel=$(version_find_latest $kernels)
+    ver=${kernel#"$snap"/boot/vmlinuz-}
+    initrd=$snap/boot/initrd.img-$ver
+    # The initramfs must postdate overlayroot's install, or it lacks the hook.
+    [ -f "$initrd" ] && [ "$initrd" -nt "$hook" ] || continue
+
+    date=$(sed -n 's:.*<date>\([^<]*\)</date>.*:\1:p' "$info" | head -n 1)
+    desc=$(sed -n 's:.*<description>\([^<]*\)</description>.*:\1:p' "$info" | head -n 1)
+    type=$(sed -n 's:.*<type>\([^<]*\)</type>.*:\1:p' "$info" | head -n 1)
+    [ "$type" = pre ] && desc="before ${desc:-a change}"
+    title="Snapshot $n: ${desc:-no description}, ${date%:*} UTC"
+
+    rel="${snaprel#/}/$n/snapshot"
+    entries="$entries
+	menuentry '$(echo "$title" | grub_quote)' --class skew --class gnu-linux \$menuentry_id_option 'skew-snapshot-$n' {
+		load_video
+		insmod gzio
+$(echo "$access" | sed 's/^/	/')
+		echo	'$(echo "Loading snapshot $n ($ver)..." | grub_quote)'
+		linux	/$rel/boot/vmlinuz-$ver $GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT root=UUID=$GRUB_DEVICE_UUID ro rootflags=subvol=$rel overlayroot=tmpfs:recurse=0
+		initrd	/$rel/boot/initrd.img-$ver
+	}"
+    count=$((count + 1))
+  done
+  [ "$count" -gt 0 ] || return 0
+
+  echo "Found $count Skew snapshot(s) for the boot menu" >&2
+  cat <<EOF
+submenu 'Skew snapshots' \$menuentry_id_option 'skew-snapshots' {$entries
+}
+EOF
+}
+
+out=$(main) || exit 0
+[ -z "$out" ] || printf '%s\n' "$out"
+exit 0

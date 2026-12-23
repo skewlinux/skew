@@ -23,6 +23,8 @@
 #include <QRegion>
 #include <QTimer>
 #include <QDebug>
+#include <QFile>
+#include <QRegularExpression>
 
 #include <cstring>
 #include <filesystem>
@@ -389,6 +391,38 @@ private:
     bool m_searchOpen = false;
 };
 
+// When booted from GRUB's "Skew snapshots" menu (D-028), / is a throwaway
+// layer: say so, or changes made there vanish at the next boot unexplained.
+// SKEW_KERNEL_CMDLINE replaces /proc/cmdline for tests.
+static void announceSnapshotBoot(NotificationServer* notifications) {
+    QByteArray cmdline = qgetenv("SKEW_KERNEL_CMDLINE");
+    if (cmdline.isEmpty()) {
+        QFile f(QStringLiteral("/proc/cmdline"));
+        if (!f.open(QIODevice::ReadOnly)) {
+            return;
+        }
+        cmdline = f.readAll();
+    }
+    const QString line = QString::fromUtf8(cmdline);
+    if (!line.split(QLatin1Char(' '), Qt::SkipEmptyParts).contains(QStringLiteral("overlayroot=tmpfs:recurse=0"))) {
+        return;
+    }
+    static const QRegularExpression snapRe(QStringLiteral(R"((?:^|\s)rootflags=subvol=@snapshots/(\d+)/snapshot(?:\s|$))"));
+    const QRegularExpressionMatch m = snapRe.match(line);
+    if (!m.hasMatch()) {
+        return;
+    }
+    const QString n = m.captured(1);
+    // Urgency 2 (critical) stays until dismissed.
+    notifications->Notify(QStringLiteral("Skew"), 0, QStringLiteral("document-revert"),
+                          QStringLiteral("Running snapshot %1").arg(n),
+                          QStringLiteral("Changes to the system are temporary and end at the next boot; "
+                                         "files in your home folder are kept. To keep this system, run "
+                                         "\"sudo skew-rollback %1\" and restart.")
+                              .arg(n),
+                          {}, {{QStringLiteral("urgency"), 2}}, -1);
+}
+
 int main(int argc, char* argv[]) {
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "wayland");
@@ -502,6 +536,7 @@ int main(int argc, char* argv[]) {
         qWarning() << "skew-shell: zskew_shell_manager_v1 not advertised; running with default Forma tokens";
     }
     orchestrator.start(parser.isSet(openMenuOpt), parser.isSet(openSearchOpt));
+    announceSnapshotBoot(&notifications);
 
     return app.exec();
 }

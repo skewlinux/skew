@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  # The path unit only acts where /.snapshots exists (Btrfs installs).
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+  fi
+  if command -v deb-systemd-helper >/dev/null; then
+    deb-systemd-helper enable skew-snapshot-menu.path >/dev/null || true
+  fi
+  if [ -d /run/systemd/system ]; then
+    systemctl start skew-snapshot-menu.path >/dev/null 2>&1 || true
+  fi
+fi

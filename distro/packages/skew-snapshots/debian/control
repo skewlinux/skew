@@ -2,7 +2,7 @@ Package: skew-snapshots
 Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
-Depends: snapper, btrfs-progs, util-linux
+Depends: snapper, btrfs-progs, util-linux, overlayroot
 Section: admin
 Priority: optional
 Homepage: https://github.com/skewlinux/skew
@@ -12,3 +12,5 @@ Description: Skew Linux system snapshots and rollback
  snapshots the system before and after every package change.
  skew-rollback makes any snapshot the system from the next boot by swapping
  the @ subvolume, which works with Debian's unmodified GRUB, and can undo it.
+ GRUB gets a "Skew snapshots" submenu that boots any recent snapshot with
+ a throwaway layer over it (overlayroot), to check it before rolling back.

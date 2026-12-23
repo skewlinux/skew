@@ -1,0 +1,15 @@
+# Regenerates GRUB's "Skew snapshots" menu when snapper adds or removes a
+# snapshot (D-028). Snapshots come from APT runs and by hand (no hourly
+# timeline), so this fires a few times per package change, not constantly.
+[Unit]
+Description=Watch /.snapshots for the GRUB snapshot menu
+ConditionPathIsDirectory=/.snapshots
+# In a booted snapshot /boot is a throwaway layer.
+ConditionKernelCommandLine=!overlayroot
+
+[Path]
+PathChanged=/.snapshots
+Unit=skew-snapshot-menu.service
+
+[Install]
+WantedBy=paths.target

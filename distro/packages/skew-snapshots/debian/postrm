@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if [ "$1" = purge ] && command -v deb-systemd-helper >/dev/null; then
+  deb-systemd-helper purge skew-snapshot-menu.path >/dev/null || true
+fi

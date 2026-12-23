@@ -412,3 +412,38 @@ Verified: `cargo test -p skew-cli`, `studio-output-test`, and
 `scripts/studio-smoke-test.sh` (nested under Xvfb, with stub podman, pkcon and
 terminal). Not verified: Debian 13 (Qt 6.8), real Podman or PackageKit through
 Studio, a Skew session on real hardware.
+
+## D-028 Boot a snapshot from GRUB with overlayroot — Accepted
+
+**Context.** M7 asks for a way back when an update leaves the system
+unbootable or broken. `skew-rollback` (D-022) needs a working system to run
+in. The usual tool, grub-btrfs, is not packaged in any Debian release, and
+its "writable snapshot" support covers mkinitcpio and dracut, not Debian's
+initramfs-tools.
+
+**Decision.**
+- `/etc/grub.d/15_skew_snapshots` (package skew-snapshots) adds a
+  "Skew snapshots" submenu with the 10 newest snapshots. Each entry boots the
+  snapshot's own kernel and initramfs (boot files live in @, so each snapshot
+  has its /boot) with `ro rootflags=subvol=@snapshots/<n>/snapshot
+  overlayroot=tmpfs:recurse=0`.
+- Debian's `overlayroot` package (cloud-initramfs-tools) puts a tmpfs layer
+  over the read-only snapshot. `recurse=0` limits it to /, so /home, /var/log
+  and /.snapshots stay real and files saved in /home are kept.
+- Only snapshots whose initramfs postdates overlayroot's boot script are
+  listed; older ones would boot read-only and fail half-way.
+- `skew-snapshot-menu.path` reruns `update-grub` when /.snapshots changes,
+  20 s after the burst a pre/post pair makes. It is not needed often:
+  snapshots only come from APT runs and by hand (D-022).
+- From a booted snapshot, `skew-rollback <n>` makes it the system. It finds
+  the Btrfs device through `/media/root-ro` and tracks a pending rollback
+  with a marker in /run, since @ is not the running root there.
+- The generator prints nothing and exits 0 on any problem. A failing
+  /etc/grub.d script fails `update-grub`, and with it kernel updates.
+
+**Consequences and risks.** overlayroot depends on cryptsetup, so it is
+pulled in. Changes to / in a booted snapshot live in RAM and are lost at
+the next boot. A large upgrade there can fill the tmpfs. Snapshots from
+before overlayroot was installed (such as "fresh install" on systems set up
+without it) are not in the menu. They can still be rolled back to with
+`skew-rollback`.

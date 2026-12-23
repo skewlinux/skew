@@ -1,0 +1,15 @@
+[Unit]
+Description=Update GRUB's snapshot menu
+ConditionPathIsDirectory=/.snapshots
+ConditionKernelCommandLine=!overlayroot
+
+[Service]
+Type=oneshot
+# Snapper writes a pre snapshot, dpkg runs, then the post snapshot: wait for
+# the burst to settle so one run sees them all. grub-mkconfig writes
+# grub.cfg.new and renames it, so a run beside dpkg's own update-grub
+# cannot leave a half-written grub.cfg.
+ExecStartPre=/bin/sleep 20
+ExecStart=/usr/sbin/update-grub
+Nice=10
+IOSchedulingClass=idle

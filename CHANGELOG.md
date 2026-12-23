@@ -17,6 +17,7 @@
 - Debian 13 packages for every Skew component (`distro/packages/`), built in a clean trixie chroot; Rust pinned to 1.97.0.
 - `skew-installer` package: Calamares installer for the live image with Skew branding and two Skew steps, the keyboard shortcut preset and the web browser (Chromium from Debian, Google Chrome from Google's repository only if picked, or none). Login goes through greetd; the live image's autologin is removed unless chosen.
 - `skew-snapshots`: snapper on a Btrfs root with Skew's subvolume layout (snapshots before and after every APT change, a fresh-install restore point) and `skew-rollback <n>` / `undo` / `clean`, which work with Debian's unmodified GRUB.
+- GRUB "Skew snapshots" submenu (D-028): boots one of the 10 newest snapshots with its own kernel, and a throwaway layer over it (Debian's overlayroot), so you can check it before rolling back; /home stays writable. The menu updates when snapshots change. In a booted snapshot the shell shows a notice, and `skew-rollback list` / `skew-rollback <n>` work there.
 - Compositor: sandboxed clients (wp-security-context) no longer see screen capture, the shell protocol, layer shell or the security-context manager.
 
 ### Added (M6)
