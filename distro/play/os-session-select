@@ -1,0 +1,34 @@
+#!/bin/sh
+# Skew's hook for ChimeraOS's steamos-session-select (installed as
+# /usr/lib/os-session-select, D-029). Steam's "Switch to Desktop" runs
+# `steamos-session-select plasma` (or desktop, plasma-wayland-persistent);
+# Skew's Gaming Mode entry runs `steamos-session-select gamescope`.
+#
+# It records the mode for skew-session (which also makes it the mode the
+# next login starts in), raises the switch flag and ends the running mode;
+# skew-session's loop then starts the other one in the same login.
+set -eu
+
+case ${1:-} in
+  gamescope | gaming) target=gaming ;;
+  plasma | plasma-wayland-persistent | plasma-x11-persistent | desktop | "") target=desktop ;;
+  *) echo "os-session-select: unknown session '$1'" >&2; exit 2 ;;
+esac
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
+mkdir -p "$state"
+echo "$target" >"$state/session-mode"
+
+current=${SKEW_SESSION_MODE:-}
+if [ -z "$current" ]; then
+  # Not started by skew-session: the choice applies at the next login.
+  echo "os-session-select: $target mode from the next login"
+  exit 0
+fi
+[ "$current" != "$target" ] || exit 0
+: >"${XDG_RUNTIME_DIR:-$state}/skew-session-switch"
+
+case $current in
+  desktop) exec skew-compositor msg quit ;;
+  gaming) exec steam -shutdown ;;
+esac

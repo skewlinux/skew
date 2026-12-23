@@ -1,0 +1,15 @@
+Unmodified files from ChimeraOS (MIT licence, see each LICENSE), D-029.
+Only the files Skew uses are copied; update by copying them again from a
+newer commit and rerunning scripts/session-switch-test.sh.
+
+gamescope-session        https://github.com/ChimeraOS/gamescope-session        73d2da84ace7f41006a0f85bd2fdb19ef593a464 (2026-01-06)
+gamescope-session-steam  https://github.com/ChimeraOS/gamescope-session-steam  1a3fdb7fa15a4bba7204bef69702b7a10a297828 (2024-12-05)
+
+Left out on purpose:
+- org.chimeraos.update.policy and usr/bin/steamos-polkit-helpers/*: the
+  policy lets any user (allow_any) run the helpers as root without a
+  password. Skew ships non-privileged helpers instead (distro/play/
+  steamos-polkit-helpers/): in Skew they only answer "no OS update" (7) or
+  succeed, which needs no root. OS updates go through Skew Control.
+- usr/share/wayland-sessions/gamescope-session-steam.desktop: gaming mode
+  is entered from skew-session (no separate login session).

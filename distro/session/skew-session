@@ -1,34 +1,100 @@
 #!/bin/sh
-# Start a Skew Desktop session. Display managers run this through
+# Start a Skew session. Display managers run this through
 # /usr/share/wayland-sessions/skew.desktop; it also works from a text console.
+#
+# A session runs one of two modes and can switch between them without a new
+# login (D-029):
+#   desktop  Skew Desktop: skew-compositor + Skew Shell
+#   gaming   Skew Play: Steam's gaming UI inside gamescope (package skew-play)
+# The mode in $state/session-mode is where the next login starts (the last
+# one used). /usr/lib/os-session-select (skew-play; Steam's "Switch to
+# Desktop" and Skew's Gaming Mode entry reach it through
+# steamos-session-select) writes the new mode, creates the switch flag and
+# ends the running mode; this loop then starts the other one. A mode that
+# ends without the flag is a log out.
+# shellcheck disable=SC2030,SC2031 # each mode's exports stay in its subshell
 set -eu
-
-export XDG_SESSION_TYPE=wayland
-export XDG_CURRENT_DESKTOP=Skew
-export XDG_SESSION_DESKTOP=skew
-# Skew's system defaults for other apps (foot) live in /etc/xdg/skew, not in
-# files those apps' packages own; first in the search path, Skew sessions only.
-export XDG_CONFIG_DIRS="/etc/xdg/skew:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
 # Logs: one file per session, the previous one kept for crash reports.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/skew"
 mkdir -p "$state"
 [ -f "$state/session.log" ] && mv -f "$state/session.log" "$state/session.log.old"
+log="$state/session.log"
+modefile="$state/session-mode"
+flag="${XDG_RUNTIME_DIR:-$state}/skew-session-switch"
+rm -f "$flag"
 
-# Refresh theme exports (foot, GTK) before any app starts, so the first terminal
-# already has the theme's colours. Failure only affects third-party app colours.
-if command -v skew-themed >/dev/null 2>&1; then
-  skew-themed export >>"$state/session.log" 2>&1 || true
-fi
+run_desktop() (
+  export SKEW_SESSION_MODE=desktop
+  export XDG_SESSION_TYPE=wayland
+  export XDG_CURRENT_DESKTOP=Skew
+  export XDG_SESSION_DESKTOP=skew
+  # Skew's system defaults for other apps (foot) live in /etc/xdg/skew, not in
+  # files those apps' packages own; first in the search path, Skew sessions only.
+  export XDG_CONFIG_DIRS="/etc/xdg/skew:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
-# Start Skew Shell automatically when installed (classic/modern/tiling chrome + overlays).
-if command -v skew-shell >/dev/null 2>&1; then
-  set -- -c skew-shell "$@"
-fi
+  # Refresh theme exports (foot, GTK) before any app starts, so the first
+  # terminal already has the theme's colours. Failure only affects third-party
+  # app colours.
+  if command -v skew-themed >/dev/null 2>&1; then
+    skew-themed export >>"$log" 2>&1 || true
+  fi
 
-# Apps expect a D-Bus session bus. Under systemd-logind with dbus-user-session
-# one already exists; otherwise run the session inside its own bus.
-if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
-  exec dbus-run-session -- skew-compositor --backend drm "$@" >>"$state/session.log" 2>&1
-fi
-exec skew-compositor --backend drm "$@" >>"$state/session.log" 2>&1
+  # Start Skew Shell automatically when installed (chrome + overlays).
+  if command -v skew-shell >/dev/null 2>&1; then
+    set -- -c skew-shell "$@"
+  fi
+
+  # Apps expect a D-Bus session bus. Under systemd-logind with
+  # dbus-user-session one already exists; otherwise run the session inside its
+  # own bus.
+  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    dbus-run-session -- skew-compositor --backend drm "$@" >>"$log" 2>&1
+  else
+    skew-compositor --backend drm "$@" >>"$log" 2>&1
+  fi
+)
+
+run_gaming() (
+  export SKEW_SESSION_MODE=gaming
+  # gamescope-session-plus (ChimeraOS, package skew-play) runs Steam as a
+  # systemd user service, which does not inherit this environment: Steam's
+  # "Switch to Desktop" must still find SKEW_SESSION_MODE.
+  systemctl --user set-environment SKEW_SESSION_MODE=gaming >>"$log" 2>&1 || true
+  rc=0
+  gamescope-session-plus steam >>"$log" 2>&1 || rc=$?
+  systemctl --user unset-environment SKEW_SESSION_MODE >>"$log" 2>&1 || true
+  exit "$rc"
+)
+
+mode=desktop
+[ -r "$modefile" ] && mode=$(cat "$modefile")
+while :; do
+  if [ "$mode" = gaming ] && ! command -v gamescope-session-plus >/dev/null 2>&1; then
+    echo "skew-session: gaming mode needs skew-play; starting the desktop" >>"$log"
+    mode=desktop
+  fi
+  echo "skew-session: starting $mode mode" >>"$log"
+  started=$(date +%s)
+  rc=0
+  case $mode in
+    gaming) run_gaming "$@" || rc=$? ;;
+    *) run_desktop "$@" || rc=$? ;;
+  esac
+  if [ -e "$flag" ]; then
+    rm -f "$flag"
+    mode=desktop
+    [ -r "$modefile" ] && mode=$(cat "$modefile")
+    continue
+  fi
+  # Gaming mode that dies within a minute without being asked to (Steam or
+  # gamescope failing to start) falls back to the desktop instead of the login
+  # prompt, as gamescope-session-steam's own recovery does.
+  if [ "$mode" = gaming ] && [ $(($(date +%s) - started)) -lt 60 ]; then
+    echo "skew-session: gaming mode ended after less than a minute (exit $rc); starting the desktop" >>"$log"
+    echo desktop >"$modefile"
+    mode=desktop
+    continue
+  fi
+  exit "$rc"
+done

@@ -151,6 +151,7 @@ important to the user.
   sudo ./scripts/polkit-agent-test.sh target/trixie-clean  # polkit password dialog, pkexec end to end (Debian tree)
   ./scripts/portal-dbus-test.sh    # portal Settings backend (private bus)
   ./scripts/screencopy-test.sh     # wlr-screencopy with grim (nested)
-  sudo ./scripts/snapshots-test.sh target/trixie-clean  # Btrfs snapshots + rollback (loop device)
+  sudo ./scripts/snapshots-test.sh target/trixie-clean  # Btrfs snapshots, rollback, GRUB snapshot menu (loop device)
+  ./scripts/session-switch-test.sh # skew-session desktop <-> gaming mode loop (stand-ins for Steam/gamescope)
   (cd settingsd && go vet ./... && go test ./...)
   ```

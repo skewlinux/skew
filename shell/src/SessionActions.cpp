@@ -78,7 +78,7 @@ void SessionActions::switchToGamingMode()
     logAction(QStringLiteral("gaming-mode"));
     const QString exe = QStandardPaths::findExecutable(QStringLiteral("steamos-session-select"));
     if (exe.isEmpty()) {
-        setStatusMessage(QStringLiteral("Gaming Mode (steamos-session-select) arrives in M9 — Skew Play"));
+        setStatusMessage(QStringLiteral("Gaming Mode needs the skew-play package (Steam in gamescope)"));
         return;
     }
     if (isDryRun()) {

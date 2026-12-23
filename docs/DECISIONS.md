@@ -447,3 +447,44 @@ the next boot. A large upgrade there can fill the tmpfs. Snapshots from
 before overlayroot was installed (such as "fresh install" on systems set up
 without it) are not in the menu. They can still be rolled back to with
 `skew-rollback`.
+
+## D-029 Skew Play: switching modes inside one login — Accepted
+
+**Context.** D-008 settled that gaming mode is Steam's `-gamepadui` inside
+gamescope, following ChimeraOS's `gamescope-session`. Neither
+gamescope-session package is in Debian. Steam reaches the OS through
+`steamos-session-select`, `steamos-update` and pkexec helpers. Skew logs in
+through greetd (D-021), which runs one command per login.
+
+**Decision.**
+- `skew-session`, the command greetd already runs, is a loop. It runs
+  desktop mode (skew-compositor + Skew Shell) or gaming mode
+  (`gamescope-session-plus steam`). The mode in
+  `~/.local/state/skew/session-mode` is where the next login starts.
+- `/usr/lib/os-session-select` is Skew's hook. ChimeraOS's
+  `steamos-session-select` calls it. It records the new mode, creates
+  `$XDG_RUNTIME_DIR/skew-session-switch`, then ends the running mode:
+  `skew-compositor msg quit` on the desktop, `steam -shutdown` in gaming
+  mode. The loop then starts the other mode, with no new login, because
+  greetd's agreety would otherwise ask for the password on every switch.
+  A mode that ends without the flag is a log out. Steam's names (plasma,
+  desktop, gamescope) are mapped to the two modes.
+- `skew-session` puts `SKEW_SESSION_MODE` into the systemd user environment
+  while gaming mode runs. gamescope-session-plus starts Steam as a user
+  service, which does not inherit skew-session's environment.
+- A gaming mode that ends within a minute without the flag (Steam or
+  gamescope failing to start) falls back to the desktop and records it.
+- Package `skew-play` ships ChimeraOS's MIT files unmodified, at pinned
+  commits (`distro/play/upstream/UPSTREAM`). It depends on gamescope (>= 3.16,
+  trixie-backports) and recommends steam-installer (contrib, needs i386).
+  Steam itself is never redistributed.
+- ChimeraOS's polkit policy is not shipped. It lets any user (`allow_any`)
+  run the `steamos-polkit-helpers` as root without a password. In Skew those
+  helpers only report "no OS update" or succeed, so Skew's helpers run as
+  the user. OS updates stay in Skew Control (D-025).
+
+**Consequences and risks.** Valve can change the flags and hooks Steam
+expects; track ChimeraOS and Bazzite and recopy the files. gamescope has to
+be allowed from backports in Skew's APT setup. Gaming mode has not yet run
+with real Steam on a GPU. Switching ends every app of the mode being left,
+as on SteamOS.

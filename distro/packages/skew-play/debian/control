@@ -1,0 +1,17 @@
+Package: skew-play
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
+Depends: skew-session (>= 0.8.0), gamescope (>= 3.16), bash, python3, systemd
+Recommends: steam-installer, mangohud
+Section: games
+Priority: optional
+Homepage: https://github.com/skewlinux/skew
+Description: Skew Play: SteamOS-style gaming mode for Skew Linux
+ Gaming mode runs Steam's gaming UI (-gamepadui) inside gamescope, using
+ ChimeraOS's gamescope-session and gamescope-session-steam (MIT). Enter it
+ from Skew Desktop's Gaming Mode entry; Steam's "Switch to Desktop" goes
+ back. Both happen in the same login (skew-session).
+ .
+ gamescope comes from Debian's trixie-backports. Steam itself is not
+ included: steam-installer (contrib, needs i386) downloads it on first use.

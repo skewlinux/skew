@@ -1,0 +1,6 @@
+#!/bin/sh
+# Skew's /usr/bin/steamos-polkit-helpers/steamos-update (D-029). Steam calls this path
+# expecting it to gain root through pkexec. In Skew the command it wraps needs
+# no root (no OS updater behind it; Skew Control does updates), so it runs as
+# the user and no polkit rule hands out passwordless root.
+exec /usr/bin/steamos-update "$@"
