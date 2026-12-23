@@ -170,15 +170,43 @@ pub fn services_up(dir: &Path, store_path: &Path) -> Result<String, String> {
     }
     let mut out = String::new();
     for service in &loaded.project.services {
+        let name = services::container_name(&loaded.project.name, &service.name);
+        // Safe to repeat: a running container is left alone; a stopped one is
+        // recreated so it picks up the current image, ports and env.
+        match container_state(&podman, &loaded.project, service)? {
+            Some(state) if state == "running" => {
+                let _ = writeln!(out, "{name} already running");
+                continue;
+            }
+            Some(_) => run_podman(
+                &podman,
+                &services::podman_rm_args(&loaded.project, service)?,
+            )?,
+            None => {}
+        }
         let args = services::podman_run_args(&loaded.project, service)?;
         run_podman(&podman, &args)?;
-        let _ = writeln!(
-            out,
-            "started {}",
-            services::container_name(&loaded.project.name, &service.name)
-        );
+        let _ = writeln!(out, "started {name}");
     }
     Ok(out)
+}
+
+/// The container's state (`running`, `exited`, ...), or `None` if it does not exist.
+fn container_state(
+    podman: &Path,
+    project: &Project,
+    service: &Service,
+) -> Result<Option<String>, String> {
+    let args = services::podman_state_args(project, service)?;
+    let output = Command::new(podman)
+        .args(&args)
+        .stderr(std::process::Stdio::null())
+        .output()
+        .map_err(|e| format!("cannot run {}: {e}", podman.display()))?;
+    Ok(output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string()))
 }
 
 /// `skew services down`: removes the project's service containers. Needs no
@@ -220,17 +248,8 @@ pub fn services_status(dir: &Path) -> Result<String, String> {
     let podman = require_podman()?;
     let mut out = String::new();
     for service in &loaded.project.services {
-        let args = services::podman_state_args(&loaded.project, service)?;
-        let output = Command::new(&podman)
-            .args(&args)
-            .stderr(std::process::Stdio::null())
-            .output()
-            .map_err(|e| format!("cannot run {}: {e}", podman.display()))?;
-        let state = if output.status.success() {
-            String::from_utf8_lossy(&output.stdout).trim().to_string()
-        } else {
-            "not created".to_string()
-        };
+        let state = container_state(&podman, &loaded.project, service)?
+            .unwrap_or_else(|| "not created".to_string());
         let _ = writeln!(
             out,
             "{}  {}  {}",

@@ -307,8 +307,8 @@ prints the services it approves. `status` and `services list` only read.
 
 Verified: `cargo test -p skew-cli` (22 unit tests: round-trip, toolchain detection,
 trust including the changed-hash case, argument validation, podman argv), and a manual run
-against a stub `podman` (argv, `trust`/`untrust`, refusal after an edit). Not verified:
-a real Podman container start (no podman on the build host).
+against a stub `podman` (argv, `trust`/`untrust`, refusal after an edit). Verified later with real Podman 5.4.2 in a Debian 13 tree: trust refusal, up, status,
+down, loopback-only publishing and a repeated up.
 
 
 ## D-025 Skew Control uses PackageKit for system updates — Accepted
