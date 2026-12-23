@@ -115,6 +115,13 @@ pub fn init(
                         Some(output.clone())
                     })
                 });
+                // Layer surfaces (the shell) need frame callbacks too, or clients
+                // that throttle on them (Qt) stop drawing mid-animation.
+                for layer in smithay::desktop::layer_map_for_output(&output).layers() {
+                    layer.send_frame(&output, elapsed, Some(Duration::ZERO), |_, _| {
+                        Some(output.clone())
+                    });
+                }
                 state.space.refresh();
                 state.sync_surface_scales();
                 state.popups.cleanup();

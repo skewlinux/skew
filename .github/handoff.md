@@ -37,8 +37,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 
 ## Partially implemented
 - **M5 visual polish (3 issues observed in Xvfb screenshots under `/tmp/skew-m5-shots`)**:
-  1. `SystemMenu.qml` (`02-system-menu.png`, `03-gaming-mode-feedback.png`) and `SearchOverlay.qml` (`06-search-gaming.png`) rendered partially translucent (`opacity` mid-spring or stuck below `1.0` under software llvmpipe).
-  2. In `07-live-theme-light.png`, the compositor background updated to light (`Test Light`, `roundness=0.25`), while `ClassicPanel` remained dark (investigate live `theme_color`/`theme_done` propagation or `FormaTokens` repaint in `SkewShellClient`).
+  1. FIXED: the winit backend sent no frame callbacks to layer surfaces, so Qt stalled mid-spring (also caused 2). Was: `SystemMenu.qml` (`02-system-menu.png`, `03-gaming-mode-feedback.png`) and `SearchOverlay.qml` (`06-search-gaming.png`) rendered partially translucent (`opacity` mid-spring or stuck below `1.0` under software llvmpipe).
+  2. FIXED (same cause, panel now turns light). Was: in `07-live-theme-light.png`, the compositor background updated to light (`Test Light`, `roundness=0.25`), while `ClassicPanel` remained dark (investigate live `theme_color`/`theme_done` propagation or `FormaTokens` repaint in `SkewShellClient`).
   3. In `08-gallery-dark.png` and `09-gallery-light-compact.png`, `GalleryWindow` opened at the compositor's default floating window size (`800x520`), clipping the right edge of the `1200x760` gallery layout (needs responsive wrapping / horizontal scroll or wider initial configure).
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
@@ -53,7 +53,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
 
 ## Exact next action
-1. Fix the 3 M5 visual polish issues (`SystemMenu`/`SearchOverlay` opacity spring settling, `ClassicPanel` live theme propagation in `SkewShellClient`/`FormaTokens`, and `GalleryWindow` sizing/wrapping at `800x520`), re-run `./scripts/shell-smoke-test.sh` with screenshots, and verify visually.
+1. Fix the remaining M5 polish issue (`GalleryWindow` sizing/wrapping at `800x520`), re-run `./scripts/shell-smoke-test.sh` with screenshots, and verify visually.
 2. Mark M5 complete, then start **M6** (`skew-settingsd`, `skew-themed`, and Skew Control).
 
 ## Commands
