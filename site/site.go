@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
@@ -18,7 +19,7 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed templates/index.html
+//go:embed templates/*.html
 var templateFS embed.FS
 
 //go:embed static
@@ -76,11 +77,20 @@ func listScreenshots(dir string) ([]Shot, error) {
 	return shots, nil
 }
 
-// pageData is what the index template renders.
+//go:embed wallpapers.json
+var wallpaperManifest []byte
+
+type wallpaper struct {
+	Slug   string
+	Name   string
+	Family string
+}
+
 type pageData struct {
-	Motto string
-	Hero  *Shot  // first screenshot, shown large under the headline
-	Shots []Shot // the rest of the gallery
+	Motto      string
+	Hero       *Shot
+	Shots      []Shot
+	Wallpapers map[string][]wallpaper
 }
 
 const motto = "One system, every workflow."
@@ -99,18 +109,38 @@ func buildPage(screenshotsDir string) (pageData, error) {
 }
 
 func parseTemplates() (*template.Template, error) {
-	return template.ParseFS(templateFS, "templates/index.html")
+	return template.ParseFS(templateFS, "templates/*.html")
 }
 
-// renderIndex renders the page to memory so a template error never produces a half-written response.
-func renderIndex(tmpl *template.Template, screenshotsDir string) ([]byte, error) {
-	data, err := buildPage(screenshotsDir)
-	if err != nil {
-		return nil, err
+// Directory names are shared by the HTTP routes and the static export.
+var pages = map[string]string{
+	"":           "index.html",
+	"guide":      "guide.html",
+	"wallpapers": "wallpapers.html",
+}
+
+func renderPage(tmpl *template.Template, name, screenshotsDir string) ([]byte, error) {
+	var data pageData
+	switch name {
+	case "wallpapers.html":
+		var images []wallpaper
+		if err := json.Unmarshal(wallpaperManifest, &images); err != nil {
+			return nil, fmt.Errorf("read wallpaper manifest: %w", err)
+		}
+		data.Wallpapers = make(map[string][]wallpaper)
+		for _, image := range images {
+			data.Wallpapers[image.Family] = append(data.Wallpapers[image.Family], image)
+		}
+	case "index.html":
+		var err error
+		data, err = buildPage(screenshotsDir)
+		if err != nil {
+			return nil, err
+		}
 	}
 	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, "index.html", data); err != nil {
-		return nil, fmt.Errorf("render index: %w", err)
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		return nil, fmt.Errorf("render %s: %w", name, err)
 	}
 	return buf.Bytes(), nil
 }
@@ -129,17 +159,20 @@ func newHandler(screenshotsDir string) (http.Handler, error) {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		page, err := renderIndex(tmpl, screenshotsDir)
-		if err != nil {
-			slog.Error("index", "err", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
-		_, _ = w.Write(page)
-	})
+	for route, name := range pages {
+		pattern := path.Join("/", route, "{$}")
+		mux.HandleFunc("GET "+pattern, func(w http.ResponseWriter, r *http.Request) {
+			page, err := renderPage(tmpl, name, screenshotsDir)
+			if err != nil {
+				slog.Error("render page", "name", name, "err", err)
+				http.Error(w, "internal error", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(page)
+		})
+	}
 
 	mux.Handle("GET /static/", withCache("public, max-age=86400",
 		http.StripPrefix("/static/", http.FileServerFS(staticSub))))
@@ -195,22 +228,25 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// exportSite writes index.html, the static assets and the screenshots into dir,
+// exportSite writes all pages, the static assets and the screenshots into dir,
 // so the result can be hosted by any static file server.
 func exportSite(dir, screenshotsDir string) error {
 	tmpl, err := parseTemplates()
 	if err != nil {
 		return fmt.Errorf("parse templates: %w", err)
 	}
-	page, err := renderIndex(tmpl, screenshotsDir)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(dir+"/index.html", page, 0o644); err != nil {
-		return err
+	for route, name := range pages {
+		page, err := renderPage(tmpl, name, screenshotsDir)
+		if err != nil {
+			return err
+		}
+		target := path.Join(dir, route)
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path.Join(target, "index.html"), page, 0o644); err != nil {
+			return err
+		}
 	}
 
 	if err := fs.WalkDir(staticFS, "static", func(name string, d fs.DirEntry, err error) error {

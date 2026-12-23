@@ -7,104 +7,115 @@
 <meta name="description" content="Skew Linux is a developer-focused Debian 13 distribution with its own Wayland desktop. Offline first, no accounts, no telemetry.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#FBF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: light)">
 <link rel="icon" href="static/brand/skew-bird.svg" type="image/svg+xml">
 <link rel="stylesheet" href="static/styles.css">
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="Skew Linux, back to top">
-      <img src="static/brand/skew-wordmark.svg" width="72" height="24" alt="Skew">
-    </a>
-    <nav aria-label="Primary">
-      <ul>
-        <li><a href="#modes">Modes</a></li>
-        <li><a href="#screenshots">Screenshots</a></li>
-        <li><a href="#status">Status</a></li>
-        <li><a href="#download">Download</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
+{{template "navigation" ""}}
 
 <main id="main">
 
-<section class="hero" id="top">
+<section class="hero">
   <div class="wrap hero-wrap">
-    <p class="kicker">Skew Linux &middot; Debian 13 &middot; Wayland</p>
-    <h1>{{.Motto}}</h1>
+    <p class="kicker">Debian 13 &nbsp;·&nbsp; Wayland</p>
+    <h1>One system,<br><span>every workflow.</span></h1>
     <div class="hero-text">
-      <p class="lede">Skew is a developer-focused Linux distribution with its own Wayland desktop, built on Debian 13. It works offline, needs no account and sends no telemetry.</p>
+      <p class="lede">Skew Linux gives you a desktop that switches between Classic, Modern and Tiling while your apps stay open. No account, no telemetry.</p>
       <p class="actions">
-        <a class="button" href="#download">Download</a>
-        <a class="text-link" href="https://github.com/skewlinux/skew">Source on GitHub</a>
+        <a class="button" href="#modes">Explore the desktop <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="https://github.com/skewlinux/skew">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
       </p>
     </div>
-    {{with .Hero}}
-    <figure class="hero-shot">
-      <img src="{{.URL}}" alt="{{.Caption}}: the Skew desktop with its wallpaper and panel" width="1440" height="900" fetchpriority="high">
-      <figcaption>{{.Caption}}</figcaption>
-    </figure>
-    {{end}}
   </div>
 </section>
 
-
-<section class="section" id="principles" aria-labelledby="principles-title">
-  <div class="wrap grid">
-    <header class="section-head">
-      <p class="label">01</p>
-      <h2 id="principles-title">Five plain rules.</h2>
-    </header>
-    <dl class="spec">
-      <div>
-        <dt>Offline first</dt>
-        <dd>The desktop, its settings and its themes work without a network connection. Updates are ordinary APT packages and need one when you install them.</dd>
-      </div>
-      <div>
-        <dt>No accounts</dt>
-        <dd>There is no Skew account and no sign-in. You install it and use it.</dd>
-      </div>
-      <div>
-        <dt>No telemetry</dt>
-        <dd>Skew does not report usage to anyone. This page loads nothing from other sites either.</dd>
-      </div>
-      <div>
-        <dt>Modular</dt>
-        <dd>Each component ships as its own Debian package, so one part can be updated or replaced without the rest.</dd>
-      </div>
-      <div>
-        <dt>Configurable</dt>
-        <dd>Skew Control gives you a graphical way to change settings. The command line can change the same settings, and both write the same files.</dd>
-      </div>
-    </dl>
-  </div>
-</section>
 
 <section class="section" id="modes" aria-labelledby="modes-title">
   <div class="wrap grid">
     <header class="section-head">
-      <p class="label">02</p>
+      <p class="label">01</p>
       <h2 id="modes-title">One desktop, three modes.</h2>
     </header>
     <ol class="modes">
       <li>
+        <div class="preview classic" aria-hidden="true"><i></i><i></i><i></i></div>
         <h3>Classic</h3>
         <p>A floating taskbar along the bottom, with a window strip and workspaces. Windows float where you put them.</p>
       </li>
       <li>
+        <div class="preview modern" aria-hidden="true"><i></i><i></i><i></i></div>
         <h3>Modern</h3>
         <p>A slim top bar and a floating dock, with floating windows and more expressive motion.</p>
       </li>
       <li>
+        <div class="preview tiling" aria-hidden="true"><i></i><i></i><i></i></div>
         <h3>Tiling</h3>
         <p>Windows tile automatically, framed by a thin accent border, with a minimal status bar.</p>
       </li>
     </ol>
-    <p class="note">Switch between modes at runtime from the system menu. Each mode uses the same theme, so colours and shapes stay consistent.</p>
+    <p class="note">Press <kbd>Super</kbd> + <kbd>Esc</kbd> to switch modes in the system menu.</p>
+  </div>
+</section>
+
+<section class="section" id="shortcuts" aria-labelledby="shortcuts-title">
+  <div class="wrap grid">
+    <header class="section-head">
+      <p class="label">02</p>
+      <h2 id="shortcuts-title">Keep your muscle memory.</h2>
+    </header>
+    <div class="keyboard">
+      <div>
+        <h3>Which keys do you reach for?</h3>
+        <p>Pick a preset to preview its shortcuts. On the desktop, you can switch presets in Skew Control under Keyboard.</p>
+        <a href="https://github.com/skewlinux/skew/blob/main/docs/KEYBINDINGS.md">See all keyboard shortcuts</a>
+      </div>
+      <fieldset class="presets">
+        <legend>Shortcut preset</legend>
+        <input type="radio" name="preset" id="preset-skew" checked>
+        <label for="preset-skew">Skew</label>
+        <dl aria-label="Skew shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Switch between floating and tiling</dt><dd><kbd>Super</kbd> + <kbd>L</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-windows">
+        <label for="preset-windows">Windows</label>
+        <dl aria-label="Windows shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Alt</kbd> + <kbd>F4</kbd></dd></div>
+          <div><dt>Cycle through windows</dt><dd><kbd>Alt</kbd> + <kbd>Tab</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-macos">
+        <label for="preset-macos">macOS</label>
+        <dl aria-label="macOS shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Cmd</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Cmd</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Cmd</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-hyprland">
+        <label for="preset-hyprland">Hyprland</label>
+        <dl aria-label="Hyprland shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Q</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>C</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>R</kbd></dd></div>
+          <div><dt>Float the active window</dt><dd><kbd>Super</kbd> + <kbd>V</kbd></dd></div>
+        </dl>
+        <input type="radio" name="preset" id="preset-omarchy">
+        <label for="preset-omarchy">Omarchy</label>
+        <dl aria-label="Omarchy shortcuts">
+          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+          <div><dt>Next workspace</dt><dd><kbd>Super</kbd> + <kbd>Tab</kbd></dd></div>
+        </dl>
+      </fieldset>
+    </div>
   </div>
 </section>
 
@@ -114,11 +125,18 @@
       <p class="label">03</p>
       <h2 id="screenshots-title">Screenshots</h2>
     </header>
+    <p class="note">Like the background? <a href="wallpapers/">Browse all 48 Skew wallpapers</a>.</p>
+    {{with .Hero}}
+    <figure class="hero-shot">
+      <a href="{{.URL}}"><img src="{{.URL}}" alt="{{.Caption}}: the Skew desktop with its wallpaper and panel" width="1280" height="800" loading="lazy"></a>
+      <figcaption>{{.Caption}}</figcaption>
+    </figure>
+    {{end}}
     {{if .Shots}}
     <div class="gallery">
       {{range .Shots}}
       <figure>
-        <img src="{{.URL}}" alt="{{.Caption}}: a screenshot of the Skew desktop" width="1280" height="800">
+        <a href="{{.URL}}"><img src="{{.URL}}" alt="{{.Caption}}: a screenshot of the Skew desktop" width="1280" height="800" loading="lazy"></a>
         <figcaption>{{.Caption}}</figcaption>
       </figure>
       {{end}}
@@ -171,9 +189,10 @@
     </header>
     <div class="download">
       <p>There is no public release yet, so there is nothing to download. The first release will be v1.0, with installer images for amd64 and arm64.</p>
-      <p>Until then, the source and the progress notes are on GitHub.</p>
+      <p>Already running Linux? Try the compositor in a window on your current desktop.</p>
       <p class="actions">
-        <a class="button" href="https://github.com/skewlinux/skew">Go to the repository</a>
+        <a class="button" href="guide/">Try Skew from source</a>
+        <a href="https://github.com/skewlinux/skew/releases">Check releases</a>
       </p>
     </div>
   </div>
@@ -181,11 +200,6 @@
 
 </main>
 
-<footer class="site-footer">
-  <div class="wrap bar">
-    <p>Skew Linux &middot; Built on Debian 13</p>
-    <p><a href="https://github.com/skewlinux/skew">github.com/skewlinux/skew</a></p>
-  </div>
-</footer>
+{{template "footer" ""}}
 </body>
 </html>

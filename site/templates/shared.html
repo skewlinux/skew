@@ -1,0 +1,50 @@
+{{define "navigation"}}
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="{{.}}./" aria-label="Skew Linux home">
+      <img src="{{.}}static/brand/skew-bird.svg" width="36" height="36" alt="">Skew Linux
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="{{.}}#modes">Modes</a></li>
+        <li><a href="{{.}}#screenshots">Screenshots</a></li>
+        <li><a href="{{.}}wallpapers/">Wallpapers</a></li>
+        <li><a href="{{.}}guide/">Guide</a></li>
+        <li><a href="{{.}}#download">Download</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+{{end}}
+
+{{define "footer"}}
+<footer class="site-footer">
+  <div class="wrap bar">
+    <div>
+      <h2>Contact Skew Linux</h2>
+      <a href="mailto:mmo@skewlinux.dev">mmo@skewlinux.dev</a>
+    </div>
+    <div class="resources">
+      <a href="{{.}}#status">Project status</a>
+      <a href="https://github.com/skewlinux/skew">Source code</a>
+      <a href="https://github.com/skewlinux/skew/issues">Report a bug</a>
+    </div>
+  </div>
+</footer>
+{{end}}
+
+{{define "subpage"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}} · Skew Linux</title>
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="../static/brand/skew-bird.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/styles.css">
+</head>
+<body class="subpage">
+<a class="skip" href="#main">Skip to content</a>
+{{template "navigation" "../"}}
+{{end}}
