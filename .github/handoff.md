@@ -47,7 +47,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - **M7–M10**: Distribution (`live-build` ISO, Calamares with Chromium/Chrome choice, Btrfs + snapper, APT mirror), Skew Studio + `skew` CLI, Skew Play (`gamescope` + Steam `-gamepadui`), Skew Bridge (WinBoat).
 - **v1.0**: First public release (`deploy` branch → amd64 + arm64 ISOs; warn owner before first deploy for Vercel mirror). **v2.0**: Skew Code (`skew-code` repo).
 
-## Changed files (uncommitted M5 Units 2–4 + docs)
+## Changed files (`bd5b9bf`, M5 Units 2–4 + docs)
 - `shell/` (CMake, C++ Wayland/Forma/QML backend, 13 `Forma*.qml` components, `GalleryWindow.qml`, mode profiles, `SystemMenu.qml`, `SearchOverlay.qml`)
 - `scripts/shell-smoke-test.sh`
 - Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
