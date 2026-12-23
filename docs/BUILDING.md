@@ -67,7 +67,8 @@ sudo apt install cmake g++ pkg-config wayland-protocols libwayland-dev \
   qt6-wayland-dev qt6-wayland-private-dev qml6-module-qtquick-controls
 ```
 
-On Debian 13 (`trixie`), install `liblayershellqt6-dev` if available; when
+On Debian 13 (`trixie`), install `liblayershellqtinterface-dev` (upstream
+LayerShellQt; the runtime plugin is the `layer-shell-qt` package). When
 `LayerShellQt >= 6.0` is absent (e.g. Ubuntu 24.04 / Qt 6.4.2), CMake
 automatically builds the bundled `Qt6::WaylandClientPrivate` fallback plugin
 (`shell/build/wayland-shell-integration/libskew-layer-shell.so`).

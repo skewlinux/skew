@@ -41,6 +41,6 @@ done
 SHLIBS=$(skew_shlibs_depends skew-shell "${BINARIES[@]}")
 # QML modules are loaded by name at run time, so shlibdeps cannot see them.
 # Skew.Forma is registered from C++ inside skew-shell and needs no package.
-DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-wayland, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window")
+DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-wayland, layer-shell-qt, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window")
 skew_render_control "$HERE/debian/control" "$PKG/DEBIAN/control" "$VERSION" "$ARCH" "$DEPENDS"
 skew_build_deb "$PKG" "$OUT" "skew-shell_${VERSION}_${ARCH}"

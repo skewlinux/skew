@@ -101,10 +101,6 @@ jobs:
         run: |
           DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
             $(sed 's/#.*//' distro/packages/build-deps.txt)
-          # Optional: LayerShellQt; without it skew-shell builds its bundled plugin.
-          if apt-cache show liblayershellqt6-dev >/dev/null 2>&1; then
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends liblayershellqt6-dev
-          fi
 
       - name: Install Rust (pinned in rust-toolchain.toml)
         run: |

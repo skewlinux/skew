@@ -24,9 +24,6 @@ KEYRING=${SKEW_KEYRING:-/usr/share/keyrings/debian-archive-keyring.gpg}
 # Build dependencies: shared with the release workflow. Rust comes from rustup
 # (install-rust.sh), not Debian: trixie's rustc is too old for the locked crates.
 mapfile -t BUILD_DEPS < <(sed 's/#.*//; /^[[:space:]]*$/d' "$HERE/build-deps.txt")
-# Optional: LayerShellQt. If the chroot has no package of that name, CMake
-# builds the bundled wlr-layer-shell plugin instead.
-OPTIONAL_DEPS=(liblayershellqt6-dev)
 
 if [ ! -f "$CHROOT/etc/debian_version" ]; then
   mkdir -p "$CHROOT"
@@ -57,13 +54,6 @@ fi
 
 chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive apt-get update -q
 chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "${BUILD_DEPS[@]}"
-for dep in "${OPTIONAL_DEPS[@]}"; do
-  if chroot "$CHROOT" apt-cache show "$dep" >/dev/null 2>&1; then
-    chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$dep"
-  else
-    echo "note: $dep is not in trixie; skew-shell will use its bundled layer-shell plugin"
-  fi
-done
 
 chroot "$CHROOT" env "${extra_env[@]}" CARGO_HOME=/var/cache/skew/cargo RUSTUP_HOME=/var/cache/skew/rustup \
   /bin/bash -c "cd /src && distro/packages/install-rust.sh"

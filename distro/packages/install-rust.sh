@@ -17,5 +17,5 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 curl --proto '=https' --tlsv1.2 -sSf -o "$tmp/rustup-init" \
   "https://static.rust-lang.org/rustup/dist/$triple/rustup-init"
 chmod +x "$tmp/rustup-init"
-"$tmp/rustup-init" -y -q --no-modify-path --profile minimal --default-toolchain "$channel"
+RUSTUP_INIT_SKIP_PATH_CHECK=yes "$tmp/rustup-init" -y -q --no-modify-path --profile minimal --default-toolchain "$channel"
 "${CARGO_HOME:-$HOME/.cargo}/bin/rustc" --version
