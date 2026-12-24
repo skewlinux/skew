@@ -6,6 +6,8 @@
 # install medium is still an APT source (sources-media), so Debian packages
 # such as Chromium install without a network connection.
 set -eu
+# Calamares' error dialog shows only stdout: send errors there too.
+exec 2>&1
 
 ROOT=$1 USERNAME=$2 PRESET=$3 BROWSER=$4 GAMING=${5:-none}
 
@@ -142,9 +144,15 @@ BOOTSTRAP_SOURCES=/etc/apt/sources.list.d/skew-gaming-bootstrap.sources
 # in the installer's chroot). /usr/local/bin/steam points at the snap so
 # Gaming Mode's session finds it on a plain PATH.
 STEAM_SNAP_UNIT=/etc/systemd/system/skew-steam-snap.service
+# Gaming is optional: it runs in a subshell (every step checked, since `set -e`
+# does not apply inside `|| ...`), and a failure is reported and undone as far
+# as possible, but never fails the whole installation. Gaming Mode can be set
+# up later from Super+Space.
+if [ "$GAMING" = steam ]; then
+  if (
 if [ "$GAMING" = steam ] && [ "$TARGET_ARCH" != amd64 ]; then
   play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
-  [ -n "$play_deb" ] || die "skew-play is not on the install medium ($PLAY_DEBS)"
+  [ -n "$play_deb" ] || { echo "skew-apply: skew-play is not on the install medium ($PLAY_DEBS)"; exit 1; }
   cat > "$ROOT$BOOTSTRAP_SOURCES" <<SRC
 Types: deb
 URIs: http://deb.debian.org/debian
@@ -153,10 +161,11 @@ Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 SRC
   cp "$play_deb" "$ROOT/tmp/"
-  apt_target update || die "could not reach Debian's mirror (Skew Play needs a network connection)"
-  apt_target install --no-install-recommends "/tmp/$(basename "$play_deb")" snapd
+  apt_target update || { echo "skew-apply: could not reach Debian's mirror (Skew Play needs a network connection)"; exit 1; }
+  apt_target install --no-install-recommends "/tmp/$(basename "$play_deb")" snapd || exit 1
   rm -f "$ROOT/tmp/$(basename "$play_deb")" "$ROOT$BOOTSTRAP_SOURCES"
-  cat > "$ROOT$STEAM_SNAP_UNIT" <<'UNIT'
+  mkdir -p "$ROOT/etc/systemd/system" || exit 1
+cat > "$ROOT$STEAM_SNAP_UNIT" <<'UNIT'
 # Added by the Skew installer's gaming choice on arm64: installs Canonical's
 # Steam snap (x86 Steam under FEX) once the network is up, then stays inactive.
 [Unit]
@@ -174,17 +183,24 @@ RestartSec=5min
 [Install]
 WantedBy=multi-user.target
 UNIT
-  in_target systemctl enable skew-steam-snap.service
+[ -s "$ROOT$STEAM_SNAP_UNIT" ] || exit 1
+  in_target systemctl enable skew-steam-snap.service || exit 1
   mkdir -p "$ROOT/usr/local/bin"
   ln -sfn /snap/bin/steam "$ROOT/usr/local/bin/steam"
   echo "skew-apply: gaming mode (skew-play; Steam snap on first boot) set up for $TARGET_ARCH"
-  GAMING=done
+  exit 0
 fi
 
 if [ "$GAMING" = steam ]; then
   play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
-  [ -n "$play_deb" ] || die "skew-play is not on the install medium ($PLAY_DEBS)"
-  in_target dpkg --add-architecture i386
+  [ -n "$play_deb" ] || { echo "skew-apply: skew-play is not on the install medium ($PLAY_DEBS)"; exit 1; }
+  # The install medium's source (Debian's calamares-sources-media writes it,
+# and removes it again at sources-media-unmount) has no architecture limit:
+# with i386 added, apt-get update would look for i386 lists the amd64-only
+# medium does not have.
+sed -i 's#^deb \[trusted=yes\] #deb [trusted=yes arch=amd64] #' \
+  "$ROOT/etc/apt/sources.list.d/debian-live-media.list" 2>/dev/null || true
+in_target dpkg --add-architecture i386 || exit 1
   cat > "$ROOT$CONTRIB_SOURCES" <<SRC
 # Debian's contrib section, for Steam (steam-installer), added by the Skew
 # installer's gaming choice. main and non-free-firmware are in sources.list.
@@ -214,11 +230,24 @@ Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 SRC
   cp "$play_deb" "$ROOT/tmp/"
-  apt_target update || die "could not reach Debian's mirror (Skew Play needs a network connection)"
-  apt_target install "/tmp/$(basename "$play_deb")" steam-installer mangohud
+  apt_target update || { echo "skew-apply: could not reach Debian's mirror (Skew Play needs a network connection)"; exit 1; }
+  # steam-installer asks to accept Valve's licence in its preinst; with no
+  # answer (non-interactive) it refuses to install. Choosing Steam in the
+  # installer, whose page names Valve's Steam, is that acceptance.
+  printf '%s\n' 'steam-installer steam/question select I AGREE' 'steam-installer steam/license note ' \
+    | in_target debconf-set-selections || exit 1
+  apt_target install "/tmp/$(basename "$play_deb")" steam-installer mangohud || exit 1
   # sources-media-unmount runs apt-get update after sources-final.
   rm -f "$ROOT/tmp/$(basename "$play_deb")" "$ROOT$BOOTSTRAP_SOURCES"
   echo "skew-apply: gaming mode (skew-play, steam-installer) installed"
+fi
+  ); then
+    :
+  else
+    rm -f "$ROOT$BOOTSTRAP_SOURCES" "$ROOT$CONTRIB_SOURCES" "$ROOT/tmp"/skew-play_*_all.deb
+    in_target dpkg --remove-architecture i386 >/dev/null 2>&1 || true
+    echo "skew-apply: WARNING: gaming mode could not be set up (see above); the rest of the installation continues"
+  fi
 fi
 
 # --- Login (greetd) ----------------------------------------------------------

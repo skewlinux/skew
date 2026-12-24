@@ -22,6 +22,8 @@ public:
         BadgeRole,
         GlyphRole,
         ActionIdRole,
+        // Same as IdRole: QML cannot name a delegate property `id`.
+        ItemIdRole,
     };
     Q_ENUM(Role)
 

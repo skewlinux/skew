@@ -202,6 +202,7 @@ Item {
                         required property string badge
                         required property string glyph
                         required property string actionId
+                        required property string itemId
 
                         width: resultsList.width
                         height: menuItem.implicitHeight
@@ -210,6 +211,8 @@ Item {
                             id: menuItem
                             anchors.fill: parent
                             leadingGlyph: resultDelegate.glyph
+                            leadingImage: resultDelegate.category === "apps"
+                                ? "image://appicon/" + encodeURIComponent(resultDelegate.itemId) : ""
                             text: resultDelegate.name
                             subtitle: resultDelegate.subtitle
                             trailingText: resultDelegate.badge

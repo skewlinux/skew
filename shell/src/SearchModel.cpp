@@ -59,6 +59,8 @@ QVariant SearchModel::data(const QModelIndex& index, int role) const
         return item.glyph;
     case ActionIdRole:
         return item.actionId;
+    case ItemIdRole:
+        return item.id;
     default:
         return {};
     }
@@ -74,6 +76,7 @@ QHash<int, QByteArray> SearchModel::roleNames() const
         {BadgeRole, "badge"},
         {GlyphRole, "glyph"},
         {ActionIdRole, "actionId"},
+        {ItemIdRole, "itemId"},
     };
 }
 

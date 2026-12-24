@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import Skew.Forma 1.0
 
@@ -8,6 +9,9 @@ Item {
     property string text: ""
     property string subtitle: ""
     property string leadingGlyph: ""
+    // Optional image (an app icon) in place of the glyph; the glyph shows
+    // only while the image is missing or still loading.
+    property url leadingImage: ""
     property string trailingText: ""
     property bool accent: false
     property bool danger: false
@@ -109,8 +113,19 @@ Item {
         anchors.rightMargin: Forma.space3
         spacing: Forma.space3
 
+        Image {
+            id: leadingImg
+            visible: status === Image.Ready
+            source: root.leadingImage
+            Layout.preferredWidth: Forma.space5
+            Layout.preferredHeight: Forma.space5
+            sourceSize: Qt.size(Forma.space5 * Screen.devicePixelRatio, Forma.space5 * Screen.devicePixelRatio)
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+        }
+
         Text {
-            visible: root.leadingGlyph !== ""
+            visible: root.leadingGlyph !== "" && !leadingImg.visible
             text: root.leadingGlyph
             font.family: Forma.fontFamily
             font.pixelSize: Forma.titleSmall
