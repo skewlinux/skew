@@ -5,7 +5,7 @@
 # skew-shell and two foot terminals, then exercises SystemMenu (Super+Esc),
 # Gaming Mode action logging, application icons, minimize/restore, workspace
 # 10, Classic/Modern/Tiling desktop modes, native
-# SearchOverlay (Super+Space), live Forma theme reload, and the Forma
+# SearchOverlay (Super+Space) and its Install entries, live Forma theme reload, and the Forma
 # component gallery (--gallery).
 #
 # Optional: set SKEW_SAVE_SCREENSHOTS=/path/to/dir to capture PNGs at key steps.
@@ -372,6 +372,35 @@ settle(
     "skew-search closed and mode switched to classic",
 )
 print("ok   Super+Space search overlay: opens, filters, closes, re-opens, switches to classic")
+
+# 8b. Install entries (dry run: SessionActions logs install:<what> and shows
+# the would-be action in the status line, so the overlay stays open).
+for query, action in (("winboat", "install:winboat"), ("flathub", "install:store"),
+                      ("debian packages", "install:packages")):
+    key("super+space")
+    settle(lambda s, ws: "skew-search" in layer_names(s), f"skew-search opened for {query}")
+    time.sleep(0.3)
+    xdo("type", "--delay", "25", query)
+    time.sleep(0.4)
+    key("Return")
+    end = time.time() + 5
+    while time.time() < end:
+        if os.path.exists(ACTION_LOG) and action in open(ACTION_LOG).read().splitlines():
+            break
+        time.sleep(0.1)
+    else:
+        raise SystemExit(f"FAIL: {action!r} not recorded after searching {query!r}")
+    key("Escape")
+    settle(lambda s, ws: "skew-search" not in layer_names(s), f"skew-search closed after {query}")
+key("super+space")
+settle(lambda s, ws: "skew-search" in layer_names(s), "skew-search opened for install")
+time.sleep(0.3)
+xdo("type", "--delay", "25", "install")
+time.sleep(0.5)
+capture("06b-search-install")
+key("Escape")
+settle(lambda s, ws: "skew-search" not in layer_names(s), "skew-search closed after install")
+print("ok   Install entries (WinBoat, App Store, Packages) reachable from search")
 
 # 9. Live Forma theme reload.
 theme_file = os.path.join(os.environ["XDG_CONFIG_HOME"], "skew", "theme.forma.toml")

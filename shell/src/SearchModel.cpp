@@ -289,9 +289,9 @@ void SearchModel::rebuildAllEntries()
         QStringLiteral("Run Windows apps in their own windows; installs WinBoat with Docker"),
         QStringLiteral("install"),
         QStringLiteral("Install"),
-        QStringLiteral("⧉"),
+        QStringLiteral("▣"),
         QStringLiteral("install:winboat"),
-        QStringLiteral("windows win exe office bridge winboat docker"),
+        QStringLiteral("install windows win exe office bridge winboat docker"),
         QString(),
         true,
     });
@@ -315,7 +315,7 @@ void SearchModel::rebuildAllEntries()
         QStringLiteral("Install"),
         QStringLiteral("◫"),
         QStringLiteral("install:store"),
-        QStringLiteral("store flathub flatpak apps software bazaar"),
+        QStringLiteral("install store flathub flatpak apps software bazaar"),
         QString(),
         true,
     });
