@@ -1,3 +1,7 @@
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusVariant>
 #include "SkewShellClient.h"
 #include "FormaTokens.h"
 #include "skew-shell-v1-client-protocol.h"
@@ -304,6 +308,16 @@ void SkewShellClient::setMode(const QString& mode) {
     }
     zskew_shell_manager_v1_set_mode(m_manager, modeFromString(mode));
     flush();
+    // The Wayland request switches at once but is not saved: also store the
+    // choice through skew-settingsd, so compositor.toml (and with it Skew
+    // Control's Desktop page and the next login) follows. The compositor's
+    // reload then sees the mode it already has. Fire and forget: without the
+    // service the switch still works for this session.
+    auto msg = QDBusMessage::createMethodCall(QStringLiteral("org.skewlinux.Settings1"),
+                                              QStringLiteral("/org/skewlinux/Settings1"),
+                                              QStringLiteral("org.skewlinux.Settings1"), QStringLiteral("Set"));
+    msg << QStringLiteral("general.mode") << QVariant::fromValue(QDBusVariant(mode.toLower()));
+    QDBusConnection::sessionBus().asyncCall(msg);
 }
 
 void SkewShellClient::activateWorkspace(int index) {

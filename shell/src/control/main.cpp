@@ -6,6 +6,7 @@
 #include "FormaTokens.h"
 #include "SkewSvgProvider.h"
 #include "SettingsClient.h"
+#include "SystemTool.h"
 #include "ThemeClient.h"
 #include "UpdatesClient.h"
 
@@ -30,9 +31,8 @@ int main(int argc, char* argv[]) {
     parser.addHelpOption();
     // `--section` is what the shell passes (SessionActions::openSettings); an
     // unknown section (e.g. "general") opens the first page.
-    const auto pageHelp = updates.available()
-        ? QStringLiteral("Page to open: appearance, desktop, keyboard or updates.")
-        : QStringLiteral("Page to open: appearance, desktop or keyboard.");
+    const auto pageHelp = QStringLiteral("Page to open: network, bluetooth, sound, power, appearance, desktop, "
+                                         "keyboard, apps, users, region, datetime, updates or about.");
     QCommandLineOption pageOpt(QStringLiteral("section"), pageHelp, QStringLiteral("section"), QStringLiteral("appearance"));
     parser.addOption(pageOpt);
     parser.process(app);
@@ -44,11 +44,13 @@ int main(int argc, char* argv[]) {
 
     ThemeClient theme(&tokens);
     SettingsClient settings;
+    SystemTool sys;
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("Theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("Settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("Sys"), &sys);
     engine.rootContext()->setContextProperty(QStringLiteral("Updates"), &updates);
     engine.rootContext()->setContextProperty(QStringLiteral("initialPage"), parser.value(pageOpt));
     engine.load(QUrl(QStringLiteral("qrc:/qml/control/ControlWindow.qml")));

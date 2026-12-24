@@ -17,10 +17,19 @@ Window {
     color: Forma.surface
 
     readonly property var pages: [
-        { key: "appearance", label: "Appearance", source: "AppearancePage.qml" },
-        { key: "desktop",    label: "Desktop",    source: "DesktopPage.qml" },
-        { key: "keyboard",   label: "Keyboard",   source: "KeyboardPage.qml" }
+        { key: "network",    label: "Network",      source: "NetworkPage.qml" },
+        { key: "bluetooth",  label: "Bluetooth",    source: "BluetoothPage.qml" },
+        { key: "sound",      label: "Sound",        source: "SoundPage.qml" },
+        { key: "power",      label: "Power",        source: "PowerPage.qml" },
+        { key: "appearance", label: "Appearance",   source: "AppearancePage.qml" },
+        { key: "desktop",    label: "Desktop",      source: "DesktopPage.qml" },
+        { key: "keyboard",   label: "Keyboard",     source: "KeyboardPage.qml" },
+        { key: "apps",       label: "Default Apps", source: "DefaultAppsPage.qml" },
+        { key: "users",      label: "Users",        source: "UsersPage.qml" },
+        { key: "region",     label: "Region & Language", source: "RegionPage.qml" },
+        { key: "datetime",   label: "Date & Time",  source: "DateTimePage.qml" }
     ].concat(Updates.available ? [{ key: "updates", label: "Updates", source: "UpdatesPage.qml" }] : [])
+     .concat([{ key: "about", label: "About", source: "AboutPage.qml" }])
     property int currentPage: Math.max(0, pages.findIndex(p => p.key === initialPage))
 
     RowLayout {

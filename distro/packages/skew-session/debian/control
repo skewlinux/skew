@@ -2,7 +2,7 @@ Package: skew-session
 Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Skew Linux developers <noreply@skewlinux.invalid>
-Depends: skew-apt-config, skew-compositor, skew-shell, skew-themed, skew-settingsd, skew-wallpapers, dbus-user-session, polkitd, xdg-desktop-portal, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, foot, fonts-inter, greetd, cage
+Depends: skew-apt-config, skew-compositor, skew-shell, skew-themed, skew-settingsd, skew-wallpapers, dbus-user-session, polkitd, xdg-desktop-portal, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, foot, fonts-inter, greetd, cage, network-manager, bluez, upower, power-profiles-daemon, xdg-utils, wireplumber, pipewire-bin
 Recommends: skew-plymouth-theme
 Section: misc
 Priority: optional

@@ -199,6 +199,8 @@ add_executable(skew-control
     src/control/ThemeClient.cpp
     src/control/SettingsClient.h
     src/control/SettingsClient.cpp
+    src/control/SystemTool.h
+    src/control/SystemTool.cpp
     control.qrc
 )
 target_include_directories(skew-control PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")

@@ -517,6 +517,9 @@ impl Skew {
     pub fn set_mode(&mut self, mode: DesktopMode) {
         let layout = mode.default_layout();
         self.mode = mode;
+        // The shell also saves the mode through skew-settingsd; the config
+        // reload that follows must not count it as another switch.
+        self.config.mode = mode;
         self.config.default_layout = layout;
         // Tiling has no taskbar to bring a window back from.
         if mode == DesktopMode::Tiling {
