@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-24 03:45 (round 5: UEFI + Btrfs 35/35; BIOS + ext4 running)_
+_Last updated: 2026-12-24 04:40 (round 5: UEFI + Btrfs 35/35, BIOS + ext4 found a file-system list bug; round 6 running)_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew` (branch `main`).
 
@@ -85,7 +85,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
    - Live shutdown hang (known issue, not fixed): in the QEMU TCG VM the live system never finishes `poweroff` (3/3, also after `systemctl stop greetd` with no Skew processes left, and without Calamares). systemd stops two timers, then the serial console is silent, the tty9 debug shell takes no input, SysRq-W/L print nothing. Installed systems reboot fine. Not tested with KVM or on hardware (no KVM here); Debian live-boot, not Skew code, is the prime suspect. install-test now waits 180 s and quits QEMU (4ef8379); Calamares has already unmounted and synced the target.
    - Round 4 (ISO 790dcebf, udev settle in): UEFI + Btrfs install passed the mount step and finished; live poweroff hung as expected (test quit QEMU). Installed system 26 checks passed; then the first boot after `skew-rollback 1` reset in GRUB/early kernel (QEMU exited after 20 s); booting the same disk again reached the login prompt, so not reproduced. The GRUB screen showed no "Skew snapshots" submenu: the "fresh install" snapshot was taken before Calamares' initramfs/plymouth/sources-final jobs (live initramfs without overlayroot, so the D-028 generator skipped it, and a rollback restored a half-finished system). Fixed in e22bbc6: snapshot job runs last, then update-grub; install-test checks the submenu.
    - Round 5 (ISO 7c5f1cf7, all fixes through e22bbc6): UEFI + Btrfs + rollback **35/35 start to finish** (the live poweroff hang was handled by the test's QEMU quit, as designed). New checks pass: GRUB lists the "fresh install" snapshot, the snapshot has the final APT sources; the rollback reboot did not reset this time.
-   - Next: BIOS + ext4 on the same ISO (running).
+   - Round 5 BIOS + ext4: installed **Btrfs**. Real installer bug: Calamares 3.3.14 lists erase-disk file systems in `availableFileSystemTypes` order and never selects the default, so the list showed "ext4" while Btrfs was installed, and picking ext4 changed nothing (reproduced in the live VM). Fixed in f222a17 (default listed first; packages-test guards it).
+   - Next: round 6 (running): rebuilt ISO, BIOS + ext4; if it passes, UEFI + Btrfs + rollback once more on the same ISO.
 3. In the installed Btrfs VM, run `skew-control --section updates` as the active user. Check and install an update, verify polkit behaviour and compare the snapper snapshot list before and after the transaction.
 4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
 5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
