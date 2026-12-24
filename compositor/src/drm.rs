@@ -81,9 +81,7 @@ pub struct Backend {
     /// What `render_frame` may put on display planes directly (see `frame_flags`).
     frame_flags: FrameFlags,
     /// Repaint the whole frame whenever anything on screen changed, instead
-    /// of only the damaged parts of the reused buffer. Virtual GPUs present
-    /// by copying the buffer out asynchronously, and partial repaints of a
-    /// buffer still being copied left stale patches (artefacts) on screen.
+    /// of only the damaged parts of the reused buffer (see `full_repaint`).
     /// An unchanged screen still renders nothing.
     full_repaint: bool,
     node: DrmNode,
@@ -119,9 +117,8 @@ pub fn init(
     let driver = smithay::reexports::drm::Device::get_driver(&fd)
         .map(|d| d.name().to_string_lossy().into_owned())
         .unwrap_or_default();
-    let frame_flags = frame_flags(&driver, std::env::var("SKEW_DRM_SCANOUT").ok().as_deref());
-    let full_repaint = VIRTUAL_GPU_DRIVERS.contains(&driver.as_str())
-        || std::env::var("SKEW_DRM_FULL_REPAINT").is_ok_and(|v| v == "1" || v == "on");
+    let frame_flags = frame_flags(std::env::var("SKEW_DRM_SCANOUT").ok().as_deref());
+    let full_repaint = full_repaint(std::env::var("SKEW_DRM_FULL_REPAINT").ok().as_deref());
     tracing::info!(%driver, scanout = !frame_flags.is_empty(), full_repaint, "DRM driver");
     let (drm, drm_events) = DrmDevice::new(fd.clone(), true)?;
     let gbm = GbmDevice::new(fd)?;
@@ -232,31 +229,25 @@ pub fn init(
     Ok(())
 }
 
-/// Virtual GPUs of VMs (VMware, VirtualBox, QEMU/UTM). Their KMS drivers
-/// emulate display planes, and putting client buffers on them directly
-/// (direct scanout) flickers there; compositing every frame costs little.
-const VIRTUAL_GPU_DRIVERS: [&str; 6] = [
-    "vmwgfx",
-    "virtio_gpu",
-    "qxl",
-    "bochs-drm",
-    "cirrus",
-    "vboxvideo",
-];
-
-/// Plane scanout on real GPUs, none on virtual ones. `SKEW_DRM_SCANOUT=on|off`
-/// overrides the choice either way (for testing a driver).
-fn frame_flags(driver: &str, env: Option<&str>) -> FrameFlags {
-    let on = match env {
-        Some("on" | "1" | "true") => true,
-        Some("off" | "0" | "false") => false,
-        _ => !VIRTUAL_GPU_DRIVERS.contains(&driver),
-    };
-    if on {
-        FrameFlags::DEFAULT
-    } else {
-        FrameFlags::empty()
+/// Direct scanout (client buffers put straight on display planes) is off
+/// unless `SKEW_DRM_SCANOUT=on`. It saves a copy per frame, but drivers get
+/// planes wrong in ways the compositor cannot see: emulated planes on VMs
+/// (vmwgfx, virtio_gpu) and real ones (seen on desktop hardware) left windows
+/// flickering and stale. Every frame is composited until a driver is known good.
+fn frame_flags(env: Option<&str>) -> FrameFlags {
+    match env {
+        Some("on" | "1" | "true") => FrameFlags::DEFAULT,
+        _ => FrameFlags::empty(),
     }
+}
+
+/// Full repaint on change (see `Backend::full_repaint`) unless
+/// `SKEW_DRM_FULL_REPAINT=off`. Partial repaints trust the driver's buffer
+/// ages; when those are wrong, areas are cleared and never painted again
+/// (flat blocks over the wallpaper). Redrawing a changed frame whole costs a
+/// little GPU time; an unchanged screen still costs nothing.
+fn full_repaint(env: Option<&str>) -> bool {
+    !matches!(env, Some("off" | "0" | "false"))
 }
 
 impl Skew {
@@ -435,8 +426,10 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
             })
             .collect();
         if scene != head.last_scene {
-            // Buffer ages to zero: the next render redraws every pixel.
-            head.surface.reset_buffers();
+            // Buffer ages to zero (buffers kept): the next render redraws every
+            // pixel. Not reset_buffers(), which frees them and allocates new
+            // framebuffers on every change.
+            head.surface.with_compositor(|c| c.reset_buffer_ages());
             head.last_scene = scene;
         }
     }
@@ -500,11 +493,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_plane_scanout_on_virtual_gpus() {
-        assert_eq!(frame_flags("vmwgfx", None), FrameFlags::empty());
-        assert_eq!(frame_flags("virtio_gpu", None), FrameFlags::empty());
-        assert_eq!(frame_flags("amdgpu", None), FrameFlags::DEFAULT);
-        assert_eq!(frame_flags("vmwgfx", Some("on")), FrameFlags::DEFAULT);
-        assert_eq!(frame_flags("i915", Some("off")), FrameFlags::empty());
+    fn safe_drm_defaults() {
+        assert_eq!(frame_flags(None), FrameFlags::empty());
+        assert_eq!(frame_flags(Some("off")), FrameFlags::empty());
+        assert_eq!(frame_flags(Some("on")), FrameFlags::DEFAULT);
+        assert!(full_repaint(None));
+        assert!(!full_repaint(Some("off")));
     }
 }
