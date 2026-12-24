@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Build the Skew Linux live ISO (amd64, Debian 13 trixie) with live-build.
+# Build the Skew Linux live ISO (Debian 13 trixie) with live-build, for the
+# build machine's architecture: amd64 or arm64 (no cross builds; the arm64 ISO
+# is built on an arm64 machine, e.g. the ubuntu-24.04-arm runner).
 #
 # live-build runs inside the Debian 13 build chroot (target/trixie-chroot, the
 # same one distro/packages/build-in-trixie.sh uses), because the host is not
@@ -27,7 +29,9 @@ DEBS=${SKEW_DEBS:-$ROOT/target/trixie-debs}
 MIRROR=${SKEW_MIRROR:-http://deb.debian.org/debian}
 KEYRING=${SKEW_KEYRING:-/usr/share/keyrings/debian-archive-keyring.gpg}
 VERSION=$(tr -d '[:space:]' < "$HERE/VERSION")
-IMAGE="skew-linux-${VERSION}-amd64.iso"
+ARCH=$(dpkg --print-architecture)
+case "$ARCH" in amd64|arm64) ;; *) echo "unsupported architecture $ARCH (amd64 or arm64)"; exit 1 ;; esac
+IMAGE="skew-linux-${VERSION}-${ARCH}.iso"
 WORK_IN=/var/cache/skew/live          # inside the chroot
 WORK="$CHROOT$WORK_IN"                # the same directory, from the host
 
@@ -58,13 +62,17 @@ cp /etc/resolv.conf "$CHROOT/etc/resolv.conf"
 
 # Chroot-side command runner: the environment that auto/config and lb read.
 in_chroot() {
-  chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive SKEW_VERSION="$VERSION" SKEW_MIRROR="$MIRROR" \
+  chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive SKEW_VERSION="$VERSION" SKEW_ARCH="$ARCH" SKEW_MIRROR="$MIRROR" \
     /bin/sh -c "$1"
 }
 
+case "$ARCH" in
+  amd64) BOOT_TOOLS="isolinux syslinux-common syslinux grub-pc-bin grub-efi-amd64-bin" ;;
+  arm64) BOOT_TOOLS="grub-efi-arm64-bin" ;;
+esac
 in_chroot "apt-get update -q && apt-get install -y -q --no-install-recommends \
-  live-build debootstrap apt-utils squashfs-tools xorriso mtools dosfstools isolinux syslinux-common syslinux \
-  grub-pc-bin grub-efi-amd64-bin grub-common ca-certificates"
+  live-build debootstrap apt-utils squashfs-tools xorriso mtools dosfstools \
+  $BOOT_TOOLS grub-common ca-certificates"
 
 # Stage the work tree. lb clean first (it needs the previous config), then a fresh copy.
 in_chroot "if [ -d $WORK_IN/config ]; then cd $WORK_IN && lb clean --purge; fi"

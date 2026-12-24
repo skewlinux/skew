@@ -1,4 +1,7 @@
 # GRUB for BIOS installs (bootloader-config runs `apt-get install grub-pc`).
 # A separate list because live-build downloads each list with its own apt run,
 # and grub-pc conflicts with grub-efi-amd64 (skew-bootloaders.list.binary).
+# amd64 only: arm64 machines have no BIOS.
+#if ARCHITECTURES amd64
 grub-pc
+#endif

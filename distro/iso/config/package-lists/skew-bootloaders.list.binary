@@ -6,8 +6,14 @@
 # machines, conflicts with grub-efi-amd64 and is listed separately in
 # skew-bootloaders-bios.list.binary.
 grub-efi
+shim-signed
+efibootmgr
+#if ARCHITECTURES amd64
 grub-efi-amd64
 grub-efi-amd64-signed
-shim-signed
 grub-pc-bin
-efibootmgr
+#endif
+#if ARCHITECTURES arm64
+grub-efi-arm64
+grub-efi-arm64-signed
+#endif

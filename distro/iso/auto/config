@@ -13,7 +13,10 @@
 # Option notes:
 #  - archive areas: Debian 13 wording; non-free-firmware carries the firmware packages.
 #  - debian-installer none: Skew installs with Calamares (skew-installer, D-021).
-#  - bootloaders: BIOS (syslinux) and UEFI (grub-efi) on one hybrid ISO.
+#  - architecture: SKEW_ARCH from build-iso.sh (the build chroot's, amd64 or
+#    arm64). live-build appends it to the image name.
+#  - bootloaders: amd64: BIOS (syslinux) and UEFI (grub-efi) on one hybrid ISO;
+#    arm64 machines boot UEFI only, so grub-efi alone.
 #  - memtest none: keeps the boot menu short.
 #  - firmware-chroot/-binary false: live-build would otherwise schedule every
 #    firmware package in the archive, including the b43 installers, whose
@@ -30,13 +33,19 @@ set -eu
 VERSION="${SKEW_VERSION:?SKEW_VERSION is not set; run distro/iso/build-iso.sh}"
 MIRROR="${SKEW_MIRROR:-http://deb.debian.org/debian}"
 # trixie-security and trixie-updates are served by the security host, not the main mirror.
+ARCH="${SKEW_ARCH:?SKEW_ARCH is not set; run distro/iso/build-iso.sh}"
+case "$ARCH" in
+	amd64) BOOTLOADERS="grub-efi,syslinux" ;;
+	arm64) BOOTLOADERS="grub-efi" ;;
+	*) echo "unsupported architecture $ARCH" >&2; exit 1 ;;
+esac
 SECURITY_MIRROR="${SKEW_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
 
 lb config noauto \
 	--mode debian \
 	--distribution trixie \
-	--architectures amd64 \
-	--linux-flavours amd64 \
+	--architectures "$ARCH" \
+	--linux-flavours "$ARCH" \
 	--linux-packages linux-image \
 	--archive-areas "main contrib non-free-firmware" \
 	--mirror-bootstrap "$MIRROR" \
@@ -47,9 +56,9 @@ lb config noauto \
 	--security true \
 	--updates true \
 	--debian-installer none \
-	--bootloaders "grub-efi,syslinux" \
+	--bootloaders "$BOOTLOADERS" \
 	--binary-images iso-hybrid \
-	--image-name "skew-linux-${VERSION}-amd64" \
+	--image-name "skew-linux-${VERSION}" \
 	--iso-volume "Skew Linux" \
 	--iso-application "Skew Linux" \
 	--iso-publisher "Skew Linux" \

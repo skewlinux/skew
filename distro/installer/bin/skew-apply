@@ -12,6 +12,7 @@ ROOT=$1 USERNAME=$2 PRESET=$3 BROWSER=$4 GAMING=${5:-none}
 die() { echo "skew-apply: $*" >&2; exit 1; }
 in_target() { chroot "$ROOT" "$@"; }
 apt_target() { in_target env DEBIAN_FRONTEND=noninteractive apt-get -y -q "$@"; }
+warn() { echo "skew-apply: $*" >&2; }
 
 [ -d "$ROOT/etc" ] || die "no target system at $ROOT"
 # Calamares validates user names, but this script runs as root: refuse
@@ -82,12 +83,20 @@ drop_chrome_bootstrap_keyring() {
   fi
 }
 
+# Google Chrome and Steam are only built for amd64. On arm64 the installer
+# still offers them (one Calamares config for both ISOs), so fall back rather
+# than fail the whole installation at its last step.
+TARGET_ARCH=$(in_target dpkg --print-architecture)
+if [ "$BROWSER" = chrome ] && [ "$TARGET_ARCH" != amd64 ]; then
+  warn "Google Chrome is only built for amd64; installing Chromium on $TARGET_ARCH"
+  BROWSER=chromium
+fi
+
 case $BROWSER in
   chromium)
     installed chromium || apt_target install --no-install-recommends chromium
     ;;
   chrome)
-    [ "$(in_target dpkg --print-architecture)" = amd64 ] || die "Google Chrome for Linux is only built for amd64"
     add_google_chrome_repo
     apt_target update
     apt_target install google-chrome-stable
@@ -130,10 +139,14 @@ PLAY_DEBS=/usr/share/skew/installer/debs
 CONTRIB_SOURCES=/etc/apt/sources.list.d/skew-contrib.sources
 BOOTSTRAP_SOURCES=/etc/apt/sources.list.d/skew-gaming-bootstrap.sources
 
+if [ "$GAMING" = steam ] && [ "$TARGET_ARCH" != amd64 ]; then
+  warn "Steam is only built for amd64; skipping Gaming Mode on $TARGET_ARCH"
+  GAMING=none
+fi
+
 if [ "$GAMING" = steam ]; then
   play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
   [ -n "$play_deb" ] || die "skew-play is not on the install medium ($PLAY_DEBS)"
-  [ "$(in_target dpkg --print-architecture)" = amd64 ] || die "Steam for Linux is only built for amd64"
   in_target dpkg --add-architecture i386
   cat > "$ROOT$CONTRIB_SOURCES" <<SRC
 # Debian's contrib section, for Steam (steam-installer), added by the Skew
