@@ -446,6 +446,14 @@ def verify_disk(a, out, disk):
             m.mount(m.root_dev, top, "ro,subvolid=5")
             info = read(top / "@snapshots/1/info.xml")
             check("disk: 'fresh install' snapshot", "fresh install" in info)
+            # Taken last, it is a finished system: its initramfs has
+            # overlayroot, so the GRUB snapshot menu (D-028) lists it.
+            grubcfg = read(r / "boot/grub/grub.cfg")
+            check("disk: GRUB menu lists the 'fresh install' snapshot",
+                  "submenu 'Skew snapshots'" in grubcfg and "@snapshots/1/snapshot" in grubcfg)
+            snap_src = read(top / "@snapshots/1/snapshot/etc/apt/sources.list")
+            check("disk: snapshot has the final APT sources",
+                  snap_src != "" and snap_src == read(r / "etc/apt/sources.list"))
         # ~ lives in @home on Btrfs.
         if a.fs == "btrfs":
             m.mount(m.root_dev, out / "mnt-home", "ro,subvol=@home")
