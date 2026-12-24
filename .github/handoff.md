@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-24 01:20 (install-test fix loop: round 3 passed on disk; see "Exact next action")_
+_Last updated: 2026-12-24 02:10 (install-test fix loop, round 4 next; see "Exact next action")_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew` (branch `main`).
 
@@ -82,7 +82,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
    - Round 2 (ISO 068a6a55, 23:44, with the fixes below): UEFI + Btrfs stopped at "installer maximised": the window now opens at its minimum size (1024 px), so the test's fixed click on the maximize button missed. Fixed by maximising through the new `skew-compositor msg toggle-maximize` (5fdc218). Welcome page verified: dark lockup tile, readable About/Debug.
    - Fixed between rounds: Btrfs default + `nottyautologin` (6d70353); floating windows open at least at their xdg min size (5a024a2); welcome lockup on #0E0E10 + light About/Debug (721fcb0); "drop-downs never open" was the test's 500 ms press, not a bug (ccdcb6c, verified in the live VM with WAYLAND_DEBUG); ISO leaves skew-play out of the live system, backports source over http (d449b65).
    - Round 3 (ISO faabf286, 00:00, all fixes above): UEFI + Btrfs + rollback 27/27 on the installed system (install 22 min; disk checks, greeter login to the desktop, `skew-rollback 1` + reboot: subvolume 256 -> 265, post-snapshot file gone). Two earlier attempts on the same ISO failed in Calamares' mount job (`btrfs subvolume create .../@` exit 1; mount failure only warned): a udev race, fixed by `shellprocess@skew-settle` (`udevadm settle` between partition and mount, 75b67a3), not yet in an ISO. The live system then did not power off within 10 min after `sudo poweroff` (also seen in round 1), so the run was finished with `--from-disk`; being investigated (`/tmp/.../probe/shutdown.py`).
-   - Next: fix the live shutdown hang, rebuild the ISO, run UEFI + Btrfs + rollback and BIOS + ext4 start to finish.
+   - Live shutdown hang (known issue, not fixed): in the QEMU TCG VM the live system never finishes `poweroff` (3/3, also after `systemctl stop greetd` with no Skew processes left, and without Calamares). systemd stops two timers, then the serial console is silent, the tty9 debug shell takes no input, SysRq-W/L print nothing. Installed systems reboot fine. Not tested with KVM or on hardware (no KVM here); Debian live-boot, not Skew code, is the prime suspect. install-test now waits 180 s and quits QEMU (4ef8379); Calamares has already unmounted and synced the target.
+   - Next: round 4 on an ISO with the udev settle step: UEFI + Btrfs + rollback and BIOS + ext4, start to finish.
 3. In the installed Btrfs VM, run `skew-control --section updates` as the active user. Check and install an update, verify polkit behaviour and compare the snapper snapshot list before and after the transaction.
 4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
 5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
