@@ -7,7 +7,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 . "$ROOT/distro/packages/lib/deb.sh"
 OUT=${1:-$ROOT/target/distro}
-VERSION=$(cat "$HERE/VERSION")
+# ISO builds append SKEW_VERSION_SUFFIX ("~dev...", see build-in-trixie.sh); releases never do.
+VERSION=$(cat "$HERE/VERSION")${SKEW_VERSION_SUFFIX:-}
 TARGET_DIR=${CARGO_TARGET_DIR:-$ROOT/target}
 skew_require_trixie
 ARCH=$(dpkg --print-architecture)

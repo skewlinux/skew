@@ -52,12 +52,22 @@ chroot "$CHROOT" env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-i
 chroot "$CHROOT" env "${extra_env[@]}" CARGO_HOME=/var/cache/skew/cargo RUSTUP_HOME=/var/cache/skew/rustup \
   /bin/bash -c "cd /src && distro/packages/install-rust.sh"
 
+# ISO builds version their packages "<VERSION>~dev.<UTC time>.g<commit>":
+# "~" sorts before everything in Debian versions, so the tagged release of
+# the same VERSION (published to the Skew mirror) is newer and replaces it
+# through Updates, and each newer dev build still sorts above the last.
+suffix=${SKEW_VERSION_SUFFIX:-}
+if [ -n "$suffix" ] && ! printf '%s' "$suffix" | grep -Eq '^~[A-Za-z0-9.+~]+$'; then
+  echo "SKEW_VERSION_SUFFIX '$suffix' is not a Debian version suffix starting with ~" >&2
+  exit 1
+fi
+
 # Every build script in the release manifest, in manifest order.
 scripts=$(awk 'NF == 3 && $1 !~ /^#/ { print $3 }' "$ROOT/.github/packages.tsv")
 for script in $scripts; do
   echo "== $script"
   chroot "$CHROOT" env "${extra_env[@]}" CARGO_HOME=/var/cache/skew/cargo RUSTUP_HOME=/var/cache/skew/rustup PATH=/var/cache/skew/cargo/bin:/usr/local/bin:/usr/bin:/bin CARGO_TARGET_DIR=/var/cache/skew/cargo-target \
-    SKEW_PKG_BUILD_DIR=/var/cache/skew/pkg-build \
+    SKEW_PKG_BUILD_DIR=/var/cache/skew/pkg-build SKEW_VERSION_SUFFIX="$suffix" \
     /bin/bash -c "cd /src && ./$script /out"
 done
 echo "packages in $OUT:"

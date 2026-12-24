@@ -25,6 +25,19 @@ permissions:
   contents: read
 
 jobs:
+  # Every push: a package whose files changed since its release tag must be on
+  # a new VERSION, or installed systems never get the change (apt sees the
+  # same version and keeps the old build).
+  versions:
+    name: Package versions
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: scripts/check-versions.sh
+
   iso:
     name: ISO (${{ matrix.arch }})
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iso]')
@@ -70,9 +83,12 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q debootstrap debian-archive-keyring
 
+      # Dev versions (see build-in-trixie.sh): an installed ISO's Skew packages
+      # are then always older than the tagged releases on the mirror, so
+      # Updates offers each release as it is published.
       - name: Build packages (Debian 13 chroot)
         if: steps.want.outputs.go
-        run: sudo distro/packages/build-in-trixie.sh
+        run: sudo env SKEW_VERSION_SUFFIX="~dev.$(date -u +%Y%m%d%H%M).g${GITHUB_SHA::7}" distro/packages/build-in-trixie.sh
 
       - name: Build ISO
         if: steps.want.outputs.go
