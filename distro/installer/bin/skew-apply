@@ -146,8 +146,10 @@ BOOTSTRAP_SOURCES=/etc/apt/sources.list.d/skew-gaming-bootstrap.sources
 STEAM_SNAP_UNIT=/etc/systemd/system/skew-steam-snap.service
 # Gaming is optional: it runs in a subshell (every step checked, since `set -e`
 # does not apply inside `|| ...`), and a failure is reported and undone as far
-# as possible, but never fails the whole installation. Gaming Mode can be set
-# up later from Super+Space.
+# as possible, but never fails the whole installation. The usual failure is no
+# network during the install (Steam and gamescope come from Debian's mirror):
+# that used to stop the installation with exit 1. Reproduced on the 0.7.0 ISO
+# by running skew-apply in a network-less namespace against its unpacked root.
 if [ "$GAMING" = steam ]; then
   if (
 if [ "$GAMING" = steam ] && [ "$TARGET_ARCH" != amd64 ]; then
@@ -194,13 +196,7 @@ fi
 if [ "$GAMING" = steam ]; then
   play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
   [ -n "$play_deb" ] || { echo "skew-apply: skew-play is not on the install medium ($PLAY_DEBS)"; exit 1; }
-  # The install medium's source (Debian's calamares-sources-media writes it,
-# and removes it again at sources-media-unmount) has no architecture limit:
-# with i386 added, apt-get update would look for i386 lists the amd64-only
-# medium does not have.
-sed -i 's#^deb \[trusted=yes\] #deb [trusted=yes arch=amd64] #' \
-  "$ROOT/etc/apt/sources.list.d/debian-live-media.list" 2>/dev/null || true
-in_target dpkg --add-architecture i386 || exit 1
+  in_target dpkg --add-architecture i386 || exit 1
   cat > "$ROOT$CONTRIB_SOURCES" <<SRC
 # Debian's contrib section, for Steam (steam-installer), added by the Skew
 # installer's gaming choice. main and non-free-firmware are in sources.list.
@@ -231,11 +227,6 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 SRC
   cp "$play_deb" "$ROOT/tmp/"
   apt_target update || { echo "skew-apply: could not reach Debian's mirror (Skew Play needs a network connection)"; exit 1; }
-  # steam-installer asks to accept Valve's licence in its preinst; with no
-  # answer (non-interactive) it refuses to install. Choosing Steam in the
-  # installer, whose page names Valve's Steam, is that acceptance.
-  printf '%s\n' 'steam-installer steam/question select I AGREE' 'steam-installer steam/license note ' \
-    | in_target debconf-set-selections || exit 1
   apt_target install "/tmp/$(basename "$play_deb")" steam-installer mangohud || exit 1
   # sources-media-unmount runs apt-get update after sources-final.
   rm -f "$ROOT/tmp/$(basename "$play_deb")" "$ROOT$BOOTSTRAP_SOURCES"

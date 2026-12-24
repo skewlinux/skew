@@ -479,7 +479,14 @@ fn all_icons() -> Vec<Icon> {
             A_SETTINGS,
         ),
         app(
-            &["system-software-install", "skew-packages", "synaptic"],
+            &[
+                "system-software-install",
+                "skew-packages",
+                "synaptic",
+                // The installer (skew-install.desktop, Calamares).
+                "skew-linux",
+                "calamares",
+            ],
             pc,
             opc,
             A_INSTALL,
@@ -495,6 +502,8 @@ fn all_icons() -> Vec<Icon> {
                 "accessories-text-editor",
                 "text-editor",
                 "org.gnome.TextEditor",
+                "gvim",
+                "vim",
             ],
             hi,
             ohi,
