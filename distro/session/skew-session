@@ -81,6 +81,17 @@ while :; do
     gaming) run_gaming "$@" || rc=$? ;;
     *) run_desktop "$@" || rc=$? ;;
   esac
+  # The desktop failing within seconds is almost always the GPU driver not
+  # starting (EGL errors in the log; VMware with "Accelerate 3D graphics" off,
+  # or a GPU Mesa has no driver for). Retry once with Mesa's software renderer
+  # on the display (kms_swrast): slower, but a working desktop instead of a
+  # bounce back to the login screen.
+  if [ "$mode" = desktop ] && [ "$rc" -ne 0 ] && [ -z "${MESA_LOADER_DRIVER_OVERRIDE:-}" ] \
+     && [ $(($(date +%s) - started)) -lt 15 ] && [ ! -e "$flag" ]; then
+    echo "skew-session: desktop exited after less than 15 s (exit $rc); retrying with software rendering" >>"$log"
+    export MESA_LOADER_DRIVER_OVERRIDE=kms_swrast
+    continue
+  fi
   if [ -e "$flag" ]; then
     rm -f "$flag"
     mode=desktop

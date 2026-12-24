@@ -1,0 +1,13 @@
+#!/bin/sh
+# skew-greeter-session: the login screen, as greetd's default_session runs it.
+#
+# Rendered in software on purpose: cage's GPU renderer needs working EGL, which
+# VMs without 3D acceleration (VMware with "Accelerate 3D graphics" off) and
+# some new GPUs without a Mesa driver don't have; cage then exits and leaves a
+# console full of EGL errors instead of a login screen. The greeter is a still
+# picture with a text field, so pixman (wlroots' CPU renderer) and Qt Quick's
+# software backend draw it just as well, on any hardware.
+export WLR_RENDERER=pixman
+export QT_QPA_PLATFORM=wayland
+export QT_QUICK_BACKEND=software
+exec /usr/bin/cage -s -- /usr/bin/skew-greeter "$@"

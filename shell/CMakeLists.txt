@@ -205,7 +205,7 @@ add_executable(skew-control
 )
 target_include_directories(skew-control PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
 target_link_libraries(skew-control PRIVATE skew-forma-qt skew-updates Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
-    Qt6::QuickControls2 Qt6::DBus)
+    Qt6::QuickControls2 Qt6::DBus Qt6::Network)
 install(TARGETS skew-control RUNTIME DESTINATION bin)
 install(FILES data/org.skewlinux.Control.desktop DESTINATION share/applications)
 

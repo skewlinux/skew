@@ -42,7 +42,10 @@ impl ModeSpec {
         let width: i32 = w.trim().parse().map_err(|_| bad())?;
         let height: i32 = h.trim().parse().map_err(|_| bad())?;
         let hz: f64 = hz.trim().parse().map_err(|_| bad())?;
-        if !(1..=16384).contains(&width) || !(1..=16384).contains(&height) || !(1.0..=1000.0).contains(&hz) {
+        if !(1..=16384).contains(&width)
+            || !(1..=16384).contains(&height)
+            || !(1.0..=1000.0).contains(&hz)
+        {
             return Err(bad());
         }
         Ok(Self {
@@ -53,7 +56,12 @@ impl ModeSpec {
     }
 
     pub fn to_string_hz(self) -> String {
-        format!("{}x{}@{:.3}", self.width, self.height, f64::from(self.refresh) / 1000.0)
+        format!(
+            "{}x{}@{:.3}",
+            self.width,
+            self.height,
+            f64::from(self.refresh) / 1000.0
+        )
     }
 
     /// Same size and a refresh within 0.5 Hz: EDID rates such as 59.94 and
@@ -105,7 +113,9 @@ struct RawOutput {
 fn valid_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
-        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 fn from_raw(name: &str, raw: RawOutput) -> Result<OutputSettings, String> {
@@ -241,6 +251,68 @@ pub fn label(name: &str) -> String {
     }
 }
 
+impl crate::state::Skew {
+    /// Puts a Displays change on trial: applied now, saved only when kept
+    /// (`displays_keep`), and undone after `REVERT_AFTER` otherwise, so a
+    /// mode the monitor cannot show fixes itself.
+    pub fn displays_try(&mut self, json: &str) -> Result<(), String> {
+        let next = parse_request(json, &self.displays)?;
+        // A second change during a trial still reverts to the last kept state.
+        let previous = match self.displays_trial.take() {
+            Some((prev, token)) => {
+                self.loop_handle.remove(token);
+                prev
+            }
+            None => self.displays.clone(),
+        };
+        if let Err(e) = crate::drm::apply_displays(self, next) {
+            if previous != self.displays {
+                self.displays_trial = Some((previous, self.arm_revert()));
+            }
+            return Err(e);
+        }
+        let token = self.arm_revert();
+        self.displays_trial = Some((previous, token));
+        Ok(())
+    }
+
+    fn arm_revert(&mut self) -> smithay::reexports::calloop::RegistrationToken {
+        use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+        self.loop_handle
+            .insert_source(Timer::from_duration(REVERT_AFTER), |_, _, state| {
+                tracing::info!("display change not kept: reverting");
+                // This timer drops itself (TimeoutAction::Drop), so its token
+                // is not removed again.
+                if let Some((prev, _)) = state.displays_trial.take() {
+                    if let Err(e) = crate::drm::apply_displays(state, prev) {
+                        tracing::warn!(error = %e, "display revert failed");
+                    }
+                }
+                TimeoutAction::Drop
+            })
+            .expect("timer source")
+    }
+
+    /// Keeps the change on trial and writes it to displays.toml.
+    pub fn displays_keep(&mut self) -> Result<(), String> {
+        if let Some((_, token)) = self.displays_trial.take() {
+            self.loop_handle.remove(token);
+        }
+        save(&self.displays)
+    }
+
+    /// Undoes the change on trial now.
+    pub fn displays_revert(&mut self) -> Result<(), String> {
+        match self.displays_trial.take() {
+            Some((prev, token)) => {
+                self.loop_handle.remove(token);
+                crate::drm::apply_displays(self, prev)
+            }
+            None => Ok(()),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,7 +348,11 @@ mod tests {
     #[test]
     fn requests_merge_into_current() {
         let cur = parse("[output.\"HDMI-A-1\"]\nscale = 2.0\n").unwrap();
-        let next = parse_request(r#"{"HDMI-A-1": {"mode": "1280x720@60"}, "eDP-1": {"enabled": false}}"#, &cur).unwrap();
+        let next = parse_request(
+            r#"{"HDMI-A-1": {"mode": "1280x720@60"}, "eDP-1": {"enabled": false}}"#,
+            &cur,
+        )
+        .unwrap();
         assert_eq!(next["HDMI-A-1"].scale, Some(2.0));
         assert_eq!(next["HDMI-A-1"].mode.unwrap().width, 1280);
         assert!(!next["eDP-1"].enabled);

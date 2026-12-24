@@ -17,6 +17,7 @@ Window {
     color: Forma.surface
 
     readonly property var pages: [
+        { key: "displays",   label: "Displays",     source: "DisplaysPage.qml" },
         { key: "network",    label: "Network",      source: "NetworkPage.qml" },
         { key: "bluetooth",  label: "Bluetooth",    source: "BluetoothPage.qml" },
         { key: "sound",      label: "Sound",        source: "SoundPage.qml" },

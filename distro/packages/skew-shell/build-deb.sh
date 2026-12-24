@@ -35,6 +35,7 @@ for bin in skew-shell skew-control skew-studio skew-packages skew-greeter; do
 done
 skew_fix_modes "$PKG"
 chmod 755 "$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio" "$PKG/usr/bin/skew-packages" "$PKG/usr/bin/skew-greeter"
+install -m 755 "$ROOT/shell/greeter-session" "$PKG/usr/bin/skew-greeter-session"
 # skew-greeter (running as greetd's _greetd user) remembers the last user here.
 mkdir -p "$PKG/usr/lib/tmpfiles.d"
 echo 'd /var/lib/skew-greeter 0755 _greetd _greetd -' > "$PKG/usr/lib/tmpfiles.d/skew-greeter.conf"

@@ -44,6 +44,7 @@ use smithay::{
 };
 
 use crate::{
+    displays,
     render::{output_elements, OutputElement},
     state::Skew,
 };
@@ -59,6 +60,10 @@ type Surface = DrmOutput<Allocator, Exporter, (), DrmDeviceFd>;
 struct Head {
     connector: connector::Handle,
     output: Output,
+    /// The wl_output global, removed when the monitor goes away.
+    global: smithay::reexports::wayland_server::backend::GlobalId,
+    /// The mode the CRTC was set up with.
+    mode: smithay::reexports::drm::control::Mode,
     surface: Surface,
     /// A page flip is queued; the next frame waits for its vblank.
     flip_pending: bool,
@@ -291,6 +296,127 @@ fn full_repaint(virtual_gpu: bool, env: Option<&str>) -> bool {
     }
 }
 
+/// Switches to `settings` live: monitors that are now off, or whose mode
+/// changed, are released and set up again by the connector scan. Fails, changing
+/// nothing, if every connected monitor would be off.
+pub fn apply_displays(state: &mut Skew, settings: displays::Settings) -> Result<(), String> {
+    let Some(backend) = state.drm.clone() else {
+        state.displays = settings;
+        let scale = state.config.scale;
+        state.set_output_scale(scale);
+        state.apply_layout();
+        return Ok(());
+    };
+    let mut b = backend.borrow_mut();
+    let infos = connected_infos(&b);
+    if !infos.is_empty()
+        && infos
+            .iter()
+            .all(|i| settings.get(&connector_name(i)).is_some_and(|o| !o.enabled))
+    {
+        return Err("at least one display must stay on".into());
+    }
+    if let Some(name) = infos.iter().map(connector_name).find(|n| {
+        settings.get(n).and_then(|o| o.mode).is_some_and(|spec| {
+            let info = infos
+                .iter()
+                .find(|i| &connector_name(i) == n)
+                .expect("listed");
+            !info.modes().iter().any(|m| {
+                let mm = Mode::from(*m);
+                spec.matches(mm.size.w, mm.size.h, mm.refresh)
+            })
+        })
+    }) {
+        return Err(format!("{name} does not offer that mode"));
+    }
+    state.displays = settings;
+    let stale: Vec<crtc::Handle> = b
+        .heads
+        .iter()
+        .filter(|(_, h)| {
+            infos
+                .iter()
+                .find(|i| i.handle() == h.connector)
+                .is_some_and(|info| {
+                    let name = connector_name(info);
+                    disabled(&state.displays, &infos, &name)
+                        || wanted_mode(info, state.displays.get(&name)) != Some(h.mode)
+                })
+        })
+        .map(|(&c, _)| c)
+        .collect();
+    for crtc in stale {
+        if let Some(head) = b.heads.remove(&crtc) {
+            drop_head(state, head);
+        }
+    }
+    scan_connectors(state, &mut b);
+    Ok(())
+}
+
+/// Every connected monitor for the Displays page: name, whether it is on,
+/// its modes, and its current mode, scale and position.
+pub fn outputs_json(state: &Skew) -> serde_json::Value {
+    use serde_json::json;
+    let describe = |name: String, enabled: bool, modes: Vec<serde_json::Value>, mm: (u32, u32)| {
+        let output = state.space.outputs().find(|o| o.name() == name);
+        let geo = output.and_then(|o| state.space.output_geometry(o));
+        let current = output.and_then(|o| o.current_mode());
+        json!({
+            "name": name,
+            "label": displays::label(&name),
+            "enabled": enabled,
+            "modes": modes,
+            "current": current.map(|m| json!({ "width": m.size.w, "height": m.size.h, "refresh": m.refresh })),
+            "scale": output.map_or(state.config.scale, |o| o.current_scale().fractional_scale()),
+            "x": geo.map_or(0, |g| g.loc.x),
+            "y": geo.map_or(0, |g| g.loc.y),
+            "width_mm": mm.0,
+            "height_mm": mm.1,
+        })
+    };
+    let Some(backend) = state.drm.clone() else {
+        let list: Vec<_> = state
+            .space
+            .outputs()
+            .map(|o| {
+                let modes = o.current_mode().map(|m| json!({ "width": m.size.w, "height": m.size.h, "refresh": m.refresh, "preferred": true }));
+                describe(o.name(), true, modes.into_iter().collect(), (0, 0))
+            })
+            .collect();
+        return json!({ "ok": true, "outputs": list, "trial": state.displays_trial.is_some() });
+    };
+    let b = backend.borrow();
+    let infos = connected_infos(&b);
+    let list: Vec<_> = infos
+        .iter()
+        .map(|info| {
+            let name = connector_name(info);
+            let mut seen = Vec::new();
+            let modes: Vec<_> = info
+                .modes()
+                .iter()
+                .filter_map(|m| {
+                    let mm = Mode::from(*m);
+                    let key = (mm.size.w, mm.size.h, (mm.refresh + 500) / 1000);
+                    if seen.contains(&key) {
+                        return None;
+                    }
+                    seen.push(key);
+                    Some(
+                        json!({ "width": mm.size.w, "height": mm.size.h, "refresh": mm.refresh,
+                                 "preferred": m.mode_type().contains(ModeTypeFlags::PREFERRED) }),
+                    )
+                })
+                .collect();
+            let enabled = !disabled(&state.displays, &infos, &name);
+            describe(name, enabled, modes, info.size().unwrap_or((0, 0)))
+        })
+        .collect();
+    json!({ "ok": true, "outputs": list, "trial": state.displays_trial.is_some() })
+}
+
 /// Applies mouse/touchpad settings to one libinput device. Touchpads are the
 /// devices with tapping; each option is set only where the device has it, and
 /// a device refusing a value is logged, not fatal.
@@ -354,18 +480,69 @@ impl Skew {
 
 /// Connected connectors, each with a CRTC that can drive it and is not yet
 /// used by another connector in this scan or by an existing head.
-fn connected_heads(b: &Backend) -> Vec<(connector::Info, crtc::Handle)> {
+/// Connector name as clients and displays.toml see it, e.g. "HDMI-A-1".
+fn connector_name(info: &connector::Info) -> String {
+    format!("{}-{}", info.interface().as_str(), info.interface_id())
+}
+
+/// Every connected connector, enabled or not.
+fn connected_infos(b: &Backend) -> Vec<connector::Info> {
     let dev = b.manager.device();
     let Ok(res) = dev.resource_handles() else {
         return Vec::new();
     };
+    res.connectors()
+        .iter()
+        .filter_map(|&c| dev.get_connector(c, false).ok())
+        .filter(|i| i.state() == connector::State::Connected)
+        .collect()
+}
+
+/// Whether `name` is switched off in `settings`. Ignored when that would
+/// leave no monitor on: a black screen cannot be fixed from the desktop.
+fn disabled(settings: &displays::Settings, infos: &[connector::Info], name: &str) -> bool {
+    let off = |n: &str| settings.get(n).is_some_and(|o| !o.enabled);
+    off(name) && infos.iter().any(|i| !off(&connector_name(i)))
+}
+
+/// The mode to drive: the saved one if the monitor offers it, else its
+/// preferred mode, else its first.
+fn wanted_mode(
+    info: &connector::Info,
+    saved: Option<&displays::OutputSettings>,
+) -> Option<smithay::reexports::drm::control::Mode> {
+    let modes = info.modes();
+    saved
+        .and_then(|o| o.mode)
+        .and_then(|spec| {
+            modes
+                .iter()
+                .filter(|m| {
+                    let mm = Mode::from(**m);
+                    spec.matches(mm.size.w, mm.size.h, mm.refresh)
+                })
+                .min_by_key(|m| (Mode::from(**m).refresh - spec.refresh).abs())
+        })
+        .or_else(|| {
+            modes
+                .iter()
+                .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
+        })
+        .or_else(|| modes.first())
+        .copied()
+}
+
+fn connected_heads(state: &Skew, b: &Backend) -> Vec<(connector::Info, crtc::Handle)> {
+    let dev = b.manager.device();
+    let Ok(res) = dev.resource_handles() else {
+        return Vec::new();
+    };
+    let infos = connected_infos(b);
     let mut taken: Vec<crtc::Handle> = b.heads.keys().copied().collect();
     let mut out = Vec::new();
-    for &conn in res.connectors() {
-        let Ok(info) = dev.get_connector(conn, false) else {
-            continue;
-        };
-        if info.state() != connector::State::Connected {
+    for info in infos.iter().cloned() {
+        let conn = info.handle();
+        if disabled(&state.displays, &infos, &connector_name(&info)) {
             continue;
         }
         // Already driven: keep its CRTC.
@@ -388,7 +565,7 @@ fn connected_heads(b: &Backend) -> Vec<(connector::Info, crtc::Handle)> {
 }
 
 fn scan_connectors(state: &mut Skew, b: &mut Backend) {
-    let connected = connected_heads(b);
+    let connected = connected_heads(state, b);
     let gone: Vec<crtc::Handle> = b
         .heads
         .iter()
@@ -397,9 +574,8 @@ fn scan_connectors(state: &mut Skew, b: &mut Backend) {
         .collect();
     for crtc in gone {
         if let Some(head) = b.heads.remove(&crtc) {
-            tracing::info!(name = %head.output.name(), "monitor disconnected");
-            state.space.unmap_output(&head.output);
-            crate::screencopy::fail_output(state, &head.output);
+            tracing::info!(name = %head.output.name(), "monitor disconnected or switched off");
+            drop_head(state, head);
         }
     }
     for (info, crtc) in connected {
@@ -413,14 +589,15 @@ fn scan_connectors(state: &mut Skew, b: &mut Backend) {
     state.apply_layout();
 }
 
+fn drop_head(state: &mut Skew, head: Head) {
+    state.space.unmap_output(&head.output);
+    crate::screencopy::fail_output(state, &head.output);
+    state.display_handle.remove_global::<Skew>(head.global);
+}
+
 fn connect(state: &mut Skew, b: &mut Backend, info: connector::Info, crtc: crtc::Handle) {
-    let name = format!("{}-{}", info.interface().as_str(), info.interface_id());
-    let Some(&drm_mode) = info
-        .modes()
-        .iter()
-        .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
-        .or_else(|| info.modes().first())
-    else {
+    let name = connector_name(&info);
+    let Some(drm_mode) = wanted_mode(&info, state.displays.get(&name)) else {
         tracing::warn!(%name, "connector has no modes");
         return;
     };
@@ -442,7 +619,7 @@ fn connect(state: &mut Skew, b: &mut Backend, info: connector::Info, crtc: crtc:
         .map(|g| g.loc.x + g.size.w)
         .max()
         .unwrap_or(0);
-    output.create_global::<Skew>(&state.display_handle);
+    let global = output.create_global::<Skew>(&state.display_handle);
     output.set_preferred(mode);
     output.change_current_state(
         Some(mode),
@@ -465,6 +642,7 @@ fn connect(state: &mut Skew, b: &mut Backend, info: connector::Info, crtc: crtc:
         Err(err) => {
             tracing::warn!(%name, ?err, "cannot drive monitor");
             state.space.unmap_output(&output);
+            state.display_handle.remove_global::<Skew>(global);
             return;
         }
     };
@@ -474,6 +652,8 @@ fn connect(state: &mut Skew, b: &mut Backend, info: connector::Info, crtc: crtc:
         Head {
             connector: info.handle(),
             output,
+            global,
+            mode: drm_mode,
             surface,
             flip_pending: false,
             timer_pending: false,

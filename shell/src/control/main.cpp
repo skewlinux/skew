@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
     parser.addHelpOption();
     // `--section` is what the shell passes (SessionActions::openSettings); an
     // unknown section (e.g. "general") opens the first page.
-    const auto pageHelp = QStringLiteral("Page to open: network, bluetooth, sound, power, appearance, desktop, "
+    const auto pageHelp = QStringLiteral("Page to open: displays, network, bluetooth, sound, power, appearance, desktop, "
                                          "keyboard, apps, users, region, datetime, updates or about.");
     QCommandLineOption pageOpt(QStringLiteral("section"), pageHelp, QStringLiteral("section"), QStringLiteral("appearance"));
     parser.addOption(pageOpt);

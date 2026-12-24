@@ -263,7 +263,7 @@ mkdir -p "$ROOT/etc/greetd"
   echo 'vt = 7'
   echo
   echo '[default_session]'
-  echo 'command = "/usr/bin/env QT_QPA_PLATFORM=wayland /usr/bin/cage -s -- /usr/bin/skew-greeter"'
+  echo 'command = "/usr/bin/skew-greeter-session"'
   echo 'user = "_greetd"'
   if [ -n "$autologin_user" ]; then
     echo

@@ -170,6 +170,14 @@ pub struct Skew {
     pub session: Option<smithay::backend::session::libseat::LibSeatSession>,
     /// DRM backend state, reachable from timers and input handlers.
     pub drm: Option<crate::drm::Shared>,
+    /// Per-monitor settings in effect (displays.toml, or a change on trial).
+    pub displays: crate::displays::Settings,
+    /// A Displays change on trial: the settings to go back to and the timer
+    /// that does it unless the user keeps the change.
+    pub displays_trial: Option<(
+        crate::displays::Settings,
+        smithay::reexports::calloop::RegistrationToken,
+    )>,
 }
 
 impl Skew {
@@ -275,6 +283,8 @@ impl Skew {
             cursor: CursorState::new(),
             session: None,
             drm: None,
+            displays: crate::displays::load(),
+            displays_trial: None,
         }
     }
 
@@ -1042,6 +1052,15 @@ impl Skew {
             // No Xwayland: don't leak the host's X display to children.
             None => command.env_remove("DISPLAY"),
         };
+        // Software-rendering fallback (skew-session sets this when the GPU
+        // driver cannot start, e.g. VMware with 3D off): kms_swrast needs the
+        // DRM dumb-buffer rights only the compositor has, so apps render with
+        // llvmpipe into shared memory instead.
+        if std::env::var_os("MESA_LOADER_DRIVER_OVERRIDE").is_some_and(|v| v == "kms_swrast") {
+            command
+                .env_remove("MESA_LOADER_DRIVER_OVERRIDE")
+                .env("LIBGL_ALWAYS_SOFTWARE", "1");
+        }
         command
             .args(parts)
             .env("WAYLAND_DISPLAY", &self.socket_name)

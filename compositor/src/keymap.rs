@@ -245,7 +245,7 @@ impl Keymap {
             let action =
                 match parse_command(command).map_err(|e| format!("binding '{command}': {e}"))? {
                     Command::Action(a) => a,
-                    Command::State => return Err("'state' cannot be bound to a key".into()),
+                    _ => return Err(format!("'{command}' cannot be bound to a key")),
                 };
             bindings.retain(|(c, _)| *c != combo);
             bindings.push((combo, action));
@@ -267,9 +267,7 @@ impl Keymap {
             let action =
                 match parse_command(command).map_err(|e| format!("binding '{combo}': {e}"))? {
                     Command::Action(a) => a,
-                    Command::State => {
-                        return Err(format!("binding '{combo}': 'state' cannot be bound"))
-                    }
+                    _ => return Err(format!("binding '{combo}': '{command}' cannot be bound")),
                 };
             self.bindings.push((parsed, action));
         }

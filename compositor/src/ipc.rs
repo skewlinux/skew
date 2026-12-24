@@ -58,6 +58,18 @@ fn handle_client(state: &mut Skew, stream: UnixStream) -> std::io::Result<()> {
     BufReader::new(&stream).read_line(&mut line)?;
     let reply = match parse_command(line.trim()) {
         Ok(Command::State) => serde_json::to_value(snapshot(state)).expect("serializable"),
+        Ok(Command::Outputs) => crate::drm::outputs_json(state),
+        Ok(Command::Displays(op)) => {
+            let r = match op {
+                DisplaysOp::Try(json) => state.displays_try(&json),
+                DisplaysOp::Keep => state.displays_keep(),
+                DisplaysOp::Revert => state.displays_revert(),
+            };
+            match r {
+                Ok(()) => json!({ "ok": true }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
         Ok(Command::Action(a)) => match state.run(a) {
             Ok(()) => json!({ "ok": true }),
             Err(e) => json!({ "ok": false, "error": e }),
@@ -71,7 +83,18 @@ fn handle_client(state: &mut Skew, stream: UnixStream) -> std::io::Result<()> {
 #[derive(Debug, PartialEq)]
 pub enum Command {
     State,
+    /// Connected monitors and their modes (Displays page).
+    Outputs,
+    Displays(DisplaysOp),
     Action(Action),
+}
+
+#[derive(Debug, PartialEq)]
+pub enum DisplaysOp {
+    /// Apply a JSON change on trial (see `displays::parse_request`).
+    Try(String),
+    Keep,
+    Revert,
 }
 
 pub fn parse_command(line: &str) -> Result<Command, String> {
@@ -85,6 +108,10 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     };
     Ok(Command::Action(match cmd {
         "state" => return Ok(Command::State),
+        "outputs" => return Ok(Command::Outputs),
+        "displays-try" => return Ok(Command::Displays(DisplaysOp::Try(arg.to_string()))),
+        "displays-keep" => return Ok(Command::Displays(DisplaysOp::Keep)),
+        "displays-revert" => return Ok(Command::Displays(DisplaysOp::Revert)),
         "layout" => match arg {
             "toggle" => Action::SetLayout(None),
             other => Action::SetLayout(Some(

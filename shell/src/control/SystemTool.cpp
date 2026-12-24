@@ -1,5 +1,12 @@
 #include "SystemTool.h"
 
+#include <memory>
+
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLocalSocket>
+#include <QTimer>
+
 #include <QDir>
 #include <QFile>
 #include <QJSEngine>
@@ -120,4 +127,46 @@ QStringList SystemTool::splitTerse(const QString& line)
     }
     fields.append(cur);
     return fields;
+}
+
+void SystemTool::compositor(const QString& command, const QJSValue& callback) {
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    const QString display = qEnvironmentVariable("WAYLAND_DISPLAY", QStringLiteral("wayland-0"));
+    auto* socket = new QLocalSocket(this);
+    auto buffer = std::make_shared<QByteArray>();
+    auto done = std::make_shared<bool>(false);
+    QJSValue cb = callback;
+    auto finish = [this, socket, cb, done](QVariantMap reply) mutable {
+        if (*done)
+            return;
+        *done = true;
+        socket->abort();
+        socket->deleteLater();
+        if (cb.isCallable()) {
+            if (QJSEngine* engine = qjsEngine(this))
+                cb.call({engine->toScriptValue(reply)});
+        }
+    };
+    auto fail = [finish](const QString& why) mutable {
+        finish({{QStringLiteral("ok"), false}, {QStringLiteral("error"), why}});
+    };
+    connect(socket, &QLocalSocket::connected, socket, [socket, command] {
+        socket->write(command.toUtf8() + '\n');
+    });
+    connect(socket, &QLocalSocket::readyRead, socket, [socket, buffer, finish, fail]() mutable {
+        buffer->append(socket->readAll());
+        const qsizetype nl = buffer->indexOf('\n');
+        if (nl < 0)
+            return;
+        const QJsonDocument doc = QJsonDocument::fromJson(buffer->left(nl));
+        if (!doc.isObject())
+            fail(QStringLiteral("unreadable reply from the compositor"));
+        else
+            finish(doc.object().toVariantMap());
+    });
+    connect(socket, &QLocalSocket::errorOccurred, socket, [fail](QLocalSocket::LocalSocketError) mutable {
+        fail(QStringLiteral("the compositor (skew-compositor) is not reachable"));
+    });
+    QTimer::singleShot(5000, socket, [fail]() mutable { fail(QStringLiteral("the compositor did not answer")); });
+    socket->connectToServer(runtime + QStringLiteral("/skew-") + display + QStringLiteral(".sock"));
 }

@@ -3,6 +3,7 @@ mod border;
 mod config;
 mod cursor;
 mod decor;
+mod displays;
 mod drm;
 mod focus;
 mod grabs;

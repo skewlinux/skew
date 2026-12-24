@@ -31,6 +31,10 @@ public:
     // MimeType=), as [{id, name}], plus x-scheme-handler/http for browsers.
     Q_INVOKABLE QVariantList appsFor(const QString& mime) const;
     Q_INVOKABLE QString userName() const;
+    // Sends one command line to the compositor's IPC socket
+    // ($XDG_RUNTIME_DIR/skew-$WAYLAND_DISPLAY.sock) and calls back with the
+    // parsed JSON reply, or {ok: false, error} if it cannot be reached.
+    Q_INVOKABLE void compositor(const QString& command, const QJSValue& callback);
     // nmcli -t output: fields split on unescaped ':' with '\:' and '\\' undone.
     Q_INVOKABLE static QStringList splitTerse(const QString& line);
 };
