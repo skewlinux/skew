@@ -34,7 +34,7 @@ Decisions referenced as D-NNN live in docs/DECISIONS.md.
 | `skew-settingsd` `[impl]` | Go (`settingsd/`) | Typed, validated access to `compositor.toml` (mode, keyboard, preset, gaps, default apps); one-line in-place edits keep comments | D-Bus `org.skewlinux.Settings1` |
 | `skew-themed` `[impl]` | Rust (shares Forma crate) | Wallpaper colour extraction, scheme generation, exports (GTK/terminal; Qt planned) | D-Bus `org.skewlinux.Theme1` (D-018), generated files |
 | System helpers | Go | Snapshots, updates, VM/WinBoat lifecycle | System D-Bus, gated by polkit |
-| `skew` CLI / Studio | Rust (CLI, D-024); Studio UI planned | `.skew/project.toml` projects, trust, toolchains, Podman services | Podman CLI (argv, no shell) |
+| `skew` CLI / Studio | Rust CLI and Qt Studio (D-024, D-027) | `.skew/project.toml` projects, trust, toolchains, Podman services | Podman CLI (argv, no shell) |
 
 Rules:
 - The compositor never runs shell UI and never performs privileged operations.
@@ -152,5 +152,5 @@ grub-btrfs for snapshots and rollback; Flatpak (Flathub) for apps.
 
 ## 7. Optional subsystems
 - **Skew Play** — SteamOS gaming mode in gamescope, switched to and from in one login; skew-play package, installer "Gaming" step (D-008, D-029) **[impl]**.
-- **Skew Bridge** — WinBoat integration (D-009): optional install from the Install tab of Super+Space search (`skew-get`, Docker, pinned WinBoat) **[partial M10]**; launcher integration planned.
+- **Skew Bridge** — WinBoat integration (D-009): optional install from the Install tab of Super+Space search (`skew-get`, Docker, pinned WinBoat) **[partial M10]**; search lists WinBoat usage names and opens WinBoat for app selection.
 - **Skew Studio** — `.skew/project.toml` projects with hash-pinned trust (D-010, D-024). `skew` CLI v0 and Studio UI `skew-studio`, a front end of the CLI (D-027) **[impl]**.

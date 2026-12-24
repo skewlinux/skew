@@ -46,22 +46,23 @@ the view that your machine should follow what you are doing.
 | **Skew Forma** | The design system behind every colour, corner and animation |
 | **Skew Play** | Gaming Mode, the SteamOS gaming stack |
 | **Skew Studio** | Project environments and the `skew` command |
-| **Skew Bridge** | Guided setup for running Windows apps (planned) |
+| **Skew Bridge** | Optional WinBoat setup and Windows app search |
 
 ## Status
 
-Skew is in development and has not been released. The first public release is
-**v1.0**; there are no pre-releases.
+Skew is in development. **v1.0** will be the first public ISO release.
+Individual packages are already available through the signed Skew archive.
+For older installations, see [Updating an existing VM](docs/BUILDING.md#updating-an-existing-vm).
 
 | Area | Status |
 |---|---|
 | Desktop, shell and the three modes | Working |
 | Skew Control and desktop services | Working |
 | Installer, live ISO, snapshots and rollback | Working in virtual machines; final checks in progress |
-| Skew Studio and the `skew` command | In progress |
-| Gaming Mode | In progress |
-| Skew Bridge | Planned |
-| Skew icon theme | Planned |
+| Skew Studio and the `skew` command | Built and tested in a nested desktop |
+| Gaming Mode | Session switching tested with stand-ins. Steam on a GPU remains unverified |
+| Skew Bridge | Search opens WinBoat for app selection |
+| Skew icon theme | Ten adaptive icons. Live refresh checks pending |
 
 Real hardware coverage (GPUs, laptops, multi-monitor) is still limited. See the
 [roadmap](docs/ROADMAP.md) for what comes next.

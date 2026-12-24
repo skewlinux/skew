@@ -1,105 +1,76 @@
-# Handoff
+# Skew Linux handoff
 
-_Last updated: 2026-12-24 08:45 (M7: install and updater verified; snapshot-boot test pending a rebuild)_
+Updated 2026-12-24. M0–M9 are built. M10 and M11 are partial. The first
+public ISO will be v1.0. Candidate 0.7.1 is for validation only.
 
-Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew` (branch `main`).
+## Next action
 
-## Current milestone
-- **M0–M4**: **Done**.
-- **M5 (Shell v0 + desktop modes + component gallery)**: **Done** (`5a0c886`, `bd5b9bf`, polish `2ad9766` + gallery scroll). Verified in the nested backend under Xvfb (llvmpipe); not on real hardware.
-- **M6 (Services + Skew Control)**: **Done** (verified nested under Xvfb; not yet booted in the VM image or on real hardware):
-  - `skew-themed` (`themed/`): wallpaper seed extraction, `colors`, `show`, `reset`, `export`; foot + GTK 3/4/libadwaita exports.
-  - Shell wallpaper layer with cross-fade (`skew-shell-v1` `theme_wallpaper`).
-  - `skew-wallpapers` package: all 48 official wallpapers, each with a `.forma.toml`; default Amber Horizon (Bird).
-  - **Forma title bars** (`compositor/src/decor.rs`): floating windows of xdg-decoration clients (foot, Qt) and X11 windows that want WM decorations get a compositor bar (Classic 34px, Modern/Tiling 28px) inside one rounded frame with shadow; drag = move, double-click/maximize button = maximize/restore, close button, 6px resize band outside the frame, resize cursors. GTK/libadwaita keep their CSD (themed by the GTK export). D-017.
-  - **Skew Control** (`skew-control`, `shell/src/control/`, `shell/qml/control/`): Appearance page over Theme1 (wallpaper grid of all installed wallpapers, sorted base-before-variants; dark/light; accent: wallpaper chip, 8 presets, hex field; style; roundness slider writes once per gesture via new `FormaSlider.committed`; motion; restore defaults). Colours come from Theme1's `Colors` (a{ss}) so it matches the desktop. Shell + control share the static `skew-forma-qt` lib. Shell search lost the Keyboard/Displays entries until those pages exist. Verified by `scripts/control-smoke-test.sh` (9 checks, real clicks under the nested compositor; PASS).
-  - **Screen capture**: `compositor/src/screencopy.rs`, `zwlr_screencopy_manager_v1` v3, shm Argb8888, full output + region; served from the backend render loop (winit, DRM) by re-rendering the frame's elements offscreen; headless fails frames. Verified: `scripts/screencopy-test.sh` (grim full + region, pixel-identical to the X screenshot, upright). Not verified: DRM path, xdg-desktop-portal-wlr itself, client error paths. Sandboxed clients (`wp_security_context_manager_v1`, D-020) do not see the screencopy global and must use the portal.
-  - **Portal backend** (D-020): `themed/src/portal.rs` serves `org.freedesktop.impl.portal.Settings` (color-scheme, accent-color, contrast, reduced-motion; SettingChanged per changed key) from the `skew-themed serve` process; `distro/session/portal/skew.portal` + `skew-portals.conf` (gtk default, wlr for Screenshot/ScreenCast); VM image installs them plus xdg-desktop-portal{,-gtk,-wlr}. Verified: `scripts/portal-dbus-test.sh` (11 checks) and unit tests. Not verified: real xdg-desktop-portal routing to it (not run here).
-  - **Notifications** (D-019): `shell/src/NotificationServer.*` serves `org.freedesktop.Notifications` from skew-shell; `qml/shell/NotificationPopups.qml` in an Overlay layer surface (top-right, 400 px, exists only while popups are shown; input region limited to the cards). Verified: `scripts/notifications-test.sh` (8 checks: dismiss, action, default action, CloseNotification, expiry, replaces_id) and screenshots. Not verified: click-through below the cards onto a window.
-  - **`skew-settingsd`** (`settingsd/`, Go + godbus, `org.skewlinux.Settings1`, D-Bus activated via `distro/session/dbus/org.skewlinux.Settings1.service`): schema of 14 `compositor.toml` keys, one-line in-place edits with parse-back check (refuses layouts it can't edit safely), seeds the user file from `/etc/skew/compositor.toml`, `Changed(a{sv})` incl. hand edits, CLI `list/get/set`. Compositor fix: file mode changes now call `set_mode` + `sync_shell`. Skew Control Desktop page (mode, gaps, border, terminal/browser) and Keyboard page (preset radios, layouts, options, repeat). Verified: `go test` (5 tests), `scripts/settings-dbus-test.sh` (12 checks vs. headless compositor), `scripts/control-smoke-test.sh` (11 checks incl. both pages); live Tiling switch confirmed by screenshot.
-  - **`org.skewlinux.Theme1`** (`skew-themed serve`, `themed/src/service.rs`, D-018): D-Bus activated session service (`distro/session/dbus/org.skewlinux.Theme1.service`, installed by the VM image builder). Properties Name/Mode/Appearance/Variant/Seed/Wallpaper/Roundness/Motion; `SetWallpaper`/`SetColor`/`SetAppearance`/`SetVariant`/`SetRoundness`/`SetMotion`/`Reset`/`Wallpapers`; `PropertiesChanged` on every change incl. CLI edits (1 s mtime poll); exits when the bus goes away. CLI and service share `themed/src/ops.rs`. Interface in `docs/ARCHITECTURE.md` §2. Verified by `scripts/theme-dbus-test.sh` (private dbus-daemon, 12 checks PASS); shell-smoke PASS after the CLI refactor.
+Run **Build and test Skew ISO candidates** on the revision containing
+`.github/workflows/iso.yml`. It requires the public mirror to serve signed
+metadata and release files. Check both architecture builds and both amd64
+install jobs before choosing an image. An uploaded artifact alone does not
+establish a passing install. No new ISO was built in the local workspace.
 
-- **M7 (Distribution)**: **Code complete; verification nearly done**: full ISO install verified (BIOS + ext4, UEFI + Btrfs + rollback). Left: boot a snapshot from the GRUB menu, update manager on an installed system.
-  - **Debian packages** (`distro/packages/`): skew-compositor, skew-shell, skew-themed, skew-settingsd (any), skew-session, skew-installer (all), plus skew-plymouth-theme and skew-wallpapers; `distro/packages/build-in-trixie.sh` builds every `.github/packages.tsv` row in a debootstrap trixie chroot (root + network; `SKEW_EXTRA_CA=<pem>` behind a TLS proxy); Rust pinned 1.97.0. Verified: all build on Debian 13; clean minbase install resolves every dependency, binaries run; Debian-built compositor + shell render through upstream LayerShellQt 6.3. Not verified: arm64, the GitHub workflow run.
-  - **Installer** (D-021, `distro/installer/`, package skew-installer): Calamares 3.3.14 loaded with `calamares -c /usr/share/skew/installer` (reuses calamares-settings-debian's helper jobs), Skew branding, `packagechooser@shortcuts` + `packagechooser@browser`, `shellprocess@skew-apply` → `/usr/lib/skew/installer/skew-apply <root> <user> <preset> <browser>`; greetd via the displaymanager module; Btrfs default (ext4/XFS selectable); `skew-install` launcher (sudo, Wayland env). Verified: Calamares loads the config nested under skew-compositor, both pages render, real clicks store `packagechooser_shortcuts`/`_browser`; skew-apply against a Debian 13 tree for chromium/chrome/none (Chrome: bootstrap keyring removed after Chrome's postinst takes over, `apt update` clean) and bad input. Install from the ISO verified in QEMU (TCG) with `distro/iso/install-test.sh`: BIOS + ext4 (22 checks start to finish in round 6) and UEFI + Btrfs + rollback (35 checks start to finish in round 5, Btrfs as the default). Not verified: BIOS + Btrfs, UEFI + ext4, Secure Boot, LUKS, manual partitioning, Chrome, real hardware.
-  - **Snapshots + rollback** (D-022, `distro/snapshots/`, package skew-snapshots): installer Btrfs layout `@ @home @snapshots @var_log` (`mount.conf`), `shellprocess@skew-snapshots` runs `skew-snapshots-setup --first-snapshot` in the target; `skew-rollback <n>|undo|clean|list` swaps the `@` subvolume (Debian GRUB/fstab hard-code subvol=@, so `snapper rollback` can't work). Verified: `sudo scripts/snapshots-test.sh target/trixie-clean` PASS (7 checks on real Btrfs). Verified in QEMU (UEFI): Calamares Btrfs layout, "fresh install" snapshot, `skew-rollback 1` and GRUB boot of the rolled-back system. Btrfs is the installer default.
-  - **Snapshot boot menu / recovery** (D-028): `/etc/grub.d/15_skew_snapshots` (`distro/snapshots/skew-grub-snapshots`) adds a "Skew snapshots" GRUB submenu (10 newest snapshots whose initramfs has overlayroot) booting `rootflags=subvol=@snapshots/<n>/snapshot ro overlayroot=tmpfs:recurse=0` with the snapshot's own kernel; `skew-snapshot-menu.path` reruns update-grub when /.snapshots changes; skew-snapshots 0.8.0 depends on overlayroot. `skew-rollback list/<n>/undo` work inside a booted snapshot (device via /media/root-ro, pending marker in /run); skew-shell shows a "Running snapshot N" notice (verified by screenshot with `SKEW_KERNEL_CMDLINE`). Verified: snapshots-test (generator with a grub-probe stand-in + grub-script-check; simulated snapshot boot = ro snapshot + tmpfs overlay + bound /proc/cmdline). Not verified: a real GRUB boot of a snapshot entry, update-grub on a real disk.
-  - **Live ISO** (`distro/iso/`, `b15e8d9`): live-build in the shared Debian 13 chroot (`distro/packages/lib/trixie-chroot.sh`), `sudo distro/iso/build-iso.sh` (≈20 min, 950 MiB, needs root + http Debian mirror; https/`SKEW_EXTRA_CA` not supported), greetd autologin as `skew` (absolute command paths), user-setup, firmware listed explicitly, skew-installer + chromium in the live system, GRUB/shim/efibootmgr in the medium pool (grub-pc in its own `.list.binary` because it conflicts with grub-efi-amd64). `distro/iso/test-iso.sh <iso>` boots in QEMU (TCG, `-cpu Nehalem`: `max` crashes llvmpipe) and passes on two desktop frames. Verified: BIOS boot to the Skew desktop (≈3.5 min). Not verified: UEFI, input, Calamares from the ISO. Known: Xwayland is in the package list (not yet booted with it); live-config's tty1-6 autologin is off (`nottyautologin` in `auto/config`, not yet booted); "Unable to become drm master" logged but desktop renders. The last built ISO predates skew-snapshots and the polkit agent: rebuild after `build-in-trixie.sh`.
-  - **Polkit agent** (D-023, `ac77cd1`): `shell/src/PolkitAgent.*` + `qml/shell/PolkitDialog.qml`, registered for the logind session, Forma dialog in an exclusive-keyboard overlay, 3 attempts, queue; built only with PolkitQt6-1 (Debian), skew-session depends on polkitd. Verified: `sudo scripts/polkit-agent-test.sh target/trixie-clean` PASS (wrong/right password, Escape, no password in logs). Not verified: real logind session, queue, polkit-side cancel; one `GLib-GObject-CRITICAL g_object_unref` at agent start (source unknown).
-  - **Update manager** (D-025, `shell/src/control/UpdatesClient.*`, `shell/qml/control/UpdatesPage.qml`): `skew-control --section updates` checks and installs updates, marks security updates and reports progress, errors and restart requests. CTest passed with and without PackageKitQt6 (`libpackagekitqt6-dev`). In Debian 13 Docker, real clicks upgraded a local test package from v1 to v2 on a private system bus with `pkttyagent`. A booted system still needs testing with Skew's polkit agent registered through logind and Snapper's APT hook enabled. The snapshot notice checks for the root config only.
-  - **Sandboxed clients** (D-020): `compositor/src/security.rs`, wp-security-context; sandboxed clients don't see screencopy, skew-shell, layer shell or the security-context manager. Verified by `compositor/tests/security_context.rs` (with a negative control).
-  - **Showcase site** (`site/`, Go stdlib): serves on `$PORT` (default 8080), `-export DIR` for static hosting; screenshots from `site/screenshots/`. Vercel uses its preset (no vercel.json). Verified: 11 Go tests, Playwright both schemes/widths, zero third-party requests. Owner's domain: skewlinux.dev (www recommended as primary). APT mirror: `mirror.skewlinux.dev` (skewlinux/skew-mirror).
+- Candidate builds use `distro/iso/fetch-packages.sh` with isolated APT settings.
+  `distro/iso/packages.sh` selects the exact versions in the repository and
+  stages Steam separately on amd64. For unreleased source changes, use
+  `sudo distro/packages/build-in-trixie.sh` instead of fetching.
+- `distro/iso/build-iso.sh` and `auto/config` select the native architecture.
+  amd64 supports BIOS and UEFI. The experimental arm64 configuration uses
+  UEFI and omits Chrome and Steam. Its boot and installation remain untested.
+- `distro/iso/install-test.py` checks the installed source and key against
+  `distro/apt/`. The standalone test VM builder now links /etc/os-release.
+- Local checks passed for both configurations, mixed-version package staging,
+  signed amd64 downloads from a local mirror copy, session switching with
+  stand-ins, and the snapshot menu regeneration race.
 
-- **M8 (Skew Studio + `skew` CLI)**: **Done** (Studio v0 `356270e`, D-027; verified nested, not on Debian 13 hardware; container names per folder `dc015e5`). `cli/` (crate `skew-cli`, D-024): `skew init|status|trust|untrust|open|stop|export|restore|services list|up|down|status|toolchains list|install`; project file `.skew/project.toml`; per-user hash-pinned trust in `$XDG_DATA_HOME/skew/trusted.toml`. Verified: `cargo test -p skew-cli` (23 tests), clippy clean, manual run against a stub podman. Ports without an address bind to 127.0.0.1; `services down` needs no trust. Verified with real Podman 5.4.2 in target/trixie-clean (local busybox image, runc, cgroupfs; this container's cgroups need runc instead of crun): untrusted refused, up/status/down, served on 127.0.0.1 only, repeated up. Not done: `open`, `stop`, `export`, `restore`, Studio UI, packaging. Packaged: `skew-cli` .deb (in packages.tsv; built in the trixie chroot, installed in target/trixie-clean, `skew init/status` ran). open = services (if trusted) + terminal ($TERMINAL, foot, x-terminal-emulator) in the project root; export/restore = tar.gz via GNU tar without build caches, restore checks members (no absolute/.., one top dir, has project file), extracts via a staging dir, never trusted. Verified: export/restore round trip, hostile archives refused, open/stop with real Podman. toolchains install = pkcon (PackageKit/polkit) with Skew's fixed Debian package list; verified: as alice in target/trixie-clean with a real packagekitd it installed nodejs+npm (node v20.19.2) after pkcon's confirmation (polkit allowed by a temporary test rule; the password prompt itself is covered by polkit-agent-test). Next: Skew Studio UI, add skew-cli to the installer's optional coding set, update ARCHITECTURE.md (it still says `skew.toml` and Go).
-- **M9 (Skew Play)**: **Done** (built; tested at M10) (D-029). `skew-session` is now a desktop/gaming loop (mode file `~/.local/state/skew/session-mode`, switch flag `$XDG_RUNTIME_DIR/skew-session-switch`); `distro/play/os-session-select` → `/usr/lib/os-session-select` (Steam's "Switch to Desktop" / Skew's Gaming Mode via `steamos-session-select`); package skew-play 0.1.0 = ChimeraOS gamescope-session + gamescope-session-steam (MIT, pinned in `distro/play/upstream/UPSTREAM`), non-root steamos-polkit-helpers (ChimeraOS's allow_any policy left out); skew-session 0.8.0. Verified: `scripts/session-switch-test.sh` PASS ×3 (stand-ins), packages build, `apt-get install -s` resolves gamescope 3.16.22 from trixie-backports. skew-apt-config 0.1.0 (Depends of skew-session) enables trixie-backports and pins gamescope 500; verified with apt-cache policy (candidate 3.16.22) and Mesa staying on stable. Installer "Gaming" step (packagechooser@gaming, default none): skew-play .deb on the medium in /usr/share/skew/installer/debs (build-iso.sh), skew-apply's 5th argument `steam` adds i386, a lasting contrib source (skew-contrib.sources) and, for that step only, a network main source for both architectures, then installs skew-play, steam-installer (no license prompt in trixie's package) and mangohud; packages-test guards the step order. Not run yet on an install (needs an ISO with it). Not done: real Steam on a GPU.
+## Published packages
 
-## Verified working
-- **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
-  - `protocols/skew-shell-v1.xml`, `protocols/wlr-layer-shell-unstable-v1.xml`.
-  - `DesktopMode` (`Classic` / `Modern` / `Tiling`), `compositor/src/skew_shell.rs`, IPC commands `mode`, `system-menu`, `toggle-search`.
-  - Bindings: `Super+Escape` (`system-menu` in Skew/Omarchy, `Esc` alias), `Super+R` launcher (Hyprland), `Super+Space` launcher (macOS; toggles Skew Shell search when connected unless `general.launcher` is overridden).
-  - `layer_shell.rs` `top_layer_hit`/`layer_is_exclusive` click-through fix; `distro/session/skew-session` auto-starts `skew-shell`.
-  - `forma/tests/shell_defaults_sync.rs` keeps Rust Forma defaults in sync with `shell/src/forma_defaults.h`.
-  - Verified (`2026-12-23`, Ubuntu 24.04 container, Mesa llvmpipe):
-    - `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings`: clean.
-    - `cargo test --workspace`: `forma` 18 + `shell_defaults_sync` 1 passed; `skew-compositor` 49 passed (incl. `system_menu_and_no_gaming_shortcut`).
-    - `./scripts/headless-smoke-test.sh`: PASS.
-    - `./scripts/nested-smoke-test.sh`: PASS.
-- **Units 2–4 (`shell/`, `scripts/shell-smoke-test.sh`)**:
-  - Qt6/CMake `skew-shell` (`shell/CMakeLists.txt`), `FormaTokens` (32 color roles, shape, density, typography, elevation, motion), `FormaSpring` (analytical interruptible solver matching `forma/src/motion.rs`), `SkewSvgProvider` (canonical `branding/svg/skew-bird.svg`), `SkewShellClient` (`skew-shell-v1`), `LayerWindow`, `WaylandLayerShellPlugin` (`Qt6::WaylandClientPrivate` fallback on Qt 6.4.2 when `LayerShellQt >= 6.0` is absent), `DesktopEntryScanner`, `SearchModel`, `SessionActions`, `DockAppsModel`.
-  - 13 shared Forma QML components (`shell/qml/components/Forma*.qml`), `GalleryWindow.qml`, 3 mode profiles (`ClassicPanel.qml`, `ModernTopBar.qml`, `ModernDock.qml`, `TilingBar.qml`), `SystemMenu.qml` (`Super+Esc`), `SearchOverlay.qml` (`Super+Space`).
-  - Zero `#RRGGBB` literals (except the accent seed presets in `qml/control/AppearancePage.qml`, which are data the user picks, not UI colours), `NumberAnimation`/`PropertyAnimation`, or `QtQuick.Effects` in `shell/qml/`.
-  - `cmake --build shell/build`: PASS (`shell/build/skew-shell`, `shell/build/wayland-shell-integration/libskew-layer-shell.so`).
-  - `SKEW_SAVE_SCREENSHOTS=/tmp/skew-m5-shots ./scripts/shell-smoke-test.sh`: PASS (all 10 checks: classic, `Super+Esc` open/close/re-open, Switch to Gaming Mode logged, modern, tiling non-overlapping PIDs intact, `Super+Space` search open/filter/close/re-open/switch to classic, live theme reload on compositor, gallery dark & light-compact).
-- **Prior milestones retained**: M1–M4 compositor, branding (`branding/svg/`), Plymouth splash (`distro/plymouth/`), Debian 13 test VM (`distro/image/`, `greetd` + `skew-session` DRM).
+Main commits 14aff08 and 392acc3, GitHub Actions runs 13–16, all successful.
+The signed mirror at b5b1277 listed all upgrades for amd64 and arm64.
+Isolated APT recognized the upgrades and all seven downloads matched their
+signed checksums. The cloud proxy refused the live mirror connection. Verify
+delivery on an installed guest. See [VM update instructions](../docs/BUILDING.md#updating-an-existing-vm).
 
-## Compiles but untested
-- Real GPU/DRM with `skew-shell`, real multi-monitor/hotplug, real HiDPI fractional-scale rendering.
-- Real `logind` `org.freedesktop.login1` poweroff/reboot/suspend via polkit (`SessionActions` verified in dry-run log mode).
-- Real `steamos-session-select` handover (deferred to M9).
-- Packaging workflow `.github/workflows/packages.yml` on GitHub (lists every package and builds in `debian:trixie`; never run on GitHub).
+- skew-apt-config 0.1.1 ships the source and scoped archive key. Existing
+  stock VMs need the configuration installed once. The older 0.1.0 enabled
+  Debian backports only.
+- skew-settingsd 0.7.1 disables Go VCS stamping after the arm64 build of 0.7.0
+  failed with Git exit 128. Never reuse a release tag.
+- skew-shell 0.7.1 warns about missing APT configuration. Launching a result
+  from WinBoat usage history opens WinBoat for app selection. The history
+  contains names and counts only. Never execute strings from that file.
+- skew-themed 0.7.1 exports ten adaptive icons. Existing GTK settings are
+  preserved. Qt parser and updater tests, Rust theme tests, fmt and clippy passed.
 
-## Known gaps
-- Title bars: no minimize (no taskbar-restore path yet); xdg `set_maximized` requests from clients are not handled (only the bar button); titles need `fonts-inter` (DejaVu fallback, none = no text).
-- Skew Control opens at the compositor's default floating size (800x520), so the page scrolls; same root cause as the gallery.
-- `shell-smoke-test.sh` step 8 ("skew-search re-opened") failed once and passed on rerun: flaky timing, not investigated.
-- Floating windows open at the compositor's fixed default size (800x520 cascade), ignoring the client's preferred size; the gallery scrolls sideways to cope. Consider honouring preferred sizes for floating windows.
-- Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
+## Release checks still open
 
-## Planned
-- **M10 (Skew Bridge)**: **In progress** (D-009). Install tab in Super+Space search: Windows Apps (WinBoat: `shell/data/skew-get winboat` via pkexec installs docker.io, docker-compose, freerdp3-x11 and WinBoat 0.9.2's .deb, SHA-256 pinned in skew-get, adds the user to docker), Packages (`skew-packages`, PackageKit; removal never takes dependents), App Store (`skew-get store`: flatpak, Flathub, io.github.kolunmi.Bazaar). Each entry opens the app once installed. Verified: shell builds in the trixie chroot, ctest packages-client, shell-smoke-test 16/16 (dry run reaches each entry). Not verified: skew-get on a real system, skew-packages against packagekitd. Not done: launcher integration (Windows apps as search entries). The system menu's gaming section is one row now.
-- **M11**: Skew icon theme following the active theme (owner request).
-- **v1.0**: First public release (`deploy` branch → amd64 + arm64 ISOs; warn owner before first deploy for Vercel mirror). **v2.0**: Skew Code (`skew-code` repo).
+1. Recheck the new image in QEMU. Previous images passed BIOS/ext4 (22 checks)
+   and UEFI/Btrfs with rollback (35 checks). Installed updates using a local
+   fixture passed with real polkit and Snapper. Confirm a fresh install sees
+   mirror.skewlinux.dev without manual configuration.
+2. Run GRUB snapshot boot and Studio on an installed disk. A prior QEMU TCG
+   install hit Calamares' 10-second Btrfs mount timeout once. Live shutdown
+   also sometimes hangs in TCG. Keep the failing screenshots and logs.
+3. Check WinBoat, Bazaar and Packages on a real installation. Direct Windows
+   app launching remains open. Check icon refresh in cached title bars and
+   the dock. Verify Steam switching on a GPU, DRM, hotplug and HiDPI.
+4. Test arm64 UEFI boot and installation. Review the mirror with the owner
+   before any v1 deploy. Leave the owner-managed site alone.
 
-## Changed files (`bd5b9bf`, M5 Units 2–4 + docs)
-- `shell/` (CMake, C++ Wayland/Forma/QML backend, 13 `Forma*.qml` components, `GalleryWindow.qml`, mode profiles, `SystemMenu.qml`, `SearchOverlay.qml`)
-- `scripts/shell-smoke-test.sh`
-- Docs updated: `.github/handoff.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, `docs/BUILDING.md`, `docs/PROJECT_STRUCTURE.md`, `AGENTS.md`
+## Reproduction
 
-## Exact next action
-1. Install test: done. Rounds 1–6 (QEMU TCG, `distro/iso/install-test.sh`) found and fixed: compositor ignoring min size (5a024a2), drop-down click timing (ccdcb6c), skew-play/backports on the ISO (d449b65), udev race before mount (75b67a3), fresh-install snapshot taken too early (e22bbc6), erase-disk file-system list showing ext4 while installing Btrfs (f222a17). Round 6, one ISO (5a9c2139): BIOS + ext4 22/22, UEFI + Btrfs + rollback 35/35. Known: the live system never finishes `poweroff` in QEMU TCG (cause unknown, live-boot suspected; untested on KVM/hardware); the test quits QEMU after 180 s (4ef8379).
-2. M7 check "update manager on an installed system": **verified** (2026-12-24, installed UEFI + Btrfs disk, fixture package from a local repo served to the VM). Skew Control found 1 → 2, showed Skew's polkit dialog, installed after the password; snapper took an apt pre/post pair (8/9); 2 → 3 also worked (password + Enter typed immediately). Seen, not fixed: password dots are drawn one keystroke late (text itself is right); one earlier attempt was rejected by PAM and was not reproducible; D-025 says "no password for refresh/system-update" but system-update does ask (it should: that is the safer default) — correct D-025.
-3. M7 is **Done** (owner, 2026-12-24: done = built; all testing happens at M10). Snapshot boot from GRUB not run: debs + ISO rebuilt with cc62d65 (ISO sha256 553c2c2d…), UEFI + Btrfs install attempt 1 failed in Calamares' mount job (`mount` hit Calamares' fixed 10 s timeout on the first Btrfs mount under QEMU TCG; earlier "udev race" failures were probably the same), attempt 2 finished the install (1086 s) and was stopped there. At M10: `sudo distro/iso/install-test.sh --fs btrfs --firmware uefi`, then `sudo distro/iso/snapshot-boot-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/snapboot` and `sudo distro/iso/studio-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/studio`. If the mount timeout recurs, mount the new partition once without a time limit in `shellprocess@skew-settle`. A fresh container needs `apt-get install debootstrap debian-archive-keyring qemu-system-x86 qemu-utils xorriso btrfs-progs python3-pil ovmf` first.
-4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
-5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
+See [build instructions](../docs/BUILDING.md), [roadmap](../docs/ROADMAP.md)
+and [decisions](../docs/DECISIONS.md). Run from the repository root.
 
-## Commands
 ```bash
-cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cmake -S shell -B shell/build && cmake --build shell/build -j"$(nproc)"
-ctest --test-dir shell/build -R '^updates$' --output-on-failure --no-tests=error  # Qt6 Test
-./scripts/updates-test.sh        # Docker + Debian 13 build with PackageKit, private system bus, Xvfb clicks
-./scripts/headless-smoke-test.sh
-./scripts/nested-smoke-test.sh
-./scripts/theme-dbus-test.sh      # org.skewlinux.Theme1 on a private session bus
-sudo distro/iso/install-test.sh [--fs btrfs] [--firmware uefi] [--rollback]  # install the ISO in QEMU (~1 h; xorriso, ovmf, btrfs-progs)
-./scripts/control-smoke-test.sh   # Skew Control pages, real clicks (Xvfb + xdotool)
-./scripts/settings-dbus-test.sh   # org.skewlinux.Settings1 vs. a headless compositor
-./scripts/notifications-test.sh   # notification popups, clicks, close reasons
-./scripts/portal-dbus-test.sh     # portal Settings backend (private bus)
-./scripts/screencopy-test.sh      # wlr-screencopy with grim (nested)
-(cd settingsd && go vet ./... && go test ./...)
-SKEW_SAVE_SCREENSHOTS=/tmp/skew-m5-shots ./scripts/shell-smoke-test.sh
+scripts/iso-config-test.sh
+scripts/iso-packages-test.sh
+distro/iso/fetch-packages.sh
+sudo distro/iso/build-iso.sh
+distro/iso/test-iso.sh
+sudo distro/iso/install-test.sh --firmware bios --fs ext4
+sudo distro/iso/install-test.sh --firmware uefi --fs btrfs --rollback
+sudo distro/iso/snapshot-boot-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/snapboot
+sudo distro/iso/studio-test.py target/install-test/bios-ext4/disk.raw --firmware bios --out target/install-test/studio
 ```
-
