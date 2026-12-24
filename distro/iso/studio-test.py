@@ -54,10 +54,13 @@ def cli_checks(vm):
     vm.run("rm -rf ~/m8 ~/m8-restored ~/m8.tar.gz")
     code, out = vm.run("skew init ~/m8 --name m8 --toolchain python")
     check("cli: skew init creates the project", code == 0, out.strip())
+    # init serializes an empty array. TOML forbids adding [[services]]
+    # while that key is still defined.
+    vm.run(r"sed -i '/^services = \[\]$/d' ~/m8/.skew/project.toml")
     vm.run(f"printf '{PROJECT_TOML_SERVICE}' >> ~/m8/.skew/project.toml")
     code, st = status_json(vm, "~/m8")
     log(f"status --json: {st}")
-    check("cli: status --json parses, project untrusted", code == 0 and st.get("trust") == "untrusted")
+    require("cli: status --json parses, project untrusted", code == 0 and st.get("trust") == "untrusted")
     check("cli: status lists the service on 127.0.0.1",
           [s.get("name") for s in st.get("services", [])] == ["web"]
           and any("127.0.0.1" in p for p in st["services"][0].get("ports", [])))
@@ -68,7 +71,7 @@ def cli_checks(vm):
           bool(py) and py[0].get("installed") is has_python, f"{py}, python3 present: {has_python}")
 
     code, out = vm.run("skew services up ~/m8")
-    check("cli: services up refused for an untrusted project", code != 0, out.strip())
+    check("cli: services up refused for an untrusted project", code != 0 and "not trusted" in out, out.strip())
 
     code, out = vm.run(f"skew trust ~/m8 --sha256 {st.get('sha256', 'none')}")
     check("cli: trust by hash", code == 0, out.strip())
