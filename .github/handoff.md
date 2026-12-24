@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-24 05:20 (round 6: BIOS + ext4 22/22; UEFI + Btrfs running)_
+_Last updated: 2026-12-24 06:00 (round 6: BIOS + ext4 22/22 and UEFI + Btrfs + rollback 35/35 on one ISO)_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew` (branch `main`).
 
@@ -87,7 +87,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
    - Round 5 (ISO 7c5f1cf7, all fixes through e22bbc6): UEFI + Btrfs + rollback **35/35 start to finish** (the live poweroff hang was handled by the test's QEMU quit, as designed). New checks pass: GRUB lists the "fresh install" snapshot, the snapshot has the final APT sources; the rollback reboot did not reset this time.
    - Round 5 BIOS + ext4: installed **Btrfs**. Real installer bug: Calamares 3.3.14 lists erase-disk file systems in `availableFileSystemTypes` order and never selects the default, so the list showed "ext4" while Btrfs was installed, and picking ext4 changed nothing (reproduced in the live VM). Fixed in f222a17 (default listed first; packages-test guards it).
    - Round 6 (ISO 5a9c2139, f222a17): BIOS + ext4 **22/22 start to finish** (list showed and installed ext4).
-   - Next: UEFI + Btrfs + rollback on the same ISO (running); if it passes, the install-test loop is done.
+   - Round 6 UEFI + Btrfs + rollback on the same ISO: **35/35 start to finish**. Both configurations pass on one ISO (5a9c2139); the install-test loop is done. Remaining known issue: the live poweroff hang in QEMU (above), handled by the test, still to check on hardware/KVM.
 3. In the installed Btrfs VM, run `skew-control --section updates` as the active user. Check and install an update, verify polkit behaviour and compare the snapper snapshot list before and after the transaction.
 4. Fix the same two bugs in `distro/image/build-vm-image.sh` (bare `agreety` in the greetd config, missing `/etc/os-release` symlink).
 5. Owner-run items: the site (`site/`) is the owner's, leave it alone. Before the first v1 deploy, tell the owner (Vercel mirror `mirror.skewlinux.dev`).
