@@ -103,7 +103,7 @@ while :; do
   png="$DIR/screen-$(printf %03d "$n").png"
   monitor "screendump $ppm" || { echo "[$elapsed s] screendump failed"; continue; }
   [ -s "$ppm" ] || { echo "[$elapsed s] no screendump written"; continue; }
-  convert "$ppm" "$png"
+  python3 -c 'from PIL import Image; import sys; Image.open(sys.argv[1]).save(sys.argv[2])' "$ppm" "$png"
   rm -f "$ppm"
   last_png=$png
   verdict=$(python3 "$ANALYZE" "$png" || true)

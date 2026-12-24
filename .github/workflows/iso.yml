@@ -1,11 +1,23 @@
 name: Build and test Skew ISO candidates
 on:
   workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Existing candidate run ID for a test retry (blank builds fresh images)
+        type: string
+        required: false
+      firmware:
+        description: AMD64 test selection
+        type: choice
+        options: [both, bios, uefi]
+        default: both
 permissions:
   contents: read
+  actions: read
 
 jobs:
   iso:
+    if: inputs.candidate_run == ''
     strategy:
       fail-fast: false
       matrix:
@@ -53,17 +65,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - firmware: bios
-            fs: ext4
-          - firmware: uefi
-            fs: btrfs
+        firmware: ${{ fromJSON(inputs.firmware == 'bios' && '["bios"]' || inputs.firmware == 'uefi' && '["uefi"]' || '["bios","uefi"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run || github.run_id }}
           name: skew-iso-amd64
           path: target/iso
       - name: Prepare QEMU
@@ -72,16 +82,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils xorriso btrfs-progs python3-pil ovmf
       - name: Boot live desktop and install on ext4
-        if: matrix.fs == 'ext4'
+        if: matrix.firmware == 'bios'
         run: |
           distro/iso/test-iso.sh
           sudo distro/iso/install-test.sh --firmware bios --fs ext4
       - name: Install on Btrfs and verify rollback
-        if: matrix.fs == 'btrfs'
+        if: matrix.firmware == 'uefi'
         run: sudo distro/iso/install-test.sh --firmware uefi --fs btrfs --rollback
       - name: Boot the installed system through the snapshot menu
-        if: matrix.fs == 'btrfs'
+        if: matrix.firmware == 'uefi'
         run: sudo distro/iso/snapshot-boot-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/snapboot
       - name: Check Studio and the CLI
-        if: matrix.fs == 'ext4'
+        if: matrix.firmware == 'bios'
         run: sudo distro/iso/studio-test.py target/install-test/bios-ext4/disk.raw --firmware bios --out target/install-test/studio
