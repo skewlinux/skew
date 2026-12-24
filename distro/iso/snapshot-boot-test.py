@@ -66,12 +66,25 @@ def main():
             snap = re.search(r"^(\d+)\s*$", text, re.M).group(1)
             vm.run(f"{SUDO} touch /etc/skew-mark-after")
             # skew-snapshot-menu.path regenerates grub.cfg ~20 s after a change.
+            # A generated grub.cfg can be readable only by root. Distinguish
+            # grep's "not found yet" from an unreadable or missing file.
             listed = False
             for _ in range(40):
                 time.sleep(15)
-                if vm.run(f"grep -q \"@snapshots/{snap}/snapshot\" /boot/grub/grub.cfg")[0] == 0:
+                status, detail = vm.run(
+                    f"{SUDO} grep -Fq '@snapshots/{snap}/snapshot' /boot/grub/grub.cfg")
+                if status == 0:
                     listed = True
                     break
+                if status != 1:
+                    log(f"GRUB configuration read failed ({status}): {detail}")
+                    break
+            if not listed:
+                _, detail = vm.run(
+                    "ls -l /boot/grub/grub.cfg; findmnt /.snapshots; "
+                    "systemctl status --no-pager skew-snapshot-menu.path skew-snapshot-menu.service; "
+                    f"{SUDO} journalctl -b --no-pager -u skew-snapshot-menu.service -n 40")
+                log(detail)
             require(f"normal: GRUB menu lists the new snapshot {snap}", listed)
             vm.send(f"{SUDO} systemctl poweroff")
             vm.proc.wait(600)
