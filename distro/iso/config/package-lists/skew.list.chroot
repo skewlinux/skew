@@ -12,6 +12,16 @@ greetd
 dbus-user-session
 libpam-systemd
 
+# Clock: apt rejects repository signatures dated in the future, so a clock
+# that runs slow (VMs especially) breaks updates. systemd-timesyncd keeps it
+# on internet time (Skew Control > Date & Time > Set automatically);
+# open-vm-tools also resyncs VMware guests after suspend and only starts
+# under VMware (ConditionVirtualization=vmware).
+systemd-timesyncd
+#if ARCHITECTURES amd64
+open-vm-tools
+#endif
+
 # Boot splash and live system (live-boot in the initramfs, live-config at boot).
 # user-setup is what live-config uses to create the live user (username=skew):
 # live-config does nothing for users without it, and recommends are off.
