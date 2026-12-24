@@ -194,11 +194,22 @@ fn config_home() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
 }
 
-/// Rewrites the app exports (foot, GTK) from the theme now in effect.
+fn data_home() -> Option<PathBuf> {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+}
+
+/// Rewrites the app exports (foot, GTK) and the Skew icon theme from the theme
+/// now in effect.
 pub fn exports() -> Result<Vec<String>, String> {
     let path = theme_path()?;
     let home = config_home().ok_or("no config directory: set HOME")?;
-    Ok(export::export_all(&current(&path)?, &home)?.hints)
+    let theme = current(&path)?;
+    let hints = export::export_all(&theme, &home)?.hints;
+    let data = data_home().ok_or("no data directory: set HOME")?;
+    crate::icons::write_theme(&theme, &data)?;
+    Ok(hints)
 }
 
 /// Sort key that puts a base image before its numbered variants

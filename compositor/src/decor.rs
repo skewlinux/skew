@@ -301,9 +301,25 @@ pub struct Decor {
     lookup: Option<Lookup>,
     /// Icons by (app_id, pixel size), including "has none".
     icons: std::collections::HashMap<(String, i32), Option<Texture>>,
+    /// `index.theme` time of the generated Skew icon theme when `icons` was filled.
+    icon_stamp: Option<std::time::SystemTime>,
 }
 
 impl Decor {
+    /// Drops cached icons if the Skew icon theme was regenerated (theme change).
+    /// Returns true if it was, so the caller redraws the title bars.
+    pub fn refresh_icons(&mut self) -> bool {
+        let stamp = crate::icons::skew_theme_stamp();
+        if stamp == self.icon_stamp {
+            return false;
+        }
+        self.icon_stamp = stamp;
+        self.icons.clear();
+        // The theme may have appeared since the lookup was built (first login).
+        self.lookup = None;
+        true
+    }
+
     pub fn forget(&mut self, window: &Window) {
         self.entries.retain(|e| &e.window != window);
         self.clear_pointer_state(window);

@@ -18,6 +18,7 @@
 
 mod export;
 mod extract;
+mod icons;
 mod ops;
 mod portal;
 mod service;

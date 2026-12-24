@@ -17,8 +17,11 @@ void useUserIconTheme()
     const QStringList files = {
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
             + QStringLiteral("/gtk-3.0/settings.ini"),
+        QStringLiteral("/etc/xdg/skew/gtk-3.0/settings.ini"),
         QStringLiteral("/etc/gtk-3.0/settings.ini"),
     };
+    // Skew's generated icon theme (M11) unless a settings file names another.
+    QIcon::setThemeName(QStringLiteral("Skew"));
     for (const QString& path : files) {
         if (!QFileInfo::exists(path)) {
             continue;

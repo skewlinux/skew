@@ -85,10 +85,14 @@ impl ThemeState {
 impl Skew {
     /// Called from the 1 s config poll timer.
     pub fn poll_theme(&mut self) {
+        let icons = self.decor.refresh_icons();
         if self.theme.reload() {
             // Border colours are part of the layout's decorations.
             self.apply_layout();
             self.sync_shell();
+        } else if icons {
+            // Title-bar icons recoloured: redraw the decorations.
+            self.apply_layout();
         }
     }
 }

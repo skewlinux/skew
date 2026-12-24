@@ -15,11 +15,14 @@ trap 'rm -rf "$PKG"' EXIT
 install -Dm 755 "$SESSION/skew-session" "$PKG/usr/bin/skew-session"
 install -Dm 644 "$SESSION/skew.desktop" "$PKG/usr/share/wayland-sessions/skew.desktop"
 install -Dm 644 "$SESSION/xdg/foot/foot.ini" "$PKG/etc/xdg/skew/foot/foot.ini"
+for v in 3.0 4.0; do
+  install -Dm 644 "$SESSION/xdg/gtk-$v/settings.ini" "$PKG/etc/xdg/skew/gtk-$v/settings.ini"
+done
 skew_fix_modes "$PKG"
 chmod 755 "$PKG/usr/bin/skew-session"
 
 mkdir -p "$PKG/DEBIAN"
 # foot.ini is an administrator-editable default: keep local edits across upgrades.
-echo /etc/xdg/skew/foot/foot.ini > "$PKG/DEBIAN/conffiles"
+printf '%s\n' /etc/xdg/skew/foot/foot.ini /etc/xdg/skew/gtk-3.0/settings.ini /etc/xdg/skew/gtk-4.0/settings.ini > "$PKG/DEBIAN/conffiles"
 skew_render_control "$HERE/debian/control" "$PKG/DEBIAN/control" "$VERSION" "all" ""
 skew_build_deb "$PKG" "$OUT" "skew-session_${VERSION}_all"

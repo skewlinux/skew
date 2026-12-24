@@ -16,6 +16,23 @@ use resvg::{tiny_skia, usvg};
 /// thread.
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 
+/// The icon theme skew-themed generates from the Skew theme (M11).
+pub const SKEW_ICON_THEME: &str = "Skew";
+
+/// Modification time of the generated Skew icon theme's `index.theme`, written
+/// last on every regeneration: a change means the icons were recoloured.
+pub fn skew_theme_stamp() -> Option<std::time::SystemTime> {
+    let var = |name: &str| {
+        std::env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let data = var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))?;
+    std::fs::metadata(data.join("icons").join(SKEW_ICON_THEME).join("index.theme"))
+        .and_then(|m| m.modified())
+        .ok()
+}
+
 /// Where desktop files and icons are searched.
 #[derive(Debug, Clone, Default)]
 pub struct Lookup {
@@ -42,10 +59,14 @@ impl Lookup {
         let config = var("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .or_else(|| home.as_ref().map(|h| h.join(".config")));
+        // Without a GTK setting, Skew's own icon theme (M11, written by
+        // skew-themed under XDG_DATA_HOME/icons/Skew); missing, the lookup falls
+        // through to hicolor and Adwaita as before.
         let theme = config
             .into_iter()
-            .chain([PathBuf::from("/etc")])
-            .find_map(|dir| gtk_icon_theme(&dir.join("gtk-3.0/settings.ini")));
+            .chain([PathBuf::from("/etc/xdg/skew"), PathBuf::from("/etc")])
+            .find_map(|dir| gtk_icon_theme(&dir.join("gtk-3.0/settings.ini")))
+            .or_else(|| Some(SKEW_ICON_THEME.to_owned()));
         Self {
             data_dirs,
             home_icons: home.map(|h| h.join(".icons")),

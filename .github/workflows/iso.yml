@@ -1,0 +1,75 @@
+# Build the Skew packages and the live ISO (amd64) and attach the ISO to the
+# run as a download artifact (Actions → the run → Artifacts). Not a release:
+# releases of this repository come from the `deploy` branch at v1.0.
+#
+# Runs when started by hand (Actions → Build ISO → Run workflow, on any branch)
+# or on a push whose head commit message contains "[iso]", because one build
+# takes about an hour of runner time.
+name: Build ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iso]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The trixie chroot, the package builds and live-build's chroot need
+      # ~25 GB; the runner image's preinstalled SDKs take most of the disk.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune -af >/dev/null || true
+          df -h /
+
+      - name: Host tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q debootstrap debian-archive-keyring
+
+      - name: Build packages (Debian 13 chroot)
+        run: sudo distro/packages/build-in-trixie.sh
+
+      - name: Build ISO
+        run: sudo distro/iso/build-iso.sh
+
+      - name: Checksum
+        id: iso
+        run: |
+          cd target/iso
+          name=$(ls skew-linux-*-amd64.iso)
+          sha256sum "$name" | sudo tee SHA256SUMS
+          echo "name=${name%.iso}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.iso.outputs.name }}
+          path: |
+            target/iso/skew-linux-*-amd64.iso
+            target/iso/SHA256SUMS
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: target/iso/build-iso.log
+          if-no-files-found: ignore
