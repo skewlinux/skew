@@ -70,7 +70,7 @@ Types: deb
 URIs: https://dl.google.com/linux/chrome/deb/
 Suites: stable
 Components: main
-Architectures: amd64
+Architectures: $TARGET_ARCH
 Signed-By: $CHROME_BOOTSTRAP_KEYRING
 SRC
 }
@@ -83,14 +83,9 @@ drop_chrome_bootstrap_keyring() {
   fi
 }
 
-# Google Chrome and Steam are only built for amd64. On arm64 the installer
-# still offers them (one Calamares config for both ISOs), so fall back rather
-# than fail the whole installation at its last step.
+# Google ships Chrome for amd64 and (since 2026) arm64 from the same apt
+# repository; the source names the target's architecture.
 TARGET_ARCH=$(in_target dpkg --print-architecture)
-if [ "$BROWSER" = chrome ] && [ "$TARGET_ARCH" != amd64 ]; then
-  warn "Google Chrome is only built for amd64; installing Chromium on $TARGET_ARCH"
-  BROWSER=chromium
-fi
 
 case $BROWSER in
   chromium)
@@ -139,9 +134,51 @@ PLAY_DEBS=/usr/share/skew/installer/debs
 CONTRIB_SOURCES=/etc/apt/sources.list.d/skew-contrib.sources
 BOOTSTRAP_SOURCES=/etc/apt/sources.list.d/skew-gaming-bootstrap.sources
 
+# Steam on arm64: Debian's steam-installer is amd64/i386 only, and Valve's
+# native arm64 client is an unannounced beta. Canonical's Steam snap (x86 Steam
+# with FEX translating it, stable since June 2026) is the working route, so
+# arm64 gets skew-play from the medium plus snapd, and the snap is installed on
+# first boot by skew-steam-snap.service (snapd must be running, which it is not
+# in the installer's chroot). /usr/local/bin/steam points at the snap so
+# Gaming Mode's session finds it on a plain PATH.
+STEAM_SNAP_UNIT=/etc/systemd/system/skew-steam-snap.service
 if [ "$GAMING" = steam ] && [ "$TARGET_ARCH" != amd64 ]; then
-  warn "Steam is only built for amd64; skipping Gaming Mode on $TARGET_ARCH"
-  GAMING=none
+  play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
+  [ -n "$play_deb" ] || die "skew-play is not on the install medium ($PLAY_DEBS)"
+  cat > "$ROOT$BOOTSTRAP_SOURCES" <<SRC
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+SRC
+  cp "$play_deb" "$ROOT/tmp/"
+  apt_target update || die "could not reach Debian's mirror (Skew Play needs a network connection)"
+  apt_target install --no-install-recommends "/tmp/$(basename "$play_deb")" snapd
+  rm -f "$ROOT/tmp/$(basename "$play_deb")" "$ROOT$BOOTSTRAP_SOURCES"
+  cat > "$ROOT$STEAM_SNAP_UNIT" <<'UNIT'
+# Added by the Skew installer's gaming choice on arm64: installs Canonical's
+# Steam snap (x86 Steam under FEX) once the network is up, then stays inactive.
+[Unit]
+Description=Install Steam (snap) for Skew Play
+Wants=network-online.target snapd.seeded.service
+After=network-online.target snapd.seeded.service
+ConditionPathExists=!/snap/bin/steam
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/snap install steam
+Restart=on-failure
+RestartSec=5min
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  in_target systemctl enable skew-steam-snap.service
+  mkdir -p "$ROOT/usr/local/bin"
+  ln -sfn /snap/bin/steam "$ROOT/usr/local/bin/steam"
+  echo "skew-apply: gaming mode (skew-play; Steam snap on first boot) set up for $TARGET_ARCH"
+  GAMING=done
 fi
 
 if [ "$GAMING" = steam ]; then
