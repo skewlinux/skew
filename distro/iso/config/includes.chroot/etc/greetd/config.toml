@@ -1,13 +1,12 @@
-# greetd on VT7 (the compositor's DRM session). Commands are absolute paths:
-# greetd runs them through /bin/sh with a PATH that lacks /usr/sbin (agreety is
-# there). The default session is the greeter; the initial session logs the live
-# user in automatically, the same arrangement as distro/image/build-vm-image.sh
-# (SKEW_VM_GREETD=1).
+# greetd on VT7 (the compositor's DRM session). The default session is the Skew
+# login screen (skew-greeter inside cage, a one-window Wayland kiosk); the
+# initial session logs the live user in automatically. Commands are absolute:
+# greetd runs them through /bin/sh with a PATH that lacks /usr/sbin.
 [terminal]
 vt = 7
 
 [default_session]
-command = "/usr/sbin/agreety --cmd /usr/bin/skew-session"
+command = "/usr/bin/env QT_QPA_PLATFORM=wayland /usr/bin/cage -s -- /usr/bin/skew-greeter"
 user = "_greetd"
 
 [initial_session]

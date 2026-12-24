@@ -30,14 +30,18 @@ if [ -d "$PLUGIN_SRC" ]; then
   rmdir "$PKG/usr/lib/qt6/plugins" "$PKG/usr/lib/qt6" 2>/dev/null || true
 fi
 
-for bin in skew-shell skew-control skew-studio skew-packages; do
+for bin in skew-shell skew-control skew-studio skew-packages skew-greeter; do
   [ -x "$PKG/usr/bin/$bin" ] || { echo "cmake install did not produce $bin"; exit 1; }
 done
 skew_fix_modes "$PKG"
-chmod 755 "$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio" "$PKG/usr/bin/skew-packages"
+chmod 755 "$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio" "$PKG/usr/bin/skew-packages" "$PKG/usr/bin/skew-greeter"
+# skew-greeter (running as greetd's _greetd user) remembers the last user here.
+mkdir -p "$PKG/usr/lib/tmpfiles.d"
+echo 'd /var/lib/skew-greeter 0755 _greetd _greetd -' > "$PKG/usr/lib/tmpfiles.d/skew-greeter.conf"
+chmod 644 "$PKG/usr/lib/tmpfiles.d/skew-greeter.conf"
 
 mkdir -p "$PKG/DEBIAN"
-BINARIES=("$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio" "$PKG/usr/bin/skew-packages")
+BINARIES=("$PKG/usr/bin/skew-shell" "$PKG/usr/bin/skew-control" "$PKG/usr/bin/skew-studio" "$PKG/usr/bin/skew-packages" "$PKG/usr/bin/skew-greeter")
 for plugin in "$PKG"/usr/lib/*/qt6/plugins/wayland-shell-integration/*.so; do
   [ -f "$plugin" ] && BINARIES+=("$plugin")
 done

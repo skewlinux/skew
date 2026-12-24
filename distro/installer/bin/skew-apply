@@ -222,20 +222,36 @@ SRC
 fi
 
 # --- Login (greetd) ----------------------------------------------------------
-# Calamares' displaymanager step (3.3.14, main.py DMgreetd) writes
-# command = "agreety --cmd skew-session". greetd runs it through /bin/sh with a
-# PATH that lacks /usr/sbin, where Debian installs agreety, so the login would
-# fail with "agreety: not found". Make both commands absolute.
+# The installed system logs in through skew-greeter (the Skew login screen)
+# inside cage. The file is written whole instead of patching what Calamares'
+# displaymanager step (3.3.14, DMgreetd) left: that writes a text-mode agreety
+# prompt with a relative path greetd cannot run, and the squashfs copy also
+# carries the live ISO's autologin for the "skew" user, who does not exist here.
+# Autologin chosen in the installer (an initial_session for a real user) is kept.
 greetd_conf="$ROOT/etc/greetd/config.toml"
+autologin_user=""
 if [ -f "$greetd_conf" ]; then
-  sed -i -E \
-    -e 's#^(command = ")agreety #\1/usr/sbin/agreety #' \
-    -e 's#--cmd skew-session"#--cmd /usr/bin/skew-session"#' \
-    -e 's#^(command = ")skew-session"#\1/usr/bin/skew-session"#' \
-    "$greetd_conf"
-  grep -q '^command = "/usr/sbin/agreety --cmd /usr/bin/skew-session"' "$greetd_conf" \
-    || die "unexpected greetd config from Calamares: $greetd_conf"
-  echo "skew-apply: greetd commands made absolute"
-else
-  echo "skew-apply: warning: $greetd_conf missing; login is not configured" >&2
+  autologin_user=$(awk '/^\[initial_session\]/{s=1;next} /^\[/{s=0} s && /^user *=/{gsub(/^user *= *"|"$/,"");print}' "$greetd_conf")
 fi
+if [ -n "$autologin_user" ] && ! grep -q "^${autologin_user}:" "$ROOT/etc/passwd"; then
+  autologin_user=""
+fi
+mkdir -p "$ROOT/etc/greetd"
+{
+  echo '# Written by skew-apply. The Skew login screen runs inside cage as _greetd.'
+  echo '[terminal]'
+  echo 'vt = 7'
+  echo
+  echo '[default_session]'
+  echo 'command = "/usr/bin/env QT_QPA_PLATFORM=wayland /usr/bin/cage -s -- /usr/bin/skew-greeter"'
+  echo 'user = "_greetd"'
+  if [ -n "$autologin_user" ]; then
+    echo
+    echo '[initial_session]'
+    echo 'command = "/usr/bin/skew-session"'
+    echo "user = \"$autologin_user\""
+  fi
+} > "$greetd_conf"
+in_target systemctl enable greetd.service >/dev/null 2>&1 || warn "could not enable greetd.service"
+in_target systemctl set-default graphical.target >/dev/null 2>&1 || true
+echo "skew-apply: login screen configured (autologin: ${autologin_user:-none})"

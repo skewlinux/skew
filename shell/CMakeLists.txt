@@ -10,7 +10,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg WaylandClient DBus)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg WaylandClient DBus Network)
 
 set(HAVE_LAYERSHELLQT6 0)
 find_package(LayerShellQt QUIET)
@@ -245,6 +245,24 @@ if(TARGET Qt6::Test)
     add_executable(packages-client-test tests/PackagesClientTest.cpp)
     target_link_libraries(packages-client-test PRIVATE skew-packages-client Qt6::Test)
     add_test(NAME packages-client COMMAND packages-client-test)
+endif()
+
+# skew-greeter: the greetd login screen (runs inside cage as _greetd).
+add_executable(skew-greeter
+    src/greeter/main.cpp
+    src/greeter/GreetdClient.h
+    src/greeter/GreetdClient.cpp
+    greeter.qrc
+)
+target_include_directories(skew-greeter PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/greeter")
+target_link_libraries(skew-greeter PRIVATE skew-forma-qt Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
+    Qt6::QuickControls2 Qt6::DBus Qt6::Network)
+install(TARGETS skew-greeter RUNTIME DESTINATION bin)
+if(BUILD_TESTING)
+    add_executable(greetd-frame-test tests/greetd_frame_test.cpp src/greeter/GreetdClient.cpp src/greeter/GreetdClient.h)
+    target_include_directories(greetd-frame-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/greeter")
+    target_link_libraries(greetd-frame-test PRIVATE Qt6::Core Qt6::Network)
+    add_test(NAME greetd-frame COMMAND greetd-frame-test)
 endif()
 
 add_executable(skew-packages
