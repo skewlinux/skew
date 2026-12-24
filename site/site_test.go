@@ -192,6 +192,9 @@ func TestSecurityHeaders(t *testing.T) {
 	if !strings.Contains(csp, "default-src 'none'") || strings.Contains(csp, "http") {
 		t.Errorf("Content-Security-Policy = %q", csp)
 	}
+	if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe-") {
+		t.Errorf("expected only same-origin scripts, got %q", csp)
+	}
 	if resp.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("missing nosniff header")
 	}
@@ -219,7 +222,14 @@ func TestExportWritesStaticSite(t *testing.T) {
 		t.Error("exported index lacks the motto")
 	}
 	for _, rel := range []string{
+		"guide/index.html",
+		"wallpapers/index.html",
 		"static/styles.css",
+		"static/desktop.css",
+		"static/desktop.js",
+		"static/terminal.js",
+		"static/tools.js",
+		"static/dock/terminal.svg",
 		"static/brand/skew-bird.svg",
 		"static/brand/skew-lockup.svg",
 		"static/brand/skew-wordmark.svg",

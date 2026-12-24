@@ -93,12 +93,13 @@ a:hover { color: var(--text); }
 .bar a, .button, .link, .release, .palette a, .collection a, .shots a { text-decoration: none; }
 .bar a { color: inherit; }
 .brand { gap: 6px; font-size: 1.375rem; font-weight: 720; letter-spacing: -.05em; white-space: nowrap; }
-.brand img { width: 44px; margin-left: -6px; }
+.brand img:first-child { width: 44px; margin-left: -6px; }
+.brand .wordmark { width: 84px; filter: brightness(0) invert(1); }
 .site-header { border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
 .site-header .bar { min-height: 80px; }
 .site-header nav, .resources { color: var(--secondary); font-size: .9375rem; font-weight: 500; }
 nav ul, .resources { gap: clamp(20px, 2.7vw, 40px); }
-nav a { display: block; padding-block: 8px; }
+.site-header nav a { display: block; padding-block: 8px; }
 .bar a[aria-current], .bar nav a:hover, .site-footer a:hover { color: var(--primary); }
 .github, .button {
   justify-content: center;
@@ -115,107 +116,6 @@ nav a { display: block; padding-block: 8px; }
 .site-footer { border-top: 1px solid var(--line); padding-block: 44px; font-size: .9375rem; }
 .site-footer .bar, .resources, .section-head, .actions { flex-wrap: wrap; }
 
-/* The wallpaper's center stays above the swatches as the viewport grows. */
-.hero {
-  --art: url("brand/amber-orbs-bird-2.jpg");
-  --center: calc(50% + min(23vw, 320px));
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-}
-.hero:has([value="sage"]:checked) { --art: url("brand/sage-orbs-bird.jpg"); --primary: var(--sage); }
-.hero:has([value="ocean"]:checked) { --art: url("brand/ocean-orbs-bird.jpg"); --primary: var(--ocean); }
-.hero:has([value="lavender"]:checked) { --art: url("brand/lavender-orbs-bird.jpg"); --primary: var(--lavender); }
-.hero:has([value="rose"]:checked) { --art: url("brand/rose-orbs-bird.jpg"); --primary: var(--rose); }
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 44%;
-  left: var(--center);
-  transform: translate(-50%, -50%);
-  width: clamp(1000px, 106vw, 1600px);
-  min-height: 112%;
-  aspect-ratio: 16 / 9;
-  background: var(--art) center / cover;
-  mask-image: linear-gradient(90deg, transparent 20%, #000 38%);
-}
-/* Rose places the bird near the upper left instead of in the middle. */
-.hero:has([value="rose"]:checked)::before {
-  transform: translate(-21%, -34%);
-  background-position: 21% 34%;
-  min-height: 130%;
-  mask-image: linear-gradient(90deg, transparent, #000 17%);
-}
-.hero:has([value="lavender"]:checked)::before {
-  mask-image: linear-gradient(90deg, transparent 26%, #000 44%);
-}
-.hero-wrap { display: flex; align-items: center; min-height: clamp(550px, 43.5vw, 652px); padding-block: 64px; }
-.release {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: .8125rem;
-  font-weight: 550;
-  padding: 5px 13px;
-  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
-  border-radius: var(--full);
-}
-.release::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--primary);
-  box-shadow: 0 0 10px var(--primary);
-}
-.intro h1 { margin: 24px 0 20px; }
-.lede { max-width: 29rem; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.55; text-wrap: pretty; }
-.actions { gap: 14px; margin-top: 32px; }
-.button { padding: 13px 24px; color: var(--text); }
-.github:hover, .button:hover { background: var(--high); border-color: var(--secondary); }
-.primary, .primary:hover { background: var(--primary); border-color: transparent; color: var(--on-primary); gap: 18px; }
-.primary:hover { background: color-mix(in srgb, var(--primary) 85%, var(--text)); }
-.swatches {
-  display: flex;
-  align-items: center;
-  padding: 6px 12px;
-  position: absolute;
-  bottom: 11%;
-  left: var(--center);
-  transform: translateX(-50%);
-  border: 1px solid rgb(255 255 255 / 16%);
-  background: rgb(25 25 28 / 72%);
-  backdrop-filter: blur(18px);
-  border-radius: var(--full);
-  box-shadow: var(--shadow);
-}
-.swatches label, .swatches a { display: grid; place-items: center; width: 36px; height: 36px; }
-.swatches a { margin-left: 8px; color: var(--white); }
-.swatches a::before { content: ""; height: 20px; width: 1px; background: var(--border); position: absolute; margin-right: 44px; }
-.swatches a:hover { color: var(--primary); }
-[value="amber"], .amber { --color: var(--amber); }
-[value="sage"], .sage { --color: var(--sage); }
-[value="ocean"], .ocean { --color: var(--ocean); }
-[value="lavender"], .lavender { --color: var(--lavender); }
-[value="rose"], .rose { --color: var(--rose); }
-.mono { --color: var(--mono); }
-.swatches input, .palette a::before {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  margin: 0;
-  background: var(--color);
-  transition: transform var(--spring);
-}
-.swatches input:checked { outline: 2px solid var(--white); outline-offset: 3px; }
-.swatches label:hover input { transform: scale(1.1); }
-.swatches label:has(:focus-visible) { outline: 2px solid var(--primary); border-radius: 50%; }
-
 /* Desktop layouts */
 .section { padding-block: var(--section); border-top: 1px solid var(--line); }
 .section-head { margin-bottom: 32px; }
@@ -231,78 +131,7 @@ kbd {
   font: .8125rem var(--code);
 }
 .note kbd:first-child { margin-left: 6px; }
-.modes, .wallpapers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-.modes h3 { margin: 20px 0 8px; }
-.modes p { font-size: .96875rem; }
-.preview {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--lg);
-  background: var(--scene) center / cover;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%);
-  overflow: hidden;
-  container-type: inline-size;
-}
-.classic { --scene: url("brand/amber-horizon.jpg"); --accent: var(--amber); }
-.modern { --scene: url("brand/lavender-horizon.jpg"); --accent: var(--lavender); }
-.tiling { --scene: url("brand/ocean-horizon.jpg"); --accent: var(--ocean); }
-.preview i, .preview b, .preview:not(.classic)::before {
-  background: rgb(22 22 28 / 83%);
-  box-shadow: 0 1cqw 4cqw rgb(0 0 0 / 20%);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgb(255 255 255 / 20%);
-  position: absolute;
-  border-radius: 2cqw;
-}
-.preview i {
-  top: 14%;
-  left: 13%;
-  width: 54%;
-  height: 56%;
-  padding: 2.5cqw;
-}
-.preview i:nth-child(2) { top: 26%; left: 37%; width: 48%; height: 52%; }
-.preview i::before, .preview i::after {
-  content: "";
-  display: block;
-  background: var(--accent);
-  width: 1.5cqw;
-  height: 1.5cqw;
-  border-radius: var(--full);
-  box-shadow: 2.6cqw 0 var(--secondary), 5.2cqw 0 var(--border);
-}
-.preview i::after {
-  width: 48%;
-  height: 1.1cqw;
-  margin-top: 4cqw;
-  opacity: .8;
-  box-shadow: 0 3cqw var(--secondary), 6cqw 3cqw var(--secondary), 0 6cqw var(--border);
-}
-.preview b, .preview:not(.classic)::before {
-  content: "";
-  inset: auto 2% 3%;
-  height: 10%;
-  background: url("brand/skew-bird.svg") 2% center / auto 94% no-repeat var(--panel);
-}
-.preview b::after {
-  content: "";
-  position: absolute;
-  left: 9%;
-  top: 20%;
-  height: 60%;
-  aspect-ratio: 1;
-  background: var(--ocean);
-  border-radius: 30%;
-  box-shadow: 4.8cqw 0 var(--rose), 9.6cqw 0 var(--sage), 14.4cqw 0 var(--lavender), 19.2cqw 0 var(--amber);
-}
-.preview:not(.classic)::before { inset: 3% 2% auto; height: 7%; }
-.modern b { inset-inline: 35%; background-image: none; height: 12%; }
-.modern b::after { left: 11%; }
-.modern i:first-child { top: 19%; left: 9%; }
-.modern i:nth-child(2) { left: 44%; }
-.tiling i { inset: 13% auto 5% 3%; height: auto; width: 53%; border-color: var(--accent); }
-.tiling i:nth-child(n+2) { top: 13%; left: 58%; width: 39%; height: 39%; border-color: var(--border); }
-.tiling i:last-child { top: 55%; }
+.wallpapers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
 
 /* Setup and shortcut previews */
 .split, .status, .guide { display: grid; align-items: start; gap: clamp(32px, 7vw, 108px); }
@@ -337,7 +166,7 @@ kbd {
 .packages .icon { width: 28px; height: 28px; stroke-width: 1.5; }
 .packages strong { display: block; color: var(--text); font-size: 1.125rem; }
 .packages label:hover strong, .packages label:has(:checked) .icon, .packages p { color: var(--primary); }
-.packages input {
+.toggle {
   appearance: none;
   width: 46px;
   padding: 3px;
@@ -346,7 +175,7 @@ kbd {
   background: var(--high);
   border: 1px solid var(--border);
 }
-.packages input::after {
+.toggle::after {
   content: "";
   display: block;
   background: var(--secondary);
@@ -355,8 +184,8 @@ kbd {
   height: 18px;
   transition: transform var(--spring);
 }
-.packages input:checked { background: var(--primary); border-color: transparent; }
-.packages input:checked::after { transform: translateX(20px); background: var(--on-primary); }
+.toggle:checked { background: var(--primary); border-color: transparent; }
+.toggle:checked::after { transform: translateX(20px); background: var(--on-primary); }
 .packages p { padding-top: 20px; font-weight: 600; }
 .packages p span { display: none; }
 .packages:has(#gaming:checked) .with-gaming, .packages:has(#coding:checked) .with-coding { display: inline; }
@@ -477,19 +306,8 @@ figcaption a:hover { background: var(--high); }
 .instructions p { max-width: 72ch; }
 .instructions pre { margin-bottom: 20px; }
 
-@media (min-width: 2000px) {
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(90deg, transparent calc(50% + 800px), var(--ink) calc(50% + 1120px));
-  }
-}
 @media (max-width: 1120px) {
   :root { --gutter: 5vw; }
-  .hero { --center: 74%; }
-  .lede { max-width: 42vw; }
   .split { gap: 4vw; }
   .presets label { padding-inline: 9px; font-size: .875rem; }
   .presets dl > div { font-size: .9375rem; }
@@ -512,10 +330,7 @@ figcaption a:hover { background: var(--high); }
     padding: 12px;
   }
   nav ul { display: block; }
-  nav a { min-width: 200px; padding: 12px 16px; }
-  .hero-wrap { min-height: 500px; }
-  .hero::before { width: 102vw; }
-  .button { padding: 12px 18px; font-size: .9375rem; }
+  .site-header nav a { min-width: 200px; padding: 12px 16px; }
   .split, .guide { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .guide aside { position: static; }
   .wallpapers { grid-template-columns: 1fr 1fr; }
@@ -524,39 +339,13 @@ figcaption a:hover { background: var(--high); }
 @media (max-width: 740px) {
   :root { --gutter: max(20px, 6vw); }
   .brand { font-size: 1.1875rem; }
-  .brand img { width: 38px; }
+  .brand img:first-child { width: 38px; }
+  .brand .wordmark { width: 73px; }
   .site-header .bar { gap: 8px; }
   .github span, .github .icon { display: none; }
   .github, .mobile-menu summary { padding: 10px; }
-  .hero { --center: 50%; --height: clamp(300px, 78vw, 400px); }
-  .hero-wrap { padding: 44px 0 var(--height); text-align: center; justify-content: center; }
-  .hero::before, .hero:has([value="lavender"]:checked)::before {
-    width: calc(2 * var(--height));
-    min-height: 0;
-    top: auto;
-    bottom: calc(-.05 * var(--height));
-    transform: translateX(-50%);
-    mask-image: linear-gradient(transparent, #000 30%);
-  }
-  .hero:has([value="rose"]:checked)::before {
-    top: auto;
-    bottom: calc(-.32 * var(--height));
-    width: calc(2.45 * var(--height));
-    min-height: 0;
-    transform: translateX(-21%);
-    mask-image: linear-gradient(transparent, #000 20%), linear-gradient(90deg, transparent, #000 10%);
-    mask-composite: intersect;
-  }
-  .intro h1 { font-size: clamp(2rem, 10.7vw, 3.75rem); margin-block: 20px 16px; }
-  .lede { max-width: 28rem; margin-inline: auto; font-size: 1rem; }
-  .actions { margin-top: 24px; gap: 10px; }
-  .intro .actions { justify-content: center; }
-  .button { padding: 12px 16px; gap: 8px; font-size: .875rem; }
-  .swatches { bottom: 16px; padding: 4px 10px; }
-  .swatches input { width: 18px; height: 18px; }
   .section-head { margin-bottom: 24px; }
-  .modes, .status { grid-template-columns: 1fr; gap: 36px; }
-  .modes h3 { margin-top: 16px; }
+  .status { grid-template-columns: 1fr; gap: 36px; }
   .packages label { gap: 12px; }
   .packages .icon { width: 22px; }
   .presets label, .shots label { font-size: .875rem; padding: 8px 10px; }
@@ -573,12 +362,56 @@ figcaption a:hover { background: var(--high); }
   pre { font-size: .8125rem; padding: 16px; }
 }
 @media (max-width: 370px) {
-  .button { padding-inline: 10px; gap: 6px; }
-  .intro h1 { font-size: 9.8vw; }
-  .intro .actions .button:not(.primary) .icon { display: none; }
   .packages .icon { display: none; }
   .packages label { grid-template-columns: 1fr auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+/* Optional enhancements on the guide and wallpaper library. */
+.code-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--md);
+  margin-bottom: 20px;
+}
+.code-block pre { border: none; margin: 0; }
+.code-block code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy, #lightbox button {
+  background: var(--high);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--sm);
+  font: 550 .875rem var(--body);
+  cursor: pointer;
+}
+.copy { margin: 14px 12px 0 0; padding: 8px 12px; }
+.copy:hover, #lightbox button:hover { border-color: var(--primary); }
+body:has(#lightbox[open]) { overflow: hidden; }
+#lightbox {
+  width: min(94vw, 150vh);
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--lg);
+  box-shadow: var(--shadow);
+}
+#lightbox::backdrop { background: rgb(0 0 0 / 84%); backdrop-filter: blur(16px); }
+#lightbox > div { display: flex; padding: 12px; gap: 12px; align-items: center; }
+#lightbox h2 { margin-right: auto; font-size: 1.125rem; letter-spacing: -.02em; }
+#lightbox button { display: grid; place-items: center; width: 40px; height: 40px; font-size: 1.25rem; }
+#lightbox .previous svg { transform: rotate(180deg); }
+#lightbox a { text-decoration: none; color: var(--primary); font-weight: 600; }
+@media (max-width: 720px) {
+  .code-block { grid-template-columns: minmax(0, 1fr); }
+  .code-block pre { padding-top: 8px; }
+  .copy { grid-row: 1; justify-self: end; margin: 10px 12px 0; }
+  #lightbox > div { flex-wrap: wrap; }
+  #lightbox h2 { width: 100%; order: -1; }
+  #lightbox a { margin-left: auto; }
 }

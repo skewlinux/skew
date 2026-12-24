@@ -1,0 +1,150 @@
+{{define "hero"}}
+<section class="hero dark" aria-labelledby="headline">
+  <div class="sky" aria-hidden="true">
+    <div class="world">
+      <div class="art"></div>
+      <svg class="orbit" viewBox="-400 -340 800 680" fill="none">
+        <defs>
+          <linearGradient id="track" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="currentColor" stop-opacity=".04"/>
+            <stop offset=".48" stop-color="currentColor" stop-opacity=".58"/>
+            <stop offset="1" stop-color="currentColor" stop-opacity=".04"/>
+          </linearGradient>
+          <path id="glint" fill="currentColor" d="M0-12C1-3 3-1 10 0 3 1 1 3 0 12-1 3-3 1-10 0-3-1-1-3 0-12Z"/>
+        </defs>
+        <g transform="rotate(-28)">
+          <path stroke="url(#track)" d="M-166-114C-417-86-393 131 0 131S417-86 166-114"/>
+          <path stroke="url(#track)" stroke-opacity=".6" d="M-118-162C-471-114-358 178 0 178S471-114 118-162"/>
+          <circle cx="0" cy="131" r="3" fill="currentColor"/>
+        </g>
+        <use href="#glint" x="-221" y="-138"/><use href="#glint" x="202" y="126"/>
+        <use href="#glint" x="260" y="-170"/><use href="#glint" x="-262" y="182"/>
+      </svg>
+    </div>
+    <canvas></canvas>
+  </div>
+  <div class="wrap hero-wrap">
+    <div class="intro">
+      <a class="release" href="#download">v1.0 in development {{template "arrow"}}</a>
+      <h1 id="headline">Skew Linux<span>.</span></h1>
+      <p class="lede">One desktop for work, code, and play. Built on Debian 13 with an adaptive Wayland shell.</p>
+      <div class="actions">
+        <a class="button primary" href="guide/">Try Skew {{template "arrow"}}</a>
+        <a class="button" href="#modes" data-launch="desktop">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M12 18v3m-4 0h8"/></svg>
+          Desktop tour
+        </a>
+      </div>
+    </div>
+    <div class="shelf">
+      <a class="scroll-hint" href="#modes">{{template "arrow"}} Explore</a>
+      <nav class="dock" aria-label="Skew desktop preview">
+        <a href="#modes" data-launch="desktop"><img src="static/dock/desktop.svg" alt=""><span>Desktop</span></a>
+        <a href="guide/" data-launch="terminal"><img src="static/dock/terminal.svg" alt=""><span>Terminal</span></a>
+        <a href="#screenshots" data-launch="photos"><img src="static/dock/photos.svg" alt=""><span>Screenshots</span></a>
+        <a href="wallpapers/" data-launch="wallpaper"><img src="static/dock/wallpaper.svg" alt=""><span>Wallpapers</span></a>
+        <a href="#shortcuts" data-launch="settings"><img src="static/dock/settings.svg" alt=""><span>Skew Control</span></a>
+        <a href="guide/"><img src="static/dock/guide.svg" alt=""><span>Guide</span></a>
+      </nav>
+      <a class="wall-label" href="wallpapers/" data-launch="wallpaper">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/></svg>
+        <span>Amber Orbs</span>
+      </a>
+    </div>
+  </div>
+  {{template "windows" .}}
+</section>
+{{end}}
+
+{{define "titlebar"}}
+<header class="titlebar">
+  <h2>{{.}}</h2>
+  <button type="button" aria-label="Minimize" data-action="minimize"><svg class="icon" viewBox="0 0 20 20"><path d="M4 13h12"/></svg></button>
+  <button type="button" aria-label="Maximize" data-action="maximize"><svg class="icon" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="2"/></svg></button>
+  <button type="button" aria-label="Close" data-action="close"><svg class="icon" viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
+</header>
+{{end}}
+
+{{define "windows"}}
+<dialog id="desktop" aria-label="Desktop tour">
+  {{template "titlebar" "Desktop tour"}}
+  <div class="interior">{{template "tour" "window"}}</div>
+</dialog>
+<dialog id="terminal" aria-label="Terminal preview">
+  {{template "titlebar" "Terminal · Preview"}}
+  <div class="console">
+    <div class="history" role="log" tabindex="0" aria-label="Terminal output"></div>
+    <form><label for="command">guest@skew:~$</label><input id="command" aria-label="Terminal command" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160"></form>
+  </div>
+</dialog>
+<dialog id="photos" aria-label="Screenshots">
+  {{template "titlebar" "Screenshots"}}
+  <div class="viewer">
+    {{with .Hero}}
+    <a class="original" href="{{.URL}}" target="_blank" rel="noopener"><img src="{{.URL}}" alt="{{.Caption}}" width="1280" height="800" loading="lazy"></a>
+    <div class="stepper">
+      <button aria-label="Previous screenshot">{{template "arrow"}}</button>
+      <span aria-live="polite">{{.Caption}}</span>
+      <button aria-label="Next screenshot">{{template "arrow"}}</button>
+    </div>
+    {{else}}<p>No screenshots yet.</p>{{end}}
+  </div>
+</dialog>
+<dialog id="wallpaper" aria-label="Choose wallpaper">
+  {{template "titlebar" "Wallpapers"}}
+  <div class="interior">
+    <fieldset class="swatches">
+      <legend>Wallpaper &amp; accent</legend>
+      <label><input type="radio" name="theme" value="amber" checked><img src="static/brand/amber-orbs-bird-2.jpg" alt="" loading="lazy">Amber</label>
+      <label><input type="radio" name="theme" value="sage"><img src="static/brand/sage-orbs-bird.jpg" alt="" loading="lazy">Sage</label>
+      <label><input type="radio" name="theme" value="ocean"><img src="static/brand/ocean-orbs-bird.jpg" alt="" loading="lazy">Ocean</label>
+      <label><input type="radio" name="theme" value="lavender"><img src="static/brand/lavender-orbs-bird.jpg" alt="" loading="lazy">Lavender</label>
+      <label><input type="radio" name="theme" value="rose"><img src="static/brand/rose-orbs-bird.jpg" alt="" loading="lazy">Rose</label>
+    </fieldset>
+    <a class="link" href="wallpapers/">Browse all 48 wallpapers {{template "arrow"}}</a>
+  </div>
+</dialog>
+<dialog id="settings" aria-label="Skew Control">
+  {{template "titlebar" "Skew Control"}}
+  <div class="interior">
+    <h3>Desktop preview</h3>
+    <button class="setting" data-launch="wallpaper">Wallpaper &amp; accent <i></i>{{template "arrow"}}</button>
+    <label class="setting">Show orbits <input class="toggle" type="checkbox" name="orbits" checked></label>
+    <label class="setting">Reduce motion <input class="toggle" type="checkbox" name="reduce"></label>
+    <label class="setting">Dock icon size <input type="range" min="38" max="72" value="56" name="size"></label>
+    <button class="link" data-action="reset">Restore defaults</button>
+  </div>
+</dialog>
+{{end}}
+
+{{define "tour"}}
+<fieldset class="tour">
+  <legend class="sr-only">Preview a desktop layout</legend>
+  <div class="layouts">
+    <label><input type="radio" name="mode-{{.}}" value="classic" checked>Classic</label>
+    <label><input type="radio" name="mode-{{.}}" value="modern">Modern</label>
+    <label><input type="radio" name="mode-{{.}}" value="tiling">Tiling</label>
+  </div>
+  <div class="simulation" aria-hidden="true">
+    <div class="panel-bar"><img src="static/brand/skew-bird.svg" alt=""> <b>1</b> 2　3　4 <span>09:41</span></div>
+    <div class="mini files">
+      <div>Files</div>
+      <ul><li>Projects</li><li>Pictures</li><li>Music</li></ul>
+    </div>
+    <div class="mini shell">
+      <div>Terminal</div>
+      <code><b>guest@skew</b> ~ $ fastfetch</code>
+      <div class="distro"><img src="static/brand/skew-bird.svg" alt=""><code>Skew Linux<br>Debian 13<br>Wayland</code></div>
+    </div>
+    <div class="mini-dock">
+      <img src="static/dock/desktop.svg" alt=""><img src="static/dock/terminal.svg" alt="">
+      <img src="static/dock/photos.svg" alt=""><img src="static/dock/settings.svg" alt="">
+    </div>
+  </div>
+  <div class="mode-summary" aria-live="polite">
+    <p>Move windows freely and switch apps from the floating taskbar.</p>
+    <p>Launch apps from the dock and keep your workspaces in the top bar.</p>
+    <p>Fit windows side by side automatically. An accent border marks the active window.</p>
+  </div>
+</fieldset>
+{{end}}

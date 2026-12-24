@@ -1,7 +1,7 @@
 # Skew Linux showcase site
 
-A small Go program that serves the Skew Linux website. Standard library only,
-no JavaScript, no web fonts, no third-party requests. Module:
+A small Go program that serves the Skew Linux website. Go standard library and
+local JavaScript modules, with no build step, web fonts or third-party requests. Module:
 `github.com/skewlinux/skew/site`.
 
 ## Run
@@ -24,6 +24,15 @@ go run . -export ./public
 
 This writes `index.html`, `guide/`, `wallpapers/`, `static/` and `screenshots/` into `./public`. Upload that
 folder to any static host. Nothing in it needs the Go server.
+
+## Desktop preview
+
+The dock opens a layout tour, simulated terminal, screenshot viewer, wallpaper
+picker and display settings. Drag the title bar to move a window, double-click
+to maximize or restore, and press Escape to close. Type `help` in the terminal
+to list its local demo commands. It never runs system commands. Appearance
+preferences stay in the browser. Without JavaScript, the dock links to the
+corresponding page or section and the layout previews still work.
 
 ## Add screenshots
 

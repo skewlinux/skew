@@ -8,64 +8,26 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0e0e10">
 <link rel="icon" href="static/brand/skew-bird.svg" type="image/svg+xml">
-<link rel="stylesheet" href="static/styles.css">
+<link rel="stylesheet" href="static/styles.css?v=2">
+<link rel="stylesheet" href="static/desktop.css">
+<script type="module" src="static/desktop.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 {{template "navigation" ""}}
 
 <main id="main">
-<section class="hero dark" aria-labelledby="headline">
-  <div class="wrap hero-wrap">
-    <div class="intro">
-      <a class="release" href="#download">v1.0 in development</a>
-      <h1 id="headline">One system,<br><span>every workflow.</span></h1>
-      <p class="lede">Skew Linux is a Debian 13 desktop built on Wayland for everyday use, development, and gaming.</p>
-      <div class="actions">
-        <a class="button primary" href="guide/">Try Skew {{template "arrow"}}</a>
-        <a class="button" href="#modes">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>
-          Explore desktop
-        </a>
-      </div>
-    </div>
-    <fieldset class="swatches">
-      <legend class="sr-only">Preview wallpaper and accent color</legend>
-      <label title="Amber"><input type="radio" name="theme" value="amber" aria-label="Amber" checked></label>
-      <label title="Sage"><input type="radio" name="theme" value="sage" aria-label="Sage"></label>
-      <label title="Ocean"><input type="radio" name="theme" value="ocean" aria-label="Ocean"></label>
-      <label title="Lavender"><input type="radio" name="theme" value="lavender" aria-label="Lavender"></label>
-      <label title="Rose"><input type="radio" name="theme" value="rose" aria-label="Rose"></label>
-      <a href="wallpapers/" aria-label="All wallpapers" title="All wallpapers">
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/></svg>
-      </a>
-    </fieldset>
-  </div>
-</section>
+{{template "hero" .}}
 
 <section class="section dark" id="modes" aria-labelledby="modes-title">
-  <div class="wrap">
-    <header class="section-head">
-      <h2 id="modes-title">One desktop, three modes.</h2>
-      <p class="note">Switch with <kbd>Super</kbd> + <kbd>Esc</kbd></p>
+  <div class="wrap split">
+    <header>
+      <p class="kicker">Desktop modes</p>
+      <h2 id="modes-title">One desktop.<br>Three ways to work.</h2>
+      <p>Choose a layout to see how your windows move. On Skew, press <kbd>Super</kbd> + <kbd>Esc</kbd> to switch modes in the system menu.</p>
+      <a class="link" href="#screenshots">See real screenshots {{template "arrow"}}</a>
     </header>
-    <ul class="modes">
-      <li>
-        <div class="preview classic" aria-hidden="true"><i></i><i></i><b></b></div>
-        <h3>Classic</h3>
-        <p>Move windows freely and keep your apps and workspaces together on a floating taskbar.</p>
-      </li>
-      <li>
-        <div class="preview modern" aria-hidden="true"><i></i><i></i><b></b></div>
-        <h3>Modern</h3>
-        <p>Keep an eye on the top bar and launch apps from a floating dock while your windows move freely.</p>
-      </li>
-      <li>
-        <div class="preview tiling" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h3>Tiling</h3>
-        <p>Let Skew arrange windows as you open them. A slim accent border tracks your active window.</p>
-      </li>
-    </ul>
+    {{template "tour" "page"}}
   </div>
 </section>
 
@@ -81,12 +43,12 @@
       <label>
         <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h10c3 0 4 3 5 11 0 4-2 5-5 2l-2-2H9l-2 2c-3 3-5 2-5-2C3 8 4 5 7 5Z"/><path d="M6 10h4M8 8v4m7-1h.1M18 9h.1"/></svg>
         <span><strong>Gaming</strong>Play with a controller in Steam Gaming Mode with Gamescope.</span>
-        <input type="checkbox" id="gaming">
+        <input class="toggle" type="checkbox" id="gaming">
       </label>
       <label>
         <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
         <span><strong>Coding</strong>Manage local projects with Skew Studio and the <code>skew</code> command line.</span>
-        <input type="checkbox" id="coding">
+        <input class="toggle" type="checkbox" id="coding">
       </label>
       <p aria-live="polite">Skew Desktop<span class="with-gaming"> + Gaming</span><span class="with-coding"> + Coding</span></p>
     </fieldset>

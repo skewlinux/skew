@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="edge" x2=".2" y2="1">
+      <stop stop-color="#e6ebf4"/><stop offset="1" stop-color="#697180"/>
+    </linearGradient>
+    <linearGradient id="title" x2="0" y2="1">
+      <stop stop-color="#626979"/><stop offset=".3" stop-color="#384051"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".35" y2="1">
+      <stop stop-color="#242b38"/><stop offset="1" stop-color="#090b11"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#f4fffe"/><stop offset="1" stop-color="#91ffdb"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="5" width="58" height="55" rx="11" fill="url(#title)" stroke="url(#edge)" stroke-width="1.6"/>
+  <circle cx="12" cy="12.5" r="2.2" fill="#ff776a"/>
+  <circle cx="19" cy="12.5" r="2.2" fill="#ffd465"/>
+  <circle cx="26" cy="12.5" r="2.2" fill="#67e79b"/>
+  <path fill="url(#shell)" stroke="#0f121a" d="M6 19h52v29q0 9-9 9H15q-9 0-9-9z"/>
+  <path fill="none" stroke="url(#ink)" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round" d="m17 28 11 10-11 10m16 0h13"/>
+</svg>

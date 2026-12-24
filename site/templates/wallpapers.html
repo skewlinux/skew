@@ -32,6 +32,16 @@
     <pre><code>skew-themed wallpaper "$HOME/Downloads/amber-orbs-bird-2.jpg"</code></pre>
     <a href="https://github.com/skewlinux/skew/tree/main/distro/wallpapers/images">Get the matching Forma theme files on GitHub</a>
   </section>
+  <dialog id="lightbox" aria-labelledby="wall-name">
+    <img alt="" width="2720" height="1530">
+    <div>
+      <button class="previous" aria-label="Previous wallpaper">{{template "arrow"}}</button>
+      <button class="next" aria-label="Next wallpaper">{{template "arrow"}}</button>
+      <h2 id="wall-name" aria-live="polite"></h2>
+      <a download>Download</a>
+      <form method="dialog"><button aria-label="Close preview" autofocus>×</button></form>
+    </div>
+  </dialog>
 </main>
 {{template "footer" "../"}}
 </body>

@@ -2,7 +2,7 @@
 {{define "external"}}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg>{{end}}
 {{define "brand"}}
 <a class="brand" href="{{.}}./" aria-label="Skew Linux home">
-  <img src="{{.}}static/brand/skew-bird.svg" width="44" height="44" alt="">Skew Linux
+  <img src="{{.}}static/brand/skew-bird.svg" width="44" height="44" alt=""><img class="wordmark" src="{{.}}static/brand/skew-wordmark.svg" width="93" height="31" alt="Skew Linux">
 </a>
 {{end}}
 
@@ -59,7 +59,8 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0e0e10">
 <link rel="icon" href="../static/brand/skew-bird.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../static/styles.css">
+<link rel="stylesheet" href="../static/styles.css?v=2">
+<script type="module" src="../static/tools.js"></script>
 </head>
 <body class="subpage">
 <a class="skip" href="#main">Skip to content</a>
