@@ -137,7 +137,7 @@ fn run(args: &[String]) -> Result<Outcome, String> {
             )?)
         }
         ("export", []) => Ok(Outcome::Changed(
-            "exported the theme to foot and GTK".into(),
+            "exported the theme to foot, GTK and Skew icons".into(),
         )),
         ("show", []) => Ok(Outcome::Info(format!(
             "{}\n{}",

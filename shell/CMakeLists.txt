@@ -85,6 +85,7 @@ set(SOURCES
     src/AppIconProvider.cpp
     src/SearchModel.h
     src/SearchModel.cpp
+    src/WinBoatApps.cpp
     src/SessionActions.h
     src/SessionActions.cpp
     src/DockAppsModel.h
@@ -183,6 +184,10 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6Test QUIET)
     if(TARGET Qt6::Test)
+        add_executable(winboat-test tests/WinBoatAppsTest.cpp src/WinBoatApps.cpp)
+        target_include_directories(winboat-test PRIVATE src)
+        target_link_libraries(winboat-test PRIVATE Qt6::Core Qt6::Test)
+        add_test(NAME winboat-apps COMMAND winboat-test)
         add_executable(updates-test tests/UpdatesClientTest.cpp)
         target_link_libraries(updates-test PRIVATE skew-updates Qt6::Test)
         if(PackageKitQt6_FOUND)

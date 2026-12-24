@@ -70,6 +70,72 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// A user-local freedesktop theme. Only the Skew directory is managed.
+pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<(), String> {
+    let dir = data_home.join("icons/Skew");
+    let scalable = dir.join("scalable");
+    std::fs::create_dir_all(&scalable).map_err(|e| format!("{}: {e}", scalable.display()))?;
+    let bg = h(s.primary_container);
+    let fg = h(s.on_primary_container);
+    let accent = h(s.primary);
+    for (name, path) in [
+        (
+            "preferences-desktop",
+            "M6 8h4m4 0h4M6 16h7m4 0h1M10 6v4h4V6zM13 14v4h4v-4z",
+        ),
+        (
+            "applications-development",
+            "M9 8l-4 4 4 4m6-8 4 4-4 4M13 6l-2 12",
+        ),
+        (
+            "system-software-install",
+            "M6 9l6-3 6 3v7l-6 3-6-3zM6 9l6 3 6-3m-6 3v7",
+        ),
+        ("utilities-terminal", "M6 8l4 4-4 4m6 0h6"),
+        ("foot", "M6 8l4 4-4 4m6 0h6"),
+        ("folder", "M5 8h5l2 2h7v7H5z"),
+        ("text-x-generic", "M8 5h6l3 3v11H8zM11 12h3m-3 3h3"),
+        ("application-x-executable", "M6 7h12v10H6zM6 10h12"),
+        ("folder-symbolic", "M3 6h7l2 2h9v11H3z"),
+        ("window-close-symbolic", "M6 6l12 12M6 18L18 6"),
+    ] {
+        let tile = if name.ends_with("-symbolic") {
+            String::new()
+        } else {
+            format!(
+                r##"<rect x="1" y="1" width="22" height="22" rx="6" fill="#{bg}"/><path d="M4 5h5" stroke="#{accent}" stroke-width="2" stroke-linecap="round"/>"##
+            )
+        };
+        let ink = if tile.is_empty() {
+            h(s.on_surface)
+        } else {
+            fg.clone()
+        };
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">{tile}<path d="{path}" fill="none" stroke="#{ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>"##
+        );
+        write_atomic(&scalable.join(format!("{name}.svg")), &svg)?;
+    }
+    write_atomic(
+        &dir.join("index.theme"),
+        "[Icon Theme]\nName=Skew\nInherits=Adwaita,hicolor\nDirectories=scalable\n\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n",
+    )?;
+    // Like the GTK CSS hook, preserve user settings, even on a later export.
+    for gtk in ["gtk-3.0", "gtk-4.0"] {
+        let path = config_home.join(gtk).join("settings.ini");
+        match std::fs::File::create_new(&path) {
+            Ok(mut file) => {
+                use std::io::Write;
+                file.write_all(b"[Settings]\ngtk-icon-theme-name=Skew\n")
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        }
+    }
+    Ok(())
+}
+
 /// foot wants hex without '#'.
 fn h(c: forma::Color) -> String {
     format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b)
@@ -183,6 +249,18 @@ mod tests {
         std::fs::write(home.join("gtk-3.0/gtk.css"), "/* mine */\n").unwrap();
 
         let r = export_all(&Theme::default(), &home).unwrap();
+        let settings = home.join("gtk-3.0/settings.ini");
+        std::fs::write(&settings, "[Settings]\ngtk-icon-theme-name=Mine\n").unwrap();
+        export_icons(&Theme::default().scheme(), &home, &home).unwrap();
+        let tile = home.join("icons/Skew/scalable/preferences-desktop.svg");
+        let first = std::fs::read_to_string(&tile).unwrap();
+        let light = Theme {
+            appearance: Appearance::Light,
+            ..Theme::default()
+        };
+        export_icons(&light.scheme(), &home, &home).unwrap();
+        assert!(std::fs::read_to_string(settings).unwrap().contains("Mine"));
+        assert_ne!(first, std::fs::read_to_string(tile).unwrap());
         let foot = std::fs::read_to_string(home.join("skew/exports/foot.ini")).unwrap();
         assert!(foot.contains("[colors]\nbackground=0e0e10\n"), "{foot}");
         assert_eq!(

@@ -37,6 +37,11 @@ ControlPage {
             }
         }
         UpdateText {
+            visible: !Updates.skewSourcePresent
+            text: "The default Skew update source or signing key is missing. Install skew-apt-config 0.1.1 or later, or check your custom mirror."
+            color: Forma.onSurfaceVariant
+        }
+        UpdateText {
             visible: Updates.snapshotEnabled
             text: "A snapshot is taken before updating"
             color: Forma.onSurfaceVariant

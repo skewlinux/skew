@@ -3,6 +3,10 @@
 #include "DesktopEntryScanner.h"
 #include "SessionActions.h"
 
+#include "WinBoatApps.h"
+
+#include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -456,6 +460,26 @@ void SearchModel::rebuildAllEntries()
             app.exec,
             false,
         });
+    }
+
+    // Show known Windows apps without treating cache contents as commands.
+    const QString winboat = QStringLiteral("/opt/winboat/winboat");
+    if (QFileInfo(winboat).isExecutable()) {
+        const auto names = winBoatAppNames(QDir::home().filePath(QStringLiteral(".winboat/appUsage.json")));
+        for (const QString& name : names) {
+            m_allEntries.append({
+                QStringLiteral("winboat:") + name,
+                name,
+                QStringLiteral("Open WinBoat and select this Windows app"),
+                QStringLiteral("apps"),
+                QStringLiteral("Windows"),
+                appGlyphForName(name),
+                QStringLiteral("app:winboat:") + name,
+                QStringLiteral("windows winboat bridge"),
+                winboat,
+                false,
+            });
+        }
     }
 }
 
