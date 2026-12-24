@@ -288,6 +288,8 @@ def install(a, out, disk):
         vm.click(216, 86)                        # browser: none
         vm.shot("browser")
         vm.click(*NEXT)
+        vm.shot("gaming")
+        vm.click(*NEXT)                          # gaming: keep the offline default (none)
         vm.shot("summary")
         vm.click(*NEXT)                          # Install
         vm.key("ret")                            # confirm: "Install Now" is the default
@@ -319,6 +321,11 @@ def install(a, out, disk):
                 require("install: Calamares finishes", False, "see calamares-failure.log")
             if len(lines) >= 2 and lines[-2].strip() not in ("", "0") and lines[-1].strip() == "0":
                 break
+            if job is None and time.time() - started > 300:
+                vm.shot("no-job")
+                _, tail = vm.run("tail -40 /tmp/calamares.log")
+                log(tail[-2500:])
+                require("install: Calamares started a job", False)
             if time.time() - started > a.install_timeout:
                 require("install: finishes within the time limit", False)
         vm.settle(15)
