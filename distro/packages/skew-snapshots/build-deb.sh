@@ -14,9 +14,11 @@ install -Dm 755 "$ROOT/distro/snapshots/skew-snapshots-setup" "$PKG/usr/sbin/ske
 install -Dm 755 "$ROOT/distro/snapshots/skew-rollback" "$PKG/usr/sbin/skew-rollback"
 install -Dm 755 "$ROOT/distro/snapshots/skew-grub-snapshots" "$PKG/etc/grub.d/15_skew_snapshots"
 install -Dm 644 "$ROOT/distro/snapshots/skew-snapshot-menu.path" "$PKG/usr/lib/systemd/system/skew-snapshot-menu.path"
+install -Dm 755 "$ROOT/distro/snapshots/skew-snapshot-menu-update" "$PKG/usr/lib/skew/skew-snapshot-menu-update"
 install -Dm 644 "$ROOT/distro/snapshots/skew-snapshot-menu.service" "$PKG/usr/lib/systemd/system/skew-snapshot-menu.service"
 skew_fix_modes "$PKG"
-chmod 755 "$PKG/usr/sbin/skew-snapshots-setup" "$PKG/usr/sbin/skew-rollback" "$PKG/etc/grub.d/15_skew_snapshots"
+chmod 755 "$PKG/usr/sbin/skew-snapshots-setup" "$PKG/usr/sbin/skew-rollback" "$PKG/etc/grub.d/15_skew_snapshots" \
+  "$PKG/usr/lib/skew/skew-snapshot-menu-update"
 
 mkdir -p "$PKG/DEBIAN"
 echo /etc/grub.d/15_skew_snapshots > "$PKG/DEBIAN/conffiles"

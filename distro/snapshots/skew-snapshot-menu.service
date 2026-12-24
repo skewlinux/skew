@@ -10,6 +10,7 @@ Type=oneshot
 # grub.cfg.new and renames it, so a run beside dpkg's own update-grub
 # cannot leave a half-written grub.cfg.
 ExecStartPre=/bin/sleep 20
-ExecStart=/usr/sbin/update-grub
+# Repeats while snapshots keep changing (see the script).
+ExecStart=/usr/lib/skew/skew-snapshot-menu-update
 Nice=10
 IOSchedulingClass=idle

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run by skew-snapshot-menu.service (D-028): regenerate grub.cfg until the
+# set of snapshots stops changing. skew-snapshot-menu.path does not trigger
+# again while the service runs, so a snapshot made during update-grub (which
+# takes a while: it probes every disk) would stay out of the menu until the
+# next change. Seen in the snapshot boot test: a snapshot 22 s into a run
+# was never listed.
+set -eu
+snapdir=${SKEW_SNAPSHOT_DIR:-/.snapshots}
+for _ in 1 2 3 4 5; do
+  before=$(ls -1 "$snapdir" 2>/dev/null || true)
+  "${SKEW_UPDATE_GRUB:-/usr/sbin/update-grub}"
+  after=$(ls -1 "$snapdir" 2>/dev/null || true)
+  [ "$before" != "$after" ] || exit 0
+  # Let the next burst (a pre/post pair) finish before looking again.
+  sleep 20
+done
