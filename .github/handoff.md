@@ -5,11 +5,24 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
 
 ## Next action
 
-Run **Build and test Skew ISO candidates** on the revision containing
-`.github/workflows/iso.yml`. It requires the public mirror to serve signed
-metadata and release files. Check both architecture builds and both amd64
-install jobs before choosing an image. An uploaded artifact alone does not
-establish a passing install. No new ISO was built in the local workspace.
+Candidate [run 51621770343](https://github.com/skewlinux/skew/actions/runs/51621770343)
+built 0.7.1 for amd64 and arm64 from 5844492. Both runners downloaded the
+exact packages through the public mirror. Artifacts expire after seven days.
+The original BIOS test lacked ImageMagick. b780f5b switched to Pillow.
+91192f7 advances past Gaming before confirming installation.
+
+[Installation results](https://github.com/skewlinux/skew/actions/runs/51634592791)
+on the same image confirmed both amd64 installs, installed APT files and
+UEFI rollback. Studio mapped successfully. Later checks failed separately.
+Check the targeted retries before deciding release readiness.
+
+- [UEFI recovery](https://github.com/skewlinux/skew/actions/runs/51643234697)
+  checks grub.cfg as root and logs service diagnostics if a snapshot is missing.
+- [BIOS and Studio](https://github.com/skewlinux/skew/actions/runs/51644067757)
+  fixes duplicate services declarations in the test project. The corrected
+  CLI checks passed locally with the published binary.
+- To repeat one job, use `gh workflow run iso.yml --ref main -f candidate_run=51621770343 -f firmware=uefi`
+  or choose bios. Leave candidate_run blank for new images.
 
 - Candidate builds use `distro/iso/fetch-packages.sh` with isolated APT settings.
   `distro/iso/packages.sh` selects the exact versions in the repository and
@@ -29,7 +42,7 @@ establish a passing install. No new ISO was built in the local workspace.
 Main commits 14aff08 and 392acc3, GitHub Actions runs 13–16, all successful.
 The signed mirror at b5b1277 listed all upgrades for amd64 and arm64.
 Isolated APT recognized the upgrades and all seven downloads matched their
-signed checksums. The cloud proxy refused the live mirror connection. Verify
+signed checksums. GitHub runners reached the mirror. Verify
 delivery on an installed guest. See [VM update instructions](../docs/BUILDING.md#updating-an-existing-vm).
 
 - skew-apt-config 0.1.1 ships the source and scoped archive key. Existing
@@ -45,11 +58,10 @@ delivery on an installed guest. See [VM update instructions](../docs/BUILDING.md
 
 ## Release checks still open
 
-1. Recheck the new image in QEMU. Previous images passed BIOS/ext4 (22 checks)
-   and UEFI/Btrfs with rollback (35 checks). Installed updates using a local
+1. Installed updates using a local
    fixture passed with real polkit and Snapper. Confirm a fresh install sees
    mirror.skewlinux.dev without manual configuration.
-2. Run GRUB snapshot boot and Studio on an installed disk. A prior QEMU TCG
+2. Review the recovery and Studio retries. A prior QEMU TCG
    install hit Calamares' 10-second Btrfs mount timeout once. Live shutdown
    also sometimes hangs in TCG. Keep the failing screenshots and logs.
 3. Check WinBoat, Bazaar and Packages on a real installation. Direct Windows
