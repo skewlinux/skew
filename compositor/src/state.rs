@@ -929,6 +929,7 @@ impl Skew {
         self.config_error = None;
         self.config_stamp = config_stamp(&self.config);
         self.set_output_scale(self.config.scale);
+        crate::drm::apply_pointer_config(self);
         self.apply_all_decorations();
         self.apply_layout();
         // `general.mode` edited in the file (by hand or by skew-settingsd) is a

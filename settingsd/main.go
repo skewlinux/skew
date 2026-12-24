@@ -171,6 +171,12 @@ func parseCLIValue(set Setting, raw string) (any, error) {
 			return nil, fmt.Errorf("%s: expected a number", set.Key)
 		}
 		return f, nil
+	case KindBool:
+		b, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, fmt.Errorf("%s: expected true or false", set.Key)
+		}
+		return b, nil
 	}
 	return raw, nil
 }

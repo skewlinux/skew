@@ -34,6 +34,7 @@
         <file>qml/control/RegionPage.qml</file>
         <file>qml/control/DateTimePage.qml</file>
         <file>qml/control/AboutPage.qml</file>
+        <file>qml/control/MousePage.qml</file>
     </qresource>
     <qresource prefix="/branding">
         <file alias="skew-bird.svg">../branding/svg/skew-bird.svg</file>

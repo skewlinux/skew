@@ -45,6 +45,32 @@ pub struct KeyboardConfig {
     pub repeat_delay: i32,
 }
 
+/// Mouse and touchpad settings (`[input.mouse]`, `[input.touchpad]`), applied
+/// to every libinput device that supports them (see `drm::apply_pointer_config`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PointerConfig {
+    /// libinput acceleration speed, -1.0 (slow) ..= 1.0 (fast).
+    pub mouse_speed: f64,
+    pub mouse_natural_scroll: bool,
+    pub touchpad_speed: f64,
+    pub touchpad_natural_scroll: bool,
+    pub tap_to_click: bool,
+    pub disable_while_typing: bool,
+}
+
+impl Default for PointerConfig {
+    fn default() -> Self {
+        Self {
+            mouse_speed: 0.0,
+            mouse_natural_scroll: false,
+            touchpad_speed: 0.0,
+            touchpad_natural_scroll: true,
+            tap_to_click: true,
+            disable_while_typing: true,
+        }
+    }
+}
+
 impl Default for KeyboardConfig {
     fn default() -> Self {
         Self {
@@ -86,6 +112,7 @@ pub struct Config {
     /// window positions do not depend on it.
     pub border_width: i32,
     pub keyboard: KeyboardConfig,
+    pub pointer: PointerConfig,
     /// Start Xwayland for X11 apps (read at startup only).
     pub xwayland: bool,
     /// Output scale factor, 0.5..=4.0 (fractional values allowed). Applied live.
@@ -110,6 +137,7 @@ impl Default for Config {
             tiling: TilingParams::default(),
             border_width: crate::border::DEFAULT_WIDTH,
             keyboard: KeyboardConfig::default(),
+            pointer: PointerConfig::default(),
             xwayland: true,
             scale: 1.0,
             path: None,
@@ -168,6 +196,26 @@ struct KeybindingsSection {
 struct InputSection {
     #[serde(default)]
     keyboard: KeyboardSection,
+    #[serde(default)]
+    mouse: MouseSection,
+    #[serde(default)]
+    touchpad: TouchpadSection,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MouseSection {
+    speed: Option<f64>,
+    natural_scroll: Option<bool>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TouchpadSection {
+    speed: Option<f64>,
+    natural_scroll: Option<bool>,
+    tap_to_click: Option<bool>,
+    disable_while_typing: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -408,6 +456,27 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
         c.binds.push((combo, cmd.to_string()));
     }
 
+    let (m, t, dp) = (
+        &file.input.mouse,
+        &file.input.touchpad,
+        PointerConfig::default(),
+    );
+    c.pointer = PointerConfig {
+        mouse_speed: m.speed.unwrap_or(dp.mouse_speed),
+        mouse_natural_scroll: m.natural_scroll.unwrap_or(dp.mouse_natural_scroll),
+        touchpad_speed: t.speed.unwrap_or(dp.touchpad_speed),
+        touchpad_natural_scroll: t.natural_scroll.unwrap_or(dp.touchpad_natural_scroll),
+        tap_to_click: t.tap_to_click.unwrap_or(dp.tap_to_click),
+        disable_while_typing: t.disable_while_typing.unwrap_or(dp.disable_while_typing),
+    };
+    if !(-1.0..=1.0).contains(&c.pointer.mouse_speed)
+        || !(-1.0..=1.0).contains(&c.pointer.touchpad_speed)
+    {
+        return Err(format!(
+            "{where_}: input.mouse/touchpad speed must be -1.0..=1.0"
+        ));
+    }
+
     let k = file.input.keyboard;
     let d = KeyboardConfig::default();
     c.keyboard = KeyboardConfig {
@@ -458,6 +527,18 @@ mod tests {
 
     fn cli(a: &[&str]) -> Result<CliArgs, String> {
         CliArgs::parse(a.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn pointer_settings() {
+        let none = CliArgs::default();
+        let d = resolve(None, None, &none).unwrap().pointer;
+        assert!(d.tap_to_click && d.touchpad_natural_scroll && !d.mouse_natural_scroll);
+        let text = "[input.mouse]\nspeed = -0.5\nnatural_scroll = true\n[input.touchpad]\ntap_to_click = false\n";
+        let p = resolve(Some(text), None, &none).unwrap().pointer;
+        assert_eq!(p.mouse_speed, -0.5);
+        assert!(p.mouse_natural_scroll && !p.tap_to_click && p.disable_while_typing);
+        assert!(resolve(Some("[input.mouse]\nspeed = 2.0\n"), None, &none).is_err());
     }
 
     #[test]

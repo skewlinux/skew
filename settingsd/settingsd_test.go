@@ -106,3 +106,29 @@ func TestStoreSeedsFromSystemFileAndRefusesUnsafeEdits(t *testing.T) {
 		t.Fatalf("file changed after a refused edit:\n%s", b)
 	}
 }
+
+func TestBoolSettingsRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	s := Store{Path: filepath.Join(dir, "compositor.toml"), SeedPath: filepath.Join(dir, "none.toml")}
+	all, err := s.All()
+	if err != nil || all["input.touchpad.tap_to_click"] != true || all["input.mouse.natural_scroll"] != false {
+		t.Fatalf("defaults: %v %v", all, err)
+	}
+	if _, err := s.Set("input.touchpad.tap_to_click", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Set("input.mouse.speed", -0.5); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(s.Path)
+	if !strings.Contains(string(b), "[input.touchpad]\ntap_to_click = false") || !strings.Contains(string(b), "speed = -0.5") {
+		t.Fatalf("file:\n%s", b)
+	}
+	all, _ = s.All()
+	if all["input.touchpad.tap_to_click"] != false || all["input.mouse.speed"] != -0.5 {
+		t.Fatalf("read back: %v", all)
+	}
+	if _, err := s.Set("input.touchpad.tap_to_click", "yes"); err == nil {
+		t.Fatal("a string was accepted for a bool")
+	}
+}

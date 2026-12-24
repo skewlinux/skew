@@ -78,6 +78,9 @@ type SceneEntry = (
 
 pub struct Backend {
     session: LibSeatSession,
+    /// Connected libinput devices, so mouse/touchpad settings can be applied
+    /// again when the config changes (see `apply_pointer_config`).
+    input_devices: Vec<smithay::reexports::input::Device>,
     /// What `render_frame` may put on display planes directly (see `frame_flags`).
     frame_flags: FrameFlags,
     /// Repaint the whole frame whenever anything on screen changed, instead
@@ -161,6 +164,7 @@ pub fn init(
 
     let backend: Shared = Rc::new(RefCell::new(Backend {
         session,
+        input_devices: Vec::new(),
         frame_flags,
         full_repaint,
         node,
@@ -171,9 +175,23 @@ pub fn init(
     }));
     let handle = event_loop.handle();
 
+    let devices = backend.clone();
     handle.insert_source(
         LibinputInputBackend::new(libinput.clone()),
-        |event, _, state| state.process_input_event(event),
+        move |event, _, state| {
+            match &event {
+                smithay::backend::input::InputEvent::DeviceAdded { device } => {
+                    let mut device = device.clone();
+                    apply_to_device(&mut device, &state.config.pointer);
+                    devices.borrow_mut().input_devices.push(device);
+                }
+                smithay::backend::input::InputEvent::DeviceRemoved { device } => {
+                    devices.borrow_mut().input_devices.retain(|d| d != device);
+                }
+                _ => {}
+            }
+            state.process_input_event(event)
+        },
     )?;
 
     let b = backend.clone();
@@ -270,6 +288,53 @@ fn full_repaint(virtual_gpu: bool, env: Option<&str>) -> bool {
         Some("on" | "1" | "true") => true,
         Some("off" | "0" | "false") => false,
         _ => virtual_gpu,
+    }
+}
+
+/// Applies mouse/touchpad settings to one libinput device. Touchpads are the
+/// devices with tapping; each option is set only where the device has it, and
+/// a device refusing a value is logged, not fatal.
+fn apply_to_device(
+    device: &mut smithay::reexports::input::Device,
+    p: &crate::config::PointerConfig,
+) {
+    use smithay::reexports::input::DeviceCapability;
+    if !device.has_capability(DeviceCapability::Pointer) {
+        return;
+    }
+    let touchpad = device.config_tap_finger_count() > 0;
+    let (speed, natural) = if touchpad {
+        (p.touchpad_speed, p.touchpad_natural_scroll)
+    } else {
+        (p.mouse_speed, p.mouse_natural_scroll)
+    };
+    let name = device.name().to_string();
+    if device.config_accel_is_available() {
+        if let Err(e) = device.config_accel_set_speed(speed) {
+            tracing::warn!(%name, ?e, "pointer speed not applied");
+        }
+    }
+    if device.config_scroll_has_natural_scroll() {
+        let _ = device.config_scroll_set_natural_scroll_enabled(natural);
+    }
+    if touchpad {
+        let _ = device.config_tap_set_enabled(p.tap_to_click);
+        if device.config_dwt_is_available() {
+            let _ = device.config_dwt_set_enabled(p.disable_while_typing);
+        }
+    }
+    tracing::info!(%name, touchpad, speed, natural, "pointer settings applied");
+}
+
+/// Applies the current mouse/touchpad settings to every connected device
+/// (after a config reload). No-op on the nested and headless backends.
+pub fn apply_pointer_config(state: &mut Skew) {
+    let Some(backend) = state.drm.clone() else {
+        return;
+    };
+    let pointer = state.config.pointer;
+    for device in backend.borrow_mut().input_devices.iter_mut() {
+        apply_to_device(device, &pointer);
     }
 }
 

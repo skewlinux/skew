@@ -14,6 +14,7 @@ const (
 	KindString Kind = "string" // string matching Pattern
 	KindInt    Kind = "int"    // int64 in [Min, Max]
 	KindFloat  Kind = "float"  // float64 in [Min, Max]
+	KindBool   Kind = "bool"   // true or false
 )
 
 // Setting describes one key of compositor.toml that skew-settingsd may change.
@@ -53,6 +54,12 @@ var schema = []Setting{
 	{Key: "input.keyboard.options", Kind: KindString, Pattern: xkbOpts, Default: ""},
 	{Key: "input.keyboard.repeat_rate", Kind: KindInt, Min: 1, Max: 100, Default: int64(25)},
 	{Key: "input.keyboard.repeat_delay", Kind: KindInt, Min: 100, Max: 2000, Default: int64(200)},
+	{Key: "input.mouse.speed", Kind: KindFloat, Min: -1.0, Max: 1.0, Default: 0.0},
+	{Key: "input.mouse.natural_scroll", Kind: KindBool, Default: false},
+	{Key: "input.touchpad.speed", Kind: KindFloat, Min: -1.0, Max: 1.0, Default: 0.0},
+	{Key: "input.touchpad.natural_scroll", Kind: KindBool, Default: true},
+	{Key: "input.touchpad.tap_to_click", Kind: KindBool, Default: true},
+	{Key: "input.touchpad.disable_while_typing", Kind: KindBool, Default: true},
 	{Key: "layout.outer_gap", Kind: KindInt, Min: 0, Max: 200, Default: int64(8)},
 	{Key: "layout.inner_gap", Kind: KindInt, Min: 0, Max: 200, Default: int64(8)},
 	{Key: "layout.border_width", Kind: KindInt, Min: 0, Max: 32, Default: int64(2)},
@@ -105,6 +112,12 @@ func (s Setting) Normalize(v any) (any, error) {
 			return int64(f), nil
 		}
 		return f, nil
+	case KindBool:
+		b, ok := v.(bool)
+		if !ok {
+			return nil, fmt.Errorf("%s: expected true or false", s.Key)
+		}
+		return b, nil
 	}
 	return nil, fmt.Errorf("%s: unknown kind", s.Key)
 }
@@ -138,6 +151,8 @@ func Literal(v any) string {
 	switch x := v.(type) {
 	case string:
 		return `"` + x + `"`
+	case bool:
+		return fmt.Sprintf("%t", x)
 	case int64:
 		return fmt.Sprintf("%d", x)
 	case float64:

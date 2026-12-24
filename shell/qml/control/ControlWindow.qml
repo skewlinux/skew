@@ -24,6 +24,7 @@ Window {
         { key: "appearance", label: "Appearance",   source: "AppearancePage.qml" },
         { key: "desktop",    label: "Desktop",      source: "DesktopPage.qml" },
         { key: "keyboard",   label: "Keyboard",     source: "KeyboardPage.qml" },
+        { key: "mouse",      label: "Mouse & Touchpad", source: "MousePage.qml" },
         { key: "apps",       label: "Default Apps", source: "DefaultAppsPage.qml" },
         { key: "users",      label: "Users",        source: "UsersPage.qml" },
         { key: "region",     label: "Region & Language", source: "RegionPage.qml" },

@@ -45,3 +45,15 @@ options = ""        # e.g. "grp:alt_shift_toggle,caps:escape"
 model = ""
 repeat_rate = 25    # 1..=100 per second
 repeat_delay = 200  # 100..=2000 ms
+
+# Mouse and touchpad (Skew Control > Mouse & Touchpad). Speed is libinput's
+# acceleration speed, -1.0 (slow) ..= 1.0 (fast).
+[input.mouse]
+speed = 0.0
+natural_scroll = false
+
+[input.touchpad]
+speed = 0.0
+natural_scroll = true
+tap_to_click = true
+disable_while_typing = true
