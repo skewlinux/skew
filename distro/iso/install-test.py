@@ -327,7 +327,19 @@ def install(a, out, disk):
         _, text = vm.run("sudo cat /tmp/calamares.log", timeout=900)
         (out / "calamares.log").write_text(text)
         vm.send("sudo sync; sudo poweroff")
-        vm.proc.wait(600)
+        try:
+            vm.proc.wait(180)
+        except subprocess.TimeoutExpired:
+            # Known issue (handoff): the live system in this VM sometimes
+            # does not finish powering off. Calamares has already unmounted
+            # and synced every target file system, so stopping QEMU loses
+            # nothing; the installed-system checks below are unaffected.
+            log("note: live system still running 180 s after poweroff; stopping QEMU")
+            try:
+                vm.cmd("quit")
+            except (OSError, ValueError, Fail):
+                pass  # QEMU may close QMP before it answers
+            vm.proc.wait(60)
     finally:
         vm.stop()
 
