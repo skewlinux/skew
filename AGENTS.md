@@ -30,7 +30,9 @@ is outdated. Correct discrepancies when encountered.
 - Never commit secrets, credentials or private keys.
 - Do not modify the host operating system unnecessarily.
 - Test operating system changes in isolated environments.
-- Do not push commits or publish releases without permission.
+- Act as project manager. Commit and push verified changes, run candidate builds,
+  and manage package releases without asking for routine approval.
+- Report release blockers and notify the owner before the first public v1 deploy.
 
 ## Code quality
 
