@@ -133,8 +133,8 @@ important to the user.
 - Status: M0–M6 done (M5 = `skew-shell` v0: `Super+Esc` system menu,
   `Super+Space` search, Classic/Modern/Tiling modes, component gallery);
   M6 done (Skew Control, skew-settingsd, Theme1, notifications, portal
-  Settings backend, screencopy); M7–M9 done (built: installer/ISO, Studio + `skew` CLI,
-  Skew Play; tested at M10); M10 (Skew Bridge, Install tab) in progress (`.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
+  Settings backend, screencopy); M7 built, not fully verified (GRUB snapshot boot never passed);
+  M8–M9 done (built: Studio + `skew` CLI, Skew Play; tested at M10); M10 (Skew Bridge, Install tab) in progress (`.github/handoff.md`). Theme file: `~/.config/skew/theme.forma.toml`.
 - Build and test:
 
   ```bash

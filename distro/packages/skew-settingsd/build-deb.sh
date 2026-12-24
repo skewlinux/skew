@@ -16,7 +16,7 @@ PKG=$(mktemp -d)
 trap 'rm -rf "$PKG"' EXIT
 
 mkdir -p "$PKG/usr/bin" "$PKG/DEBIAN"
-(cd "$ROOT/settingsd" && CGO_ENABLED=0 go build -trimpath -ldflags=-s -o "$PKG/usr/bin/skew-settingsd" .)
+(cd "$ROOT/settingsd" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags=-s -o "$PKG/usr/bin/skew-settingsd" .)
 install -Dm 644 "$SESSION/dbus/org.skewlinux.Settings1.service" \
   "$PKG/usr/share/dbus-1/services/org.skewlinux.Settings1.service"
 skew_fix_modes "$PKG"

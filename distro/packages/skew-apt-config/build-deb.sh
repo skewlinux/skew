@@ -12,9 +12,12 @@ trap 'rm -rf "$PKG"' EXIT
 
 install -Dm 644 "$ROOT/distro/apt/skew-backports.sources" "$PKG/etc/apt/sources.list.d/skew-backports.sources"
 install -Dm 644 "$ROOT/distro/apt/skew-backports.pref" "$PKG/etc/apt/preferences.d/skew-backports.pref"
-find "$PKG/etc" -type d -exec chmod 755 {} +   # skew_fix_modes only covers usr/
+install -Dm 644 "$ROOT/distro/apt/skew.sources" "$PKG/etc/apt/sources.list.d/skew.sources"
+install -Dm 644 "$ROOT/distro/apt/skew-archive-keyring.asc" "$PKG/usr/share/keyrings/skew-archive-keyring.asc"
+find "$PKG/etc" "$PKG/usr" -type d -exec chmod 755 {} +
 
 mkdir -p "$PKG/DEBIAN"
-printf '%s\n' /etc/apt/sources.list.d/skew-backports.sources /etc/apt/preferences.d/skew-backports.pref > "$PKG/DEBIAN/conffiles"
+printf '%s\n' /etc/apt/sources.list.d/skew-backports.sources /etc/apt/preferences.d/skew-backports.pref \
+  /etc/apt/sources.list.d/skew.sources > "$PKG/DEBIAN/conffiles"
 skew_render_control "$HERE/debian/control" "$PKG/DEBIAN/control" "$VERSION" "all" ""
 skew_build_deb "$PKG" "$OUT" "skew-apt-config_${VERSION}_all"

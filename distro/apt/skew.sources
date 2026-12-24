@@ -1,0 +1,8 @@
+# The Skew Linux package archive (skew-compositor, skew-shell, ...), served by
+# skewlinux/skew-mirror. Installed by skew-apt-config. The key is shipped with
+# this package; apt reads an armored key directly when its name ends in .asc.
+Types: deb
+URIs: https://mirror.skewlinux.dev/
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/skew-archive-keyring.asc

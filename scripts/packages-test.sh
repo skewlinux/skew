@@ -42,7 +42,8 @@ expected_files() {
       etc/grub.d/15_skew_snapshots usr/lib/systemd/system/skew-snapshot-menu.path \
       usr/lib/skew/skew-snapshot-menu-update ;;
     skew-apt-config) printf '%s\n' etc/apt/sources.list.d/skew-backports.sources \
-      etc/apt/preferences.d/skew-backports.pref ;;
+      etc/apt/preferences.d/skew-backports.pref etc/apt/sources.list.d/skew.sources \
+      usr/share/keyrings/skew-archive-keyring.asc ;;
     skew-play) printf '%s\n' usr/lib/os-session-select usr/bin/steamos-session-select \
       usr/bin/gamescope-session-plus usr/share/gamescope-session-plus/sessions.d/steam \
       usr/bin/steamos-polkit-helpers/steamos-update ;;
