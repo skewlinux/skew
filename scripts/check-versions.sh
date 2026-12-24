@@ -40,7 +40,9 @@ while read -r name _arch script; do
     status="never released"
   elif [ "$last" = "$name-$version" ]; then
     # shellcheck disable=SC2046 # word splitting of the path list is intended
-    if git diff --quiet "$last" HEAD -- $(paths "$name"); then
+    # -I: the dev-version line added to every build script (ISO builds
+    # only; a release build's version is unchanged) is not a package change.
+    if git diff --quiet -I 'SKEW_VERSION_SUFFIX' -I '^VERSION=\$\(cat "\$HERE/VERSION"\)$' "$last" HEAD -- $(paths "$name"); then
       status="released, unchanged"
     else
       status="CHANGED since $last but VERSION is still $version: bump it"
