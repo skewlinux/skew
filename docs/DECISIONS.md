@@ -55,6 +55,13 @@ WinBoat (MIT, beta ~0.9 in early 2026) runs Windows in a container (dockur/windo
 via Docker or Podman and shows apps through FreeRDP RemoteApp. We integrate through
 an adapter so WinApps can replace it if WinBoat stalls. No Windows images shipped;
 user supplies the licence. Podman mode had no USB passthrough at 0.9; no GPU passthrough.
+2026-12-24 (owner): WinBoat is an optional install from the Install tab of
+Super+Space search, with **Docker** (USB passthrough; Podman has none in 0.9).
+`skew-get` installs docker.io, docker-compose (Compose v2 plugin) and
+freerdp3-x11 from Debian and WinBoat's GitHub .deb at a **pinned version and
+SHA-256** (a WinBoat release needs a Skew update), and adds the user to the
+docker group. The same tab offers Packages (`skew-packages`, PackageKit) and
+App Store (Bazaar, io.github.kolunmi.Bazaar, from Flathub).
 
 ## D-010 Project trust for `skew.toml` — Proposed
 Project commands, services and secret access run only after explicit, per-project,

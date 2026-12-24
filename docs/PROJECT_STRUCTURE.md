@@ -64,6 +64,9 @@ shell/                     `skew-shell` (Qt6/QML + C++ Wayland/Forma backend), `
   control.qrc, data/       Skew Control resources and .desktop entry
   src/studio/              Skew Studio: main, StudioController (runs `skew`), StudioOutput (parsing)
   qml/studio/, studio.qrc  Skew Studio window, project page and dialog (D-027)
+  src/packages/            Skew Packages: main, PackagesClient (PackageKit search/install/remove)
+  qml/packages/, packages.qrc  Skew Packages window
+  data/skew-get            root helper for the Install tab (WinBoat, Bazaar; pkexec, org.skewlinux.get)
   CMakeLists.txt           Qt6/CMake build (`LayerShellQt >= 6.0` or `Qt6::WaylandClientPrivate` fallback)
   src/                     FormaTokens, FormaSpring, SkewShellClient, LayerWindow, WaylandLayerShellPlugin, models
   qml/components/          13 shared `Forma*.qml` UI components, plus `AppIcon.qml`

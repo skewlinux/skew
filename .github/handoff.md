@@ -67,7 +67,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Existing minor compositor gaps: sliding-out workspace snapshots hold surfaces without frames; clipboard bridge only grants focused X11 client; IPC debug socket reads can block up to 500 ms on misbehaving clients.
 
 ## Planned
-- **M10–M11**: Skew Bridge (WinBoat), Skew icon theme following the active theme (M11, owner request).
+- **M10 (Skew Bridge)**: **In progress** (D-009). Install tab in Super+Space search: Windows Apps (WinBoat: `shell/data/skew-get winboat` via pkexec installs docker.io, docker-compose, freerdp3-x11 and WinBoat 0.9.2's .deb, SHA-256 pinned in skew-get, adds the user to docker), Packages (`skew-packages`, PackageKit; removal never takes dependents), App Store (`skew-get store`: flatpak, Flathub, io.github.kolunmi.Bazaar). Each entry opens the app once installed. Verified: shell builds in the trixie chroot, ctest packages-client, shell-smoke-test 16/16 (dry run reaches each entry). Not verified: skew-get on a real system, skew-packages against packagekitd. Not done: launcher integration (Windows apps as search entries). The system menu's gaming section is one row now.
+- **M11**: Skew icon theme following the active theme (owner request).
 - **v1.0**: First public release (`deploy` branch → amd64 + arm64 ISOs; warn owner before first deploy for Vercel mirror). **v2.0**: Skew Code (`skew-code` repo).
 
 ## Changed files (`bd5b9bf`, M5 Units 2–4 + docs)

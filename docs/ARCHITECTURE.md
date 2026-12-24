@@ -152,5 +152,5 @@ grub-btrfs for snapshots and rollback; Flatpak (Flathub) for apps.
 
 ## 7. Optional subsystems
 - **Skew Play** — SteamOS gaming mode in gamescope, switched to and from in one login; skew-play package, installer "Gaming" step (D-008, D-029) **[impl]**.
-- **Skew Bridge** — WinBoat integration (D-009) **[planned M10]**.
+- **Skew Bridge** — WinBoat integration (D-009): optional install from the Install tab of Super+Space search (`skew-get`, Docker, pinned WinBoat) **[partial M10]**; launcher integration planned.
 - **Skew Studio** — `.skew/project.toml` projects with hash-pinned trust (D-010, D-024). `skew` CLI v0 and Studio UI `skew-studio`, a front end of the CLI (D-027) **[impl]**.
