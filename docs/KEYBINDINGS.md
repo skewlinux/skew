@@ -53,7 +53,7 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Super+Right-drag | resize a floating window from the nearest corner |
 | Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
 
-Gaming mode deliberately has no direct shortcut (owner decision); it is entered only from the Super+Escape system menu or Super+Space search.
+Gaming mode deliberately has no direct shortcut, so it is never entered by accident; it is entered only from the Super+Escape system menu or Super+Space search.
 
 Not yet bound: Super+K key help,
 Super+J split toggle, Super+P pseudo, Shift/Alt+F11 fullscreen,

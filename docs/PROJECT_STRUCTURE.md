@@ -97,8 +97,8 @@ distro/session/            skew-session launcher, wayland-session entry, app def
                            backend file + routing config (portal/)
 docs/                      Architecture, decisions, roadmap, design, building
   plans/                    Proposals for future milestones (not implemented)
-.github/handoff.md         Current state for the next session
-AGENTS.md                  Permanent agent instructions
+.github/handoff.md         Current work status
+AGENTS.md                  Contributor rules and commands
 ```
 
 Planned top-level directories (create only when work starts): `services/` (Go),

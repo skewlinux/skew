@@ -7,15 +7,12 @@
 
 ### One system, every workflow.
 
-**Skew Linux** is a developer-focused Linux distribution built on Debian 13, with its
-own Wayland desktop, **Skew Desktop**. Offline-first, no accounts, no telemetry.
+**Skew Linux** is a Linux distribution built on Debian 13, with its own Wayland
+desktop, **Skew Desktop**. Offline-first, no accounts, no telemetry.
 
 ![Debian 13](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-native-FFB547)
-![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=white)
-![Status](https://img.shields.io/badge/status-early%20development-FFB547)
-
-[Quick start](#quick-start) · [Status](#status) · [Roadmap](docs/ROADMAP.md) · [Contributing](#contributing)
+![Status](https://img.shields.io/badge/status-pre--release-FFB547)
 
 </div>
 
@@ -24,153 +21,62 @@ own Wayland desktop, **Skew Desktop**. Offline-first, no accounts, no telemetry.
 ## Why Skew
 
 Most Linux desktops ask you to pick a lane: a floating desktop for browsing, a tiling
-manager for coding, a gaming session that is a different machine entirely. Skew takes
-the view that your machine should follow the work.
+manager for work, a gaming session that feels like a different machine. Skew takes
+the view that your machine should follow what you are doing.
 
-- **One desktop, three modes.** Classic, Modern and Tiling, switched at runtime with
-  your apps still running. Floating and tiling per workspace work today; the full
-  modes arrive with the shell.
+- **One desktop, three modes.** Classic, Modern and Tiling, switched at any time with
+  your apps still open.
 - **Offline first.** Nothing needs a network to work. No accounts, no sign-in, no
   telemetry. This is a design rule, not a setting.
-- **Modular.** Every part is a separate component with a clear boundary: the
-  compositor, the design tokens, the session, the boot splash. Replace what you don't
-  like.
-- **Configured by files.** Plain TOML is the source of truth. Edit it, and the desktop
-  reloads live. A GUI (Skew Control) and a `skew` CLI are planned on top of the same files.
-- **Built on Debian.** Stable base, familiar packages, and the Debian archive for
-  everything Skew doesn't ship itself.
+- **Gaming built in.** Gaming Mode is the SteamOS experience (Steam's console
+  interface), one menu entry away, and back to the desktop just as fast.
+- **Safe updates.** On Btrfs (the default), every update is preceded by a snapshot.
+  Roll back from Skew, or pick an older snapshot straight from the boot menu.
+- **Yours to shape.** Colours follow your wallpaper or a colour you pick, and
+  shortcuts come in familiar presets (Omarchy, Hyprland, Windows, macOS) or your own.
+- **Built on Debian.** A stable base and the whole Debian archive for everything Skew
+  doesn't ship itself.
 
 ## What's inside
 
-| Component | What it is | Status |
-|---|---|---|
-| **Skew Desktop** (`skew-compositor`) | Rust compositor on [Smithay](https://github.com/Smithay/smithay). Per-workspace floating and tiling, 9 workspaces, Xwayland, layer-shell | Working |
-| **Skew Forma** (`forma` crate) | Design system: colours generated from one seed, WCAG contrast enforced, spring motion | Working (colour and tokens); in progress (compositor effects) |
-| **Skew Play** | The SteamOS gaming-mode stack (Steam `-gamepadui` inside gamescope), not a custom UI | Planned |
-| **Skew Studio** | Project environments: toolchains, Podman services, `skew init/open/export` | Planned |
-| **Skew Bridge** | Guided WinBoat setup for Windows apps, with launcher integration | Planned |
-| **Skew Code** | Provider-independent AI coding agent with per-project memory, as a separate repo | Planned for v2.0 |
-
-Desktop modes are the heart of Skew Desktop. **Tiling** and **floating** layouts work today,
-per workspace. **Classic** and **Modern** are part of the planned shell (M5).
+| | |
+|---|---|
+| **Skew Desktop** | The desktop: windows, workspaces, panel, launcher, dock, search (`Super+Space`) and the system menu (`Super+Esc`) |
+| **Skew Control** | Settings: appearance, wallpaper, keyboard shortcuts, system updates |
+| **Skew Forma** | The design system behind every colour, corner and animation |
+| **Skew Play** | Gaming Mode, the SteamOS gaming stack |
+| **Skew Studio** | Project environments and the `skew` command |
+| **Skew Bridge** | Guided setup for running Windows apps (planned) |
 
 ## Status
 
-What is true today, checked against the [roadmap](docs/ROADMAP.md) and the code.
+Skew is in development and has not been released. The first public release is
+**v1.0**; there are no pre-releases.
 
-| Area | Status | Notes |
-|---|---|---|
-| Nested compositor, floating ↔ tiling switch | Working | Clients survive layout and workspace switches (automated smoke test) |
-| Workspaces | Working | 9 workspaces, one shown per output |
-| Keyboard shortcut presets | Working | Several presets plus custom bindings ([KEYBINDINGS.md](docs/KEYBINDINGS.md)) |
-| Live config and theme reload | Working | TOML config, custom bindings, background follows the theme |
-| Tiled window frames | Working | Theme-coloured borders, rounded corners and soft shadows, clipped content |
-| Xwayland, layer-shell, cursor themes | Working | X11 apps via Xwayland; layer-shell surfaces; xcursor themes |
-| DRM/KMS session with greetd and VT switching | Working in a VM | Tested on virtio-gpu in a Debian 13 VM. Real GPUs and multi-monitor not yet tested |
-| Plymouth boot splash | Working | `skew-plymouth-theme` package ([D-014](docs/DECISIONS.md)) |
-| Animations | In progress | Layout motion and open fade work; close and workspace-switch animations next (M4) |
-| Shell: panel, launcher, dock, system menu | Planned | QML shell, Super+Esc menu, Super+Space search (M5) |
-| Classic and Modern modes | Planned | Runtime mode switch lands with the shell (M5) |
-| Skew Control settings app | Planned | Appearance and Keyboard pages (M6) |
-| Bootable ISO and installer | Planned | live-build ISO, Calamares installer, Btrfs snapshots (M7) |
-| Skew's own APT repository and updates | Planned | Signed mirror, `apt upgrade` for every Skew component (M7) |
-| Skew Play (gaming mode) | Planned | Boot to gaming mode and back (M9) |
-| First public release | Planned | v1.0. There are no releases yet |
+| Area | Status |
+|---|---|
+| Desktop, shell and the three modes | Working |
+| Skew Control and desktop services | Working |
+| Installer, live ISO, snapshots and rollback | Working in virtual machines; final checks in progress |
+| Skew Studio and the `skew` command | In progress |
+| Gaming Mode | In progress |
+| Skew Bridge | Planned |
+| Skew icon theme | Planned |
 
-## Quick start
+Real hardware coverage (GPUs, laptops, multi-monitor) is still limited. See the
+[roadmap](docs/ROADMAP.md) for what comes next.
 
-Skew Desktop runs today as a **nested** compositor inside another desktop. You need
-Debian 13 or Ubuntu 24.04 and [rustup](https://rustup.rs) (Rust stable 1.80 or newer).
+## Documentation
 
-```bash
-# Build dependencies
-sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev \
-  libxkbcommon-x11-0 libudev-dev libinput-dev libgbm-dev libseat-dev libegl-dev \
-  libgles2-mesa-dev libgl1-mesa-dri
-
-# A terminal to start inside the compositor
-sudo apt install foot
-
-# Get the code and run it nested
-git clone https://github.com/skewlinux/skew && cd skew
-cargo run -- --modifier alt -c foot
-```
-
-Use `--modifier alt` when your host desktop grabs the Super key. Inside the nested
-session, control the compositor with:
-
-```bash
-target/debug/skew-compositor msg state
-target/debug/skew-compositor msg layout tiling
-```
-
-Checks used during development:
-
-```bash
-cargo fmt --all --check && cargo clippy --workspace -- -D warnings
-cargo test --workspace
-./scripts/nested-smoke-test.sh     # runtime test: Xvfb, foot, weston-terminal (+ xdotool)
-./scripts/headless-smoke-test.sh   # no X/GPU: headless backend, two outputs
-```
-
-The full guide, including the headless backend and the Debian 13 test VM, is in
-[docs/BUILDING.md](docs/BUILDING.md).
-
-## How it's built
-
-| Piece | Where | Notes |
-|---|---|---|
-| Compositor | `compositor/` | Rust, Smithay. Floating and tiling policies behind one compositor |
-| Design tokens | `forma/` | Single source of truth for colour, shape, spacing, motion |
-| Boot splash | `distro/plymouth/` | Pre-rendered frames, amber by design |
-| Test VM and image | `distro/image/` | Debian 13 with greetd |
-| Branding | `branding/` | Canonical SVGs. Never redrawn, only recoloured by theme |
-
-The exact layout is documented in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md).
-Architecture lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the reasoning behind
-each choice in [docs/DECISIONS.md](docs/DECISIONS.md). Skew Forma is specified in
-[docs/DESIGN.md](docs/DESIGN.md).
-
-## Roadmap
-
-Milestones are small and each one ends in something you can test. The desktop
-architecture comes before the visuals, packaging and optional apps.
-
-| Milestone | Scope | Status |
-|---|---|---|
-| M0 | Repository, docs, agent instructions | Done |
-| M1 | Nested compositor, floating ↔ tiling | Done |
-| M2 | Config, Xwayland, layer-shell, input, scaling | Done |
-| M3 | Real session: DRM/KMS, libinput, greetd | Done (VM-tested) |
-| M4 | Forma in the compositor | In progress |
-| M5 | Shell v0 and desktop modes | Planned |
-| M6 | Services and Skew Control | Planned |
-| M7 | Distribution: ISO, installer, APT, updates | Planned |
-| M8 | Skew Studio and the `skew` CLI | Planned |
-| M9 | Skew Play | Planned |
-| M10 | Skew Bridge | Planned |
-
-The full table, with exit criteria and risks, is in [docs/ROADMAP.md](docs/ROADMAP.md).
-
-## Contributing
-
-Before you start, read
-[AGENTS.md](AGENTS.md): it covers the rules every change follows, the build and test
-commands, and how work is handed over. The current state of work is in
-[.github/handoff.md](.github/handoff.md), and what has shipped is in
-[CHANGELOG.md](CHANGELOG.md).
-
-The short version:
-
-- Keep existing working functionality intact and add regression tests for fixed bugs.
-- Use the Forma tokens for every colour, radius and motion value. Never hardcode them.
-- Mark unfinished work as unfinished. Say what is verified, what compiles but is untested,
-  and what is only planned.
+- [Keyboard shortcuts](docs/KEYBINDINGS.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Design system](docs/DESIGN.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ---
 
 <div align="center">
 
-**Skew Linux** · formerly Veyra OS · built on Debian 13
+**Skew Linux** · built on Debian 13
 
 </div>

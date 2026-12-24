@@ -3,7 +3,7 @@
 Format: context → decision → consequences. Status: Accepted / Proposed / Superseded.
 
 ## D-001 Debian 13 stable + backports as base — Accepted
-Originally proposed: Fedora. Owner chose Debian.
+Fedora was considered; Debian was chosen.
 - Debian 13 (trixie) ships Qt 6.8.2 and the 6.12 kernel, which are good enough for a
   Wayland desktop. Kernel/Mesa/gamescope updates come from `trixie-backports`.
 - Testing/sid was rejected for the default: no timely security support, breaks often.
@@ -40,7 +40,7 @@ testable without a bus. Not a stable public API; D-Bus/Wayland protocols are.
 GUI and CLI edit the same files through `skew-settingsd`; credentials never in TOML.
 
 ## D-008 Gaming mode is the SteamOS gaming-mode stack — Accepted
-Owner requirement: Skew Play *is* the SteamOS gaming mode, not a custom UI.
+Requirement: Skew Play *is* the SteamOS gaming mode, not a custom UI.
 - Steam's `-gamepadui` (+ `-steamos3` flags) inside an embedded gamescope session,
   following the open-source `gamescope-session` / `gamescope-session-steam` design
   used by ChimeraOS and Bazzite.
@@ -68,15 +68,15 @@ typeface; icons are Material Symbols Rounded (Apache-2.0) restyled where needed.
 We take M3's principles and algorithms, not Google branding.
 
 ## D-012 Keyboard shortcut presets; Skew default = Omarchy — Accepted
-Owner requirement: presets for Omarchy, Hyprland, Windows, macOS, Skew and Custom,
-selectable at install and in settings; Skew's defaults are Omarchy's so the owner
-doesn't need to relearn them. Presets are data tables of `combo → IPC command`; custom
+Requirement: presets for Omarchy, Hyprland, Windows, macOS, Skew and Custom,
+selectable at install and in settings; Skew's defaults are Omarchy's, so
+Omarchy users don't need to relearn them. Presets are data tables of `combo → IPC command`; custom
 bindings layer over a preset in the same format. Unimplemented shortcuts stay unbound
 and are listed in docs/KEYBINDINGS.md. Omarchy changes its bindings over time; the
 table records the commit date it was checked against.
 
 ## D-013 Rename Veyra OS → Skew Linux — Accepted
-Owner decision (2026-12-23). Names: Skew Linux / Skew (distribution), skew (wordmark),
+Decided 2026-12-23. Names: Skew Linux / Skew (distribution), skew (wordmark),
 Skew Desktop, Skew Shell, Skew Forma, Skew Control, Skew Studio, Skew Bridge,
 Skew Play, `skew` CLI; D-Bus prefix `org.skewlinux.`. Canonical assets are the
 supplied SVGs in `branding/svg/` (never redrawn). Migration: the compositor still
@@ -97,7 +97,7 @@ first install so later user choices persist. Password prompts use a custom field
 cryptsetup/systemd wording to a short "Unlock <disk>" label.
 
 ## D-015 Personalisation is a core architecture feature — Accepted (design), Planned (implementation)
-Owner requirement: no fixed colour scheme. Three modes — palette from a custom
+Requirement: no fixed colour scheme. Three modes — palette from a custom
 wallpaper, user-picked colours, and handcrafted palettes for official wallpapers —
 produce one semantic token set consumed by everything Skew draws, with live
 propagation and transitions, enforced contrast, light/dark, persistence, previews
@@ -108,7 +108,7 @@ compositor colours (background) are still constants pending M4.
 
 ## D-016 Skew Code is a separate v2.0 project — Proposed
 
-Owner request: a native AI coding agent harness, planned for Skew Linux 2.0.0 and
+Goal: a native AI coding agent harness, planned for Skew Linux 2.0.0 and
 not part of v1 scope. It lives in its own `skew-code` repository so other
 distributions can use it; the command is `skew-code`, aliased to `skew code` on
 Skew, and packages come from the Skew APT mirror. The implementation details in
@@ -117,7 +117,7 @@ of Skew is Rust) is decided at kickoff.
 
 ## D-017 Floating windows get compositor-drawn title bars — Accepted
 
-Owner feedback: the client-drawn title bars of floating windows (foot, Qt's
+Problem: the client-drawn title bars of floating windows (foot, Qt's
 default decoration) were white and off-theme in Classic and Modern. Every client
 that binds xdg-decoration is now told to use server-side decorations; floating
 ones get a Forma title bar from the compositor (`compositor/src/decor.rs`), tiled
