@@ -30,8 +30,8 @@ folder to any static host. Nothing in it needs the Go server.
 Drop `.png`, `.jpg` or `.webp` files into `screenshots/`. The server reads that
 folder on every request, so the gallery updates without a restart. Files are
 ordered by name, and the caption comes from the name: `02-floating-vs-tiling.png`
-shows as "Floating vs tiling". The first image is shown large at the top of the
-page. See `screenshots/README.md`.
+shows as "Floating vs tiling". The first image is selected when the screenshot
+gallery opens. See `screenshots/README.md`.
 
 Use `-screenshots DIR` to read images from another directory.
 

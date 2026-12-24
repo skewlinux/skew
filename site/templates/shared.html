@@ -1,34 +1,50 @@
+{{define "arrow"}}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>{{end}}
+{{define "external"}}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg>{{end}}
+{{define "brand"}}
+<a class="brand" href="{{.}}./" aria-label="Skew Linux home">
+  <img src="{{.}}static/brand/skew-bird.svg" width="44" height="44" alt="">Skew Linux
+</a>
+{{end}}
+
+{{define "links"}}
+{{$base := ""}}{{if .}}{{$base = "../"}}{{end}}
+<ul>
+  <li><a href="{{$base}}./" {{if not .}}aria-current="page"{{end}}>Overview</a></li>
+  <li><a href="{{$base}}#modes">Desktop</a></li>
+  <li><a href="{{$base}}#screenshots">Screenshots</a></li>
+  <li><a href="{{$base}}wallpapers/" {{if eq . "Wallpapers"}}aria-current="page"{{end}}>Wallpapers</a></li>
+  <li><a href="{{$base}}guide/" {{if eq . "Guide"}}aria-current="page"{{end}}>Guide</a></li>
+</ul>
+{{end}}
+
 {{define "navigation"}}
-<header class="site-header">
+<header class="site-header dark">
   <div class="wrap bar">
-    <a class="brand" href="{{.}}./" aria-label="Skew Linux home">
-      <img src="{{.}}static/brand/skew-bird.svg" width="36" height="36" alt="">Skew Linux
+    {{if .}}{{template "brand" "../"}}{{else}}{{template "brand" ""}}{{end}}
+    <nav aria-label="Primary">{{template "links" .}}</nav>
+    <a class="github" href="https://github.com/skewlinux/skew" aria-label="Skew Linux on GitHub">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.37-.92-.89-1.17-.89-1.17-.72-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07C4.77 11.33 2.9 10.64 2.9 7.57c0-.88.31-1.6.82-2.16-.08-.2-.35-1.02.08-2.13 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.43 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.16 0 3.08-1.88 3.76-3.66 3.96.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span>GitHub</span>{{template "external"}}
     </a>
-    <nav aria-label="Primary">
-      <ul>
-        <li><a href="{{.}}#modes">Modes</a></li>
-        <li><a href="{{.}}#screenshots">Screenshots</a></li>
-        <li><a href="{{.}}wallpapers/">Wallpapers</a></li>
-        <li><a href="{{.}}guide/">Guide</a></li>
-        <li><a href="{{.}}#download">Download</a></li>
-      </ul>
-    </nav>
+    <details class="mobile-menu">
+      <summary aria-label="Navigation menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary>
+      <nav aria-label="Mobile">{{template "links" .}}</nav>
+    </details>
   </div>
 </header>
 {{end}}
 
 {{define "footer"}}
-<footer class="site-footer">
+<footer class="site-footer dark">
   <div class="wrap bar">
-    <div>
-      <h2>Contact Skew Linux</h2>
-      <a href="mailto:mmo@skewlinux.dev">mmo@skewlinux.dev</a>
-    </div>
+    {{template "brand" .}}
     <div class="resources">
+      <a href="{{.}}#download">Get Skew</a>
       <a href="{{.}}#status">Project status</a>
       <a href="https://github.com/skewlinux/skew">Source code</a>
       <a href="https://github.com/skewlinux/skew/issues">Report a bug</a>
     </div>
+    <a href="mailto:mmo@skewlinux.dev">mmo@skewlinux.dev</a>
   </div>
 </footer>
 {{end}}
@@ -41,10 +57,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · Skew Linux</title>
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e0e10">
 <link rel="icon" href="../static/brand/skew-bird.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../static/styles.css">
 </head>
 <body class="subpage">
 <a class="skip" href="#main">Skip to content</a>
-{{template "navigation" "../"}}
+{{template "navigation" .}}
 {{end}}

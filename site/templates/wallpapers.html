@@ -1,32 +1,32 @@
 {{template "subpage" "Wallpapers"}}
-<main id="main" class="wrap grid">
-  <header>
+<main id="main" class="wrap">
+  <header class="page-head">
     <p class="kicker">Skew Forma</p>
     <h1>Skew <span>wallpapers.</span></h1>
     <p>All 48 official wallpapers, ready for any desktop. Open a preview to see the full image or download the original 2720 × 1530 JPEG.</p>
     <div class="palette" id="colors" role="navigation" aria-label="Jump to a wallpaper color">
       {{range $family, $images := .Wallpapers}}
-      <a href="#{{$family}}">{{$family}} <span>{{len $images}}</span></a>
+      <a class="{{$family}}" href="#{{$family}}">{{$family}} <span>{{len $images}}</span></a>
       {{end}}
     </div>
   </header>
   {{range $family, $images := .Wallpapers}}
   <section class="collection" aria-labelledby="{{$family}}">
-    <header>
+    <header class="section-head">
       <h2 id="{{$family}}">{{$family}}</h2>
-      <a href="#colors">All colors</a>
+      <a href="#colors">All colors ↑</a>
     </header>
-    <div class="gallery wallpapers">
+    <div class="wallpapers">
       {{range $images}}
       <figure>
         <a href="../static/brand/{{.Slug}}.jpg"><img src="../static/brand/{{.Slug}}.jpg" alt="View {{.Name}} full size" width="2720" height="1530" loading="lazy" decoding="async"></a>
-        <figcaption>{{.Name}}<a href="../static/brand/{{.Slug}}.jpg" download aria-label="Download {{.Name}} JPEG">Download</a></figcaption>
+        <figcaption>{{.Name}}<a href="../static/brand/{{.Slug}}.jpg" download aria-label="Download {{.Name}} JPEG" title="Download JPEG"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></figcaption>
       </figure>
       {{end}}
     </div>
   </section>
   {{end}}
-  <section class="download">
+  <section class="panel instructions">
     <h2>Match your desktop to your wallpaper.</h2>
     <p>In Skew Control, open Appearance and choose a wallpaper. Select the wallpaper accent to carry its colors into your window borders and controls. You can also apply a downloaded image from the terminal in Skew.</p>
     <pre><code>skew-themed wallpaper "$HOME/Downloads/amber-orbs-bird-2.jpg"</code></pre>

@@ -3,231 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skew Linux: {{.Motto}}</title>
-<meta name="description" content="Skew Linux is a Debian 13 desktop for everyday use. Choose optional gaming packages, coding tools, both or neither. No accounts or telemetry.">
+<title>Skew Linux · {{.Motto}}</title>
+<meta name="description" content="Skew Linux pairs Debian 13 with a Wayland desktop for everyday use, development and gaming. Explore three desktop modes and try Skew from source.">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e10">
 <link rel="icon" href="static/brand/skew-bird.svg" type="image/svg+xml">
 <link rel="stylesheet" href="static/styles.css">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
-
 {{template "navigation" ""}}
 
 <main id="main">
-
-<section class="hero">
+<section class="hero dark" aria-labelledby="headline">
   <div class="wrap hero-wrap">
-    <p class="kicker">Debian 13 &nbsp;·&nbsp; Wayland</p>
-    <h1>One system,<br><span>every workflow.</span></h1>
-    <div class="hero-text">
-      <p class="lede">Skew Linux starts with an everyday desktop. Add gaming, coding tools or both. No account required, no telemetry.</p>
-      <p class="actions">
-        <a class="button" href="#modes">Explore the desktop <span aria-hidden="true">↓</span></a>
-        <a class="text-link" href="#packages">Preview install options</a>
-      </p>
+    <div class="intro">
+      <a class="release" href="#download">v1.0 in development</a>
+      <h1 id="headline">One system,<br><span>every workflow.</span></h1>
+      <p class="lede">Skew Linux is a Debian 13 desktop built on Wayland for everyday use, development, and gaming.</p>
+      <div class="actions">
+        <a class="button primary" href="guide/">Try Skew {{template "arrow"}}</a>
+        <a class="button" href="#modes">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>
+          Explore desktop
+        </a>
+      </div>
     </div>
+    <fieldset class="swatches">
+      <legend class="sr-only">Preview wallpaper and accent color</legend>
+      <label title="Amber"><input type="radio" name="theme" value="amber" aria-label="Amber" checked></label>
+      <label title="Sage"><input type="radio" name="theme" value="sage" aria-label="Sage"></label>
+      <label title="Ocean"><input type="radio" name="theme" value="ocean" aria-label="Ocean"></label>
+      <label title="Lavender"><input type="radio" name="theme" value="lavender" aria-label="Lavender"></label>
+      <label title="Rose"><input type="radio" name="theme" value="rose" aria-label="Rose"></label>
+      <a href="wallpapers/" aria-label="All wallpapers" title="All wallpapers">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/></svg>
+      </a>
+    </fieldset>
   </div>
 </section>
 
-
-<section class="section" id="modes" aria-labelledby="modes-title">
-  <div class="wrap grid">
+<section class="section dark" id="modes" aria-labelledby="modes-title">
+  <div class="wrap">
     <header class="section-head">
-      <p class="label">01</p>
       <h2 id="modes-title">One desktop, three modes.</h2>
+      <p class="note">Switch with <kbd>Super</kbd> + <kbd>Esc</kbd></p>
     </header>
-    <ol class="modes">
+    <ul class="modes">
       <li>
-        <div class="preview classic" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="preview classic" aria-hidden="true"><i></i><i></i><b></b></div>
         <h3>Classic</h3>
-        <p>A floating taskbar along the bottom, with a window strip and workspaces. Windows float where you put them.</p>
+        <p>Move windows freely and keep your apps and workspaces together on a floating taskbar.</p>
       </li>
       <li>
-        <div class="preview modern" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="preview modern" aria-hidden="true"><i></i><i></i><b></b></div>
         <h3>Modern</h3>
-        <p>A slim top bar and a floating dock, with floating windows and more expressive motion.</p>
+        <p>Keep an eye on the top bar and launch apps from a floating dock while your windows move freely.</p>
       </li>
       <li>
         <div class="preview tiling" aria-hidden="true"><i></i><i></i><i></i></div>
         <h3>Tiling</h3>
-        <p>Windows tile automatically, framed by a thin accent border, with a minimal status bar.</p>
+        <p>Let Skew arrange windows as you open them. A slim accent border tracks your active window.</p>
       </li>
-    </ol>
-    <p class="note">Press <kbd>Super</kbd> + <kbd>Esc</kbd> to switch modes in the system menu.</p>
+    </ul>
   </div>
 </section>
 
 <section class="section" id="packages" aria-labelledby="packages-title">
-  <div class="wrap grid">
-    <header class="section-head">
-      <p class="label">02</p>
+  <div class="wrap split">
+    <header>
+      <p class="kicker">Setup preview</p>
       <h2 id="packages-title">What goes on your desktop?</h2>
+      <p>Start with Skew Desktop. Pick the tools you want for gaming and coding, or leave both off. No account required, no telemetry.</p>
     </header>
-    <div class="keyboard">
-      <div>
-        <h3>Installer preview</h3>
-        <p>Every setup includes the same Skew desktop. The installer will let you pick either package group, combine them or skip both. Developer tools are optional.</p>
-        <p>Try the choices here to preview your setup.</p>
-      </div>
-      <fieldset class="packages">
-        <legend>Optional packages</legend>
-        <label>
-          <input type="checkbox" id="gaming">
-          <span><strong>Gaming</strong> Add SteamOS Gaming Mode with Steam and Gamescope. Play with a controller and switch back to your desktop when you’re done.</span>
-        </label>
-        <label>
-          <input type="checkbox" id="coding">
-          <span><strong>Coding</strong> Add developer tools for building and running projects locally.</span>
-        </label>
-        <p aria-live="polite">Skew Desktop<span class="with-gaming"> + Gaming</span><span class="with-coding"> + Coding</span></p>
-      </fieldset>
-    </div>
+    <fieldset class="panel packages">
+      <legend class="sr-only">Optional packages</legend>
+      <label>
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h10c3 0 4 3 5 11 0 4-2 5-5 2l-2-2H9l-2 2c-3 3-5 2-5-2C3 8 4 5 7 5Z"/><path d="M6 10h4M8 8v4m7-1h.1M18 9h.1"/></svg>
+        <span><strong>Gaming</strong>Play with a controller in Steam Gaming Mode with Gamescope.</span>
+        <input type="checkbox" id="gaming">
+      </label>
+      <label>
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+        <span><strong>Coding</strong>Manage local projects with Skew Studio and the <code>skew</code> command line.</span>
+        <input type="checkbox" id="coding">
+      </label>
+      <p aria-live="polite">Skew Desktop<span class="with-gaming"> + Gaming</span><span class="with-coding"> + Coding</span></p>
+    </fieldset>
   </div>
 </section>
 
 <section class="section" id="shortcuts" aria-labelledby="shortcuts-title">
-  <div class="wrap grid">
-    <header class="section-head">
-      <p class="label">03</p>
+  <div class="wrap split">
+    <header>
+      <p class="kicker">Keyboard presets</p>
       <h2 id="shortcuts-title">Keep your muscle memory.</h2>
+      <p>Compare shortcuts here. On the desktop, choose a preset under Keyboard in Skew Control.</p>
+      <a class="link" href="https://github.com/skewlinux/skew/blob/main/docs/KEYBINDINGS.md">All keyboard shortcuts {{template "external"}}</a>
     </header>
-    <div class="keyboard">
-      <div>
-        <h3>Which keys do you reach for?</h3>
-        <p>Pick a preset to preview its shortcuts. On the desktop, you can switch presets in Skew Control under Keyboard.</p>
-        <a href="https://github.com/skewlinux/skew/blob/main/docs/KEYBINDINGS.md">See all keyboard shortcuts</a>
-      </div>
-      <fieldset class="presets">
-        <legend>Shortcut preset</legend>
-        <input type="radio" name="preset" id="preset-skew" checked>
-        <label for="preset-skew">Skew</label>
-        <dl aria-label="Skew shortcuts">
-          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
-          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
-          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
-          <div><dt>Switch between floating and tiling</dt><dd><kbd>Super</kbd> + <kbd>L</kbd></dd></div>
-        </dl>
-        <input type="radio" name="preset" id="preset-windows">
-        <label for="preset-windows">Windows</label>
-        <dl aria-label="Windows shortcuts">
-          <div><dt>Open a terminal</dt><dd><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></dd></div>
-          <div><dt>Close a window</dt><dd><kbd>Alt</kbd> + <kbd>F4</kbd></dd></div>
-          <div><dt>Cycle through windows</dt><dd><kbd>Alt</kbd> + <kbd>Tab</kbd></dd></div>
-          <div><dt>Next workspace</dt><dd><kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
-        </dl>
-        <input type="radio" name="preset" id="preset-macos">
-        <label for="preset-macos">macOS</label>
-        <dl aria-label="macOS shortcuts">
-          <div><dt>Open a terminal</dt><dd><kbd>Cmd</kbd> + <kbd>Return</kbd></dd></div>
-          <div><dt>Close a window</dt><dd><kbd>Cmd</kbd> + <kbd>W</kbd></dd></div>
-          <div><dt>Search apps</dt><dd><kbd>Cmd</kbd> + <kbd>Space</kbd></dd></div>
-          <div><dt>Next workspace</dt><dd><kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
-        </dl>
-        <input type="radio" name="preset" id="preset-hyprland">
-        <label for="preset-hyprland">Hyprland</label>
-        <dl aria-label="Hyprland shortcuts">
-          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Q</kbd></dd></div>
-          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>C</kbd></dd></div>
-          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>R</kbd></dd></div>
-          <div><dt>Float the active window</dt><dd><kbd>Super</kbd> + <kbd>V</kbd></dd></div>
-        </dl>
-        <input type="radio" name="preset" id="preset-omarchy">
-        <label for="preset-omarchy">Omarchy</label>
-        <dl aria-label="Omarchy shortcuts">
-          <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
-          <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
-          <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
-          <div><dt>Next workspace</dt><dd><kbd>Super</kbd> + <kbd>Tab</kbd></dd></div>
-        </dl>
-      </fieldset>
-    </div>
+    <fieldset class="panel presets">
+      <legend class="sr-only">Shortcut preset</legend>
+      <input type="radio" name="preset" id="preset-skew" checked>
+      <label for="preset-skew">Skew</label>
+      <dl aria-label="Skew shortcuts">
+        <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+        <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+        <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+        <div><dt>Switch between floating and tiling</dt><dd><kbd>Super</kbd> + <kbd>L</kbd></dd></div>
+      </dl>
+      <input type="radio" name="preset" id="preset-windows">
+      <label for="preset-windows">Windows</label>
+      <dl aria-label="Windows shortcuts">
+        <div><dt>Open a terminal</dt><dd><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></dd></div>
+        <div><dt>Close a window</dt><dd><kbd>Alt</kbd> + <kbd>F4</kbd></dd></div>
+        <div><dt>Cycle through windows</dt><dd><kbd>Alt</kbd> + <kbd>Tab</kbd></dd></div>
+        <div><dt>Next workspace</dt><dd><kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+      </dl>
+      <input type="radio" name="preset" id="preset-macos">
+      <label for="preset-macos">macOS</label>
+      <dl aria-label="macOS shortcuts">
+        <div><dt>Open a terminal</dt><dd><kbd>Cmd</kbd> + <kbd>Return</kbd></dd></div>
+        <div><dt>Close a window</dt><dd><kbd>Cmd</kbd> + <kbd>W</kbd></dd></div>
+        <div><dt>Search apps</dt><dd><kbd>Cmd</kbd> + <kbd>Space</kbd></dd></div>
+        <div><dt>Next workspace</dt><dd><kbd>Ctrl</kbd> + <kbd>Right</kbd></dd></div>
+      </dl>
+      <input type="radio" name="preset" id="preset-hyprland">
+      <label for="preset-hyprland">Hyprland</label>
+      <dl aria-label="Hyprland shortcuts">
+        <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Q</kbd></dd></div>
+        <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>C</kbd></dd></div>
+        <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>R</kbd></dd></div>
+        <div><dt>Float the active window</dt><dd><kbd>Super</kbd> + <kbd>V</kbd></dd></div>
+      </dl>
+      <input type="radio" name="preset" id="preset-omarchy">
+      <label for="preset-omarchy">Omarchy</label>
+      <dl aria-label="Omarchy shortcuts">
+        <div><dt>Open a terminal</dt><dd><kbd>Super</kbd> + <kbd>Return</kbd></dd></div>
+        <div><dt>Close a window</dt><dd><kbd>Super</kbd> + <kbd>W</kbd></dd></div>
+        <div><dt>Search apps</dt><dd><kbd>Super</kbd> + <kbd>Space</kbd></dd></div>
+        <div><dt>Next workspace</dt><dd><kbd>Super</kbd> + <kbd>Tab</kbd></dd></div>
+      </dl>
+    </fieldset>
   </div>
 </section>
 
 <section class="section" id="screenshots" aria-labelledby="screenshots-title">
-  <div class="wrap grid">
+  <div class="wrap">
     <header class="section-head">
-      <p class="label">04</p>
       <h2 id="screenshots-title">Screenshots</h2>
+      <a class="link" href="wallpapers/">Browse all 48 wallpapers {{template "arrow"}}</a>
     </header>
-    <p class="note">Like the background? <a href="wallpapers/">Browse all 48 Skew wallpapers</a>.</p>
     {{with .Hero}}
-    <figure class="hero-shot">
-      <a href="{{.URL}}"><img src="{{.URL}}" alt="{{.Caption}}: the Skew desktop with its wallpaper and panel" width="1280" height="800" loading="lazy"></a>
-      <figcaption>{{.Caption}}</figcaption>
-    </figure>
-    {{end}}
-    {{if .Shots}}
-    <div class="gallery">
-      {{range .Shots}}
-      <figure>
-        <a href="{{.URL}}"><img src="{{.URL}}" alt="{{.Caption}}: a screenshot of the Skew desktop" width="1280" height="800" loading="lazy"></a>
-        <figcaption>{{.Caption}}</figcaption>
-      </figure>
+    <fieldset class="shots">
+      <legend class="sr-only">Choose a screenshot</legend>
+      <input type="radio" id="shot-main" name="shot" checked>
+      <label for="shot-main">{{.Caption}}</label>
+      {{template "screenshot" .}}
+      {{range $i, $shot := $.Shots}}
+      <input type="radio" id="shot-{{$i}}" name="shot">
+      <label for="shot-{{$i}}">{{.Caption}}</label>
+      {{template "screenshot" .}}
       {{end}}
-    </div>
-    {{else if not .Hero}}
+    </fieldset>
+    {{else}}
     <p class="note">No screenshots yet.</p>
     {{end}}
   </div>
 </section>
 
 <section class="section" id="status" aria-labelledby="status-title">
-  <div class="wrap grid">
+  <div class="wrap">
     <header class="section-head">
-      <p class="label">05</p>
-      <h2 id="status-title">What works today, and what is planned.</h2>
+      <h2 id="status-title">Project status</h2>
+      <a class="link" href="https://github.com/skewlinux/skew/blob/main/docs/ROADMAP.md">Full roadmap {{template "external"}}</a>
     </header>
     <div class="status">
       <div>
-        <h3>Works today</h3>
-        <ul class="ticks">
-          <li>Compositor with floating and tiling layouts, workspaces, X11 apps through Xwayland, and live config reload</li>
-          <li>Skew Forma theming: colours, shapes and motion come from one theme file</li>
-          <li>Classic, Modern and Tiling modes, with a system menu and search</li>
-          <li>Skew Control for appearance, desktop and keyboard settings</li>
-          <li>Notifications, screen capture and a portal settings backend</li>
-          <li>A live ISO that boots to Skew Desktop in a virtual machine</li>
+        <h3>Built and tested in virtual sessions</h3>
+        <ul>
+          <li>Floating and tiled windows, workspaces, and X11 apps through Xwayland</li>
+          <li>Skew Control, Forma themes, notifications, and screen capture</li>
+          <li>Live ISO installation, updates, and Btrfs rollback in a virtual machine</li>
         </ul>
-        <p class="note">Checked in nested sessions and a virtual machine. Not yet tested on real hardware.</p>
       </div>
       <div>
-        <h3>Planned</h3>
-        <ul class="ticks planned">
-          <li><a href="#packages">Optional gaming and coding packages</a> in the installer</li>
-          <li>APT repository, update manager and recovery</li>
-          <li><code>skew</code> command line tool and Skew Studio for project environments</li>
-          <li>Skew Play with SteamOS Gaming Mode</li>
-          <li>Skew Bridge: guided setup for WinBoat</li>
-          <li>v1.0, the first release</li>
+        <h3>Still in development</h3>
+        <ul>
+          <li>Hardware testing, including Steam Gaming Mode on a GPU</li>
+          <li>Windows app setup and launcher integration through Skew Bridge</li>
+          <li>The first public release, with amd64 and arm64 installer images</li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" id="download" aria-labelledby="download-title">
-  <div class="wrap grid">
-    <header class="section-head">
-      <p class="label">06</p>
-      <h2 id="download-title">v1.0 is in development.</h2>
-    </header>
-    <div class="download">
-      <p>There is no public release yet, so there is nothing to download. The first release will be v1.0, with installer images for amd64 and arm64.</p>
-      <p>Already running Linux? Try the compositor in a window on your current desktop.</p>
-      <p class="actions">
-        <a class="button" href="guide/">Try Skew from source</a>
-        <a href="https://github.com/skewlinux/skew/releases">Check releases</a>
-      </p>
+<section class="section dark" id="download" aria-labelledby="download-title">
+  <div class="wrap">
+    <h2 id="download-title">Try Skew before v1.0</h2>
+    <p>There’s no public ISO yet. You can run Skew in a window on your current Linux desktop by building the compositor from source.</p>
+    <div class="actions">
+      <a class="button primary" href="guide/">Try Skew from source {{template "arrow"}}</a>
+      <a class="button" href="https://github.com/skewlinux/skew/releases">Check releases {{template "external"}}</a>
     </div>
   </div>
 </section>
-
 </main>
-
 {{template "footer" ""}}
 </body>
 </html>
+
+{{define "screenshot"}}
+<a href="{{.URL}}">
+  <img src="{{.URL}}" alt="{{.Caption}} on Skew Linux" width="1280" height="800" loading="lazy">
+  <span>Full size {{template "external"}}</span>
+</a>
+{{end}}
