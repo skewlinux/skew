@@ -229,7 +229,7 @@ func TestExportWritesStaticSite(t *testing.T) {
 		"static/desktop.js",
 		"static/terminal.js",
 		"static/tools.js",
-		"static/dock/terminal.svg",
+		"static/dock/skew.svg",
 		"static/brand/skew-bird.svg",
 		"static/brand/skew-lockup.svg",
 		"static/brand/skew-wordmark.svg",

@@ -125,6 +125,49 @@ button { font: inherit; color: inherit; padding: 0; border: 0; background: none;
 .primary svg { transition: translate var(--spring); }
 .primary:hover svg, .release:hover svg { translate: 3px; }
 
+/* M11 icon roles from the five Orbs wallpaper seeds (Tonal Spot).
+   Lavender uses its light scheme, the other wallpapers use dark. */
+:root {
+  --icon-primary: #f6bc70; --icon-on-primary: #462a00;
+  --icon-primary-container: #643f00; --icon-on-primary-container: #ffddb6;
+  --icon-secondary-container: #57432b; --icon-on-secondary-container: #fcdebc;
+  --icon-tertiary-container: #3c4c28; --icon-on-tertiary-container: #d6e9b9;
+  --icon-surface: #3b332b; --icon-on-surface: #ede0d4;
+}
+[data-theme="sage"] {
+  --icon-primary: #8dd5b2; --icon-on-primary: #003825;
+  --icon-primary-container: #005138; --icon-on-primary-container: #a9f2cd;
+  --icon-secondary-container: #364b40; --icon-on-secondary-container: #cfe9d9;
+  --icon-tertiary-container: #244c5b; --icon-on-tertiary-container: #c1e9fb;
+  --icon-surface: #303632; --icon-on-surface: #dee4de;
+}
+[data-theme="ocean"] {
+  --icon-primary: #83d2e3; --icon-on-primary: #00363e;
+  --icon-primary-container: #004e5a; --icon-on-primary-container: #a1efff;
+  --icon-secondary-container: #334a50; --icon-on-secondary-container: #cde7ed;
+  --icon-tertiary-container: #3c4665; --icon-on-tertiary-container: #dbe1ff;
+  --icon-surface: #303637; --icon-on-surface: #dee3e5;
+}
+[data-theme="lavender"] {
+  --icon-primary: #64558f; --icon-on-primary: #ffffff;
+  --icon-primary-container: #e8ddff; --icon-on-primary-container: #4b3e76;
+  --icon-secondary-container: #e7def8; --icon-on-secondary-container: #494458;
+  --icon-tertiary-container: #ffd9e3; --icon-on-tertiary-container: #633b49;
+  --icon-surface: #e6e1e9; --icon-on-surface: #1c1b20;
+}
+[data-theme="rose"] {
+  --icon-primary: #ffb3ac; --icon-on-primary: #571e1a;
+  --icon-primary-container: #73332f; --icon-on-primary-container: #ffdad6;
+  --icon-secondary-container: #5d3f3c; --icon-on-secondary-container: #ffdad6;
+  --icon-tertiary-container: #584419; --icon-on-tertiary-container: #fedea6;
+  --icon-surface: #3d3231; --icon-on-surface: #f1dedc;
+}
+.app-icon { display: block; width: 100%; aspect-ratio: 1; fill: var(--icon-primary); color: var(--icon-on-primary); }
+.app-desktop, .app-guide { fill: var(--icon-secondary-container); color: var(--icon-on-secondary-container); }
+.app-terminal { fill: var(--icon-surface); color: var(--icon-on-surface); }
+.app-photos { fill: var(--icon-tertiary-container); color: var(--icon-on-tertiary-container); }
+.app-settings { fill: var(--icon-primary-container); color: var(--icon-on-primary-container); }
+
 /* Launcher */
 .shelf {
   position: absolute;
@@ -166,7 +209,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; background: none;
   top: 9%;
   border-left: 1px solid var(--rim);
 }
-.dock img { transition: transform var(--spring); filter: drop-shadow(0 3px 4px rgb(0 0 0 / 32%)); }
+.dock .app-icon { transition: transform var(--spring); filter: drop-shadow(0 3px 4px rgb(0 0 0 / 32%)); }
 .dock span {
   position: absolute;
   left: 50%;
@@ -184,8 +227,8 @@ button { font: inherit; color: inherit; padding: 0; border: 0; background: none;
   transition: opacity .16s, transform var(--spring);
 }
 .dock a:is(:hover, :focus-visible) span { opacity: 1; transform: translate(-50%, 0); }
-.dock a:is(:hover, :focus-visible) img { transform: translateY(-9px) scale(1.23); }
-.dock a:active img { transform: scale(.92); }
+.dock a:is(:hover, :focus-visible) .app-icon { transform: translateY(-9px) scale(1.23); }
+.dock a:active .app-icon { transform: scale(.92); }
 .dock a.running::after {
   content: "";
   position: absolute;
@@ -239,7 +282,9 @@ dialog:focus-within { border-color: color-mix(in srgb, var(--primary) 48%, trans
 .titlebar button, .stepper button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
 .titlebar button:hover, .stepper button:hover { background: var(--border); }
 .titlebar button:last-child:hover { background: #b24646; }
-.titlebar .icon { width: 16px; }
+.titlebar .symbol { width: 16px; }
+dialog:not(.maximized) [data-action=maximize] .symbol:last-child,
+dialog.maximized [data-action=maximize] .symbol:first-child { display: none; }
 .interior, .viewer, .history { overflow: auto; overscroll-behavior: contain; }
 .interior { padding: 24px; }
 .interior .link { margin-top: 24px; }
@@ -268,7 +313,7 @@ button.setting:hover { color: var(--primary); }
 #photos { --window: 840px; }
 .original img { object-fit: contain; max-height: calc(var(--window-height) - 108px); }
 .stepper { padding: 8px 14px; justify-content: space-between; margin-top: auto; }
-.stepper button:first-child { transform: rotate(180deg); }
+.stepper .symbol { width: 16px; }
 
 /* A scaled preview of how the same two windows flow between desktop modes. */
 #modes { padding-block: var(--section); }
@@ -315,7 +360,7 @@ button.setting:hover { color: var(--primary); }
 .panel-bar b { color: var(--accent); }
 .panel-bar span { margin-left: auto; }
 .mini-dock { inset: auto auto 5.2% 38%; padding: 0 1.2cqw; background: transparent; box-shadow: none; }
-.mini-dock img { width: 4.8cqw; }
+.mini-dock .app-icon { width: 4.8cqw; }
 .mini { inset: 12% auto auto 9%; width: 48%; height: 56%; overflow: hidden; font-size: 1.9cqw; }
 .mini > div:first-child {
   font-size: 1.75cqw;
@@ -325,16 +370,7 @@ button.setting:hover { color: var(--primary); }
 }
 .mini > div:first-child::after { content: "−  ×"; position: absolute; right: 2cqw; }
 .files ul { display: flex; justify-content: space-evenly; padding-top: 5cqw; }
-.files li::before {
-  content: "";
-  display: block;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--accent), white 35%), var(--accent));
-  width: 8cqw;
-  height: 6cqw;
-  margin: 1cqw auto;
-  border-radius: 1cqw;
-  clip-path: polygon(0 0, 40% 0, 52% 14%, 100% 14%, 100% 100%, 0 100%);
-}
+.files .app-icon { width: 9cqw; margin-inline: auto; }
 .shell { inset: 23% auto auto 39%; width: 52%; border: 1px solid var(--accent); }
 .shell > code { display: block; padding: 2cqw; }
 .shell b { color: var(--primary); }
@@ -421,7 +457,7 @@ button.setting:hover { color: var(--primary); }
   .console { font-size: .8125rem; }
   .titlebar { padding: 8px 8px 8px 16px; }
   .titlebar button { width: 36px; height: 36px; }
-  .titlebar .icon { width: 18px; }
+  .titlebar .symbol { width: 18px; }
 }
 @media (max-width: 370px) {
   .button { gap: 6px; padding-inline: 12px; }

@@ -49,6 +49,11 @@ Use `-screenshots DIR` to read images from another directory.
 `static/brand/` holds copies of `branding/svg/skew-*.svg`, unchanged. Do not
 redraw them; to update, copy the new canonical files over.
 
+The dock, layout preview, and window controls use the Skew M11 icons from
+`themed/src/icons.rs` at `ca10016`. The SVG sprite in `static/dock/skew.svg`
+uses the default corner radii. Its fills and strokes come from the wallpaper
+scheme in `static/desktop.css`.
+
 ## Wallpaper collection
 
 The gallery groups the entries in `wallpapers.json` by family. To refresh it,

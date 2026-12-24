@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Skew M11, themed/src/icons.rs at ca10016. Default roundness 1.0.
+       The host supplies the Forma fill and foreground for each icon. -->
+  <g id="desktop">
+    <rect x="4" y="4" width="40" height="40" rx="11"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="15" width="22" height="16" rx="2"/><path d="M13 20h22M24 31v4M19 35h10"/></g>
+  </g>
+  <g id="terminal">
+    <rect x="4" y="4" width="40" height="40" rx="11"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17l6 6-6 6M24 31h9"/></g>
+  </g>
+  <g id="photos">
+    <rect x="4" y="4" width="40" height="40" rx="11"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="16" width="22" height="16" rx="2"/><path d="M13 29l7-7 5 5 3-3 7 6"/></g>
+  </g>
+  <g id="settings">
+    <rect x="4" y="4" width="40" height="40" rx="11"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="4"/><path d="M24 13v4M24 31v4M13 24h4M31 24h4M16.2 16.2l2.9 2.9M28.9 28.9l2.9 2.9M16.2 31.8l2.9-2.9M28.9 19.1l2.9-2.9"/></g>
+  </g>
+  <g id="guide">
+    <rect x="4" y="4" width="40" height="40" rx="11"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="10"/><path d="M21 21a3 3 0 1 1 4 3c-1 .5-1 1.5-1 2.5M24 30h.01"/></g>
+  </g>
+  <g id="pictures">
+    <path d="M4 14a4 4 0 0 1 4 -4h11l4 4h19a4 4 0 0 1 4 4v4H4z" opacity="0.65"/>
+    <rect x="4" y="15" width="40" height="27" rx="4"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)"><path d="M17 31l5-6 4 4 3-3 3 5zM28 21h.01"/></g>
+  </g>
+  <g id="projects">
+    <path d="M4 14a4 4 0 0 1 4 -4h11l4 4h19a4 4 0 0 1 4 4v4H4z" opacity="0.65"/>
+    <rect x="4" y="15" width="40" height="27" rx="4"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)"><path d="M20 21l-4 4 4 4M28 21l4 4-4 4M25 19l-2 12"/></g>
+  </g>
+  <g id="music">
+    <path d="M4 14a4 4 0 0 1 4 -4h11l4 4h19a4 4 0 0 1 4 4v4H4z" opacity="0.65"/>
+    <rect x="4" y="15" width="40" height="27" rx="4"/>
+    <g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)"><path d="M22 31v-11l8-2v11"/><circle cx="20" cy="31" r="2"/><circle cx="28" cy="29" r="2"/></g>
+  </g>
+  <g id="window-close"><path d="M3.8 2.4 8 6.6l4.2-4.2 1.4 1.4L9.4 8l4.2 4.2-1.4 1.4L8 9.4l-4.2 4.2-1.4-1.4L6.6 8 2.4 3.8z"/></g>
+  <g id="window-maximize"><path fill-rule="evenodd" d="M3 3h10v10H3zm2 2v6h6V5z"/></g>
+  <g id="window-minimize"><rect x="3" y="11" width="10" height="2"/></g>
+  <g id="window-restore"><path fill-rule="evenodd" d="M5 2h9v9h-3v3H2V5h3zm2 2v1h4v4h1V4zM4 7v5h5V7z"/></g>
+  <g id="go-next"><path d="M5.3 2.3 11 8l-5.7 5.7-1.4-1.4L8.2 8 3.9 3.7z"/></g>
+  <g id="go-previous"><path d="M10.7 2.3 5 8l5.7 5.7 1.4-1.4L7.8 8l4.3-4.3z"/></g>
+  <g id="open-menu"><rect x="2" y="3" width="12" height="2"/><rect x="2" y="7" width="12" height="2"/><rect x="2" y="11" width="12" height="2"/></g>
+</svg>
