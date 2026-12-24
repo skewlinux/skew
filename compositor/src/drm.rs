@@ -68,6 +68,8 @@ struct Head {
 
 pub struct Backend {
     session: LibSeatSession,
+    /// What `render_frame` may put on display planes directly (see `frame_flags`).
+    frame_flags: FrameFlags,
     node: DrmNode,
     renderer: GlesRenderer,
     manager: Manager,
@@ -98,6 +100,11 @@ pub fn init(
         OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
     )?;
     let fd = DrmDeviceFd::new(DeviceFd::from(fd));
+    let driver = smithay::reexports::drm::Device::get_driver(&fd)
+        .map(|d| d.name().to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let frame_flags = frame_flags(&driver, std::env::var("SKEW_DRM_SCANOUT").ok().as_deref());
+    tracing::info!(%driver, scanout = !frame_flags.is_empty(), "DRM driver");
     let (drm, drm_events) = DrmDevice::new(fd.clone(), true)?;
     let gbm = GbmDevice::new(fd)?;
     // SAFETY: the GBM device outlives the display (both live in `Backend`).
@@ -132,6 +139,7 @@ pub fn init(
 
     let backend: Shared = Rc::new(RefCell::new(Backend {
         session,
+        frame_flags,
         node,
         renderer,
         manager,
@@ -203,6 +211,47 @@ pub fn init(
         return Err("no connected monitor found".into());
     }
     Ok(())
+}
+
+/// Virtual GPUs of VMs (VMware, VirtualBox, QEMU/UTM). Their KMS drivers
+/// emulate display planes, and putting client buffers on them directly
+/// (direct scanout) flickers there; compositing every frame costs little.
+const VIRTUAL_GPU_DRIVERS: [&str; 6] = [
+    "vmwgfx",
+    "virtio_gpu",
+    "qxl",
+    "bochs-drm",
+    "cirrus",
+    "vboxvideo",
+];
+
+/// Plane scanout on real GPUs, none on virtual ones. `SKEW_DRM_SCANOUT=on|off`
+/// overrides the choice either way (for testing a driver).
+fn frame_flags(driver: &str, env: Option<&str>) -> FrameFlags {
+    let on = match env {
+        Some("on" | "1" | "true") => true,
+        Some("off" | "0" | "false") => false,
+        _ => !VIRTUAL_GPU_DRIVERS.contains(&driver),
+    };
+    if on {
+        FrameFlags::DEFAULT
+    } else {
+        FrameFlags::empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_plane_scanout_on_virtual_gpus() {
+        assert_eq!(frame_flags("vmwgfx", None), FrameFlags::empty());
+        assert_eq!(frame_flags("virtio_gpu", None), FrameFlags::empty());
+        assert_eq!(frame_flags("amdgpu", None), FrameFlags::DEFAULT);
+        assert_eq!(frame_flags("vmwgfx", Some("on")), FrameFlags::DEFAULT);
+        assert_eq!(frame_flags("i915", Some("off")), FrameFlags::empty());
+    }
 }
 
 impl Skew {
@@ -368,7 +417,7 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
     let queued =
         match head
             .surface
-            .render_frame(&mut b.renderer, &elements, background, FrameFlags::DEFAULT)
+            .render_frame(&mut b.renderer, &elements, background, b.frame_flags)
         {
             Ok(result) if !result.is_empty => match head.surface.queue_frame(()) {
                 Ok(()) => true,
