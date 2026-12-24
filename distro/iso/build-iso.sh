@@ -42,7 +42,7 @@ if [ -n "${SKEW_EXTRA_CA:-}" ]; then
 fi
 
 # The Skew packages the ISO installs. skew-session pulls in the rest of the desktop.
-for pkg in skew-session skew-apt-config skew-compositor skew-shell skew-themed skew-settingsd skew-wallpapers skew-plymouth-theme skew-installer skew-snapshots; do
+for pkg in skew-session skew-apt-config skew-compositor skew-shell skew-themed skew-settingsd skew-wallpapers skew-plymouth-theme skew-installer skew-snapshots skew-play; do
   ls "$DEBS/${pkg}_"*.deb >/dev/null 2>&1 || { echo "missing ${pkg}_*.deb in $DEBS (run distro/packages/build-in-trixie.sh)"; exit 1; }
 done
 
@@ -78,6 +78,10 @@ for deb in "$DEBS"/skew-*_*.deb; do
   case $(basename "$deb") in skew-play_*) continue ;; esac
   cp "$deb" "$WORK/config/packages.chroot/"
 done
+# The installer's gaming choice installs skew-play from here (skew-apply),
+# with gamescope and Steam from the network.
+mkdir -p "$WORK/config/includes.chroot/usr/share/skew/installer/debs"
+cp "$(ls "$DEBS"/skew-play_*_all.deb | sort -V | tail -1)" "$WORK/config/includes.chroot/usr/share/skew/installer/debs/"
 # Branding staged for the branding hook (it diverts os-release/issue, then installs these).
 mkdir -p "$WORK/config/includes.chroot/usr/share/skew/branding" "$WORK/config/includes.chroot/usr/share/icons"
 cp -a "$ROOT/distro/rootfs/." "$WORK/config/includes.chroot/usr/share/skew/branding/"

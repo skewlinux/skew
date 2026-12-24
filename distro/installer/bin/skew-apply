@@ -1,13 +1,13 @@
 #!/bin/sh
 # Applies the installer's Skew-specific choices to the freshly installed
 # system. Called by Calamares (shellprocess@skew-apply) on the live system:
-#   skew-apply <target-root> <user> <shortcut-preset> <browser>
+#   skew-apply <target-root> <user> <shortcut-preset> <browser> [<gaming>]
 # Runs after the packages step and before the initramfs is rebuilt; the
 # install medium is still an APT source (sources-media), so Debian packages
 # such as Chromium install without a network connection.
 set -eu
 
-ROOT=$1 USERNAME=$2 PRESET=$3 BROWSER=$4
+ROOT=$1 USERNAME=$2 PRESET=$3 BROWSER=$4 GAMING=${5:-none}
 
 die() { echo "skew-apply: $*" >&2; exit 1; }
 in_target() { chroot "$ROOT" "$@"; }
@@ -28,6 +28,10 @@ esac
 case $BROWSER in
   chromium|chrome|none) ;;
   *) die "unknown browser choice '$BROWSER'" ;;
+esac
+case $GAMING in
+  none|steam) ;;
+  *) die "unknown gaming choice '$GAMING'" ;;
 esac
 
 # --- Shortcut preset -------------------------------------------------------
@@ -108,6 +112,63 @@ esac
 if [ -n "$cmd" ]; then
   in_target runuser -u "$USERNAME" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
     skew-settingsd set general.browser "$cmd"
+fi
+
+# --- Gaming (Skew Play, M9) ------------------------------------------------
+# skew-play is on the install medium (not installed in the live system:
+# gamescope >= 3.16 is only in trixie-backports, which skew-apt-config enables
+# and pins). Steam is Debian's steam-installer from contrib, with 32-bit
+# libraries (steam-libs-i386), so the target gets the i386 architecture and a
+# contrib source that stays. Debian's final sources (sources-final, written
+# after this step) list main without an architecture restriction, so they
+# also serve i386 from then on. Until then the target's only source is the
+# amd64 install medium. For this step a network main source is added for both
+# architectures (multiarch libraries must have the same version on amd64 and
+# i386, and the mirror may be a newer point release than the medium), then
+# removed again, so it never duplicates sources-final.
+PLAY_DEBS=/usr/share/skew/installer/debs
+CONTRIB_SOURCES=/etc/apt/sources.list.d/skew-contrib.sources
+BOOTSTRAP_SOURCES=/etc/apt/sources.list.d/skew-gaming-bootstrap.sources
+
+if [ "$GAMING" = steam ]; then
+  play_deb=$(ls "$PLAY_DEBS"/skew-play_*_all.deb 2>/dev/null | sort -V | tail -1)
+  [ -n "$play_deb" ] || die "skew-play is not on the install medium ($PLAY_DEBS)"
+  [ "$(in_target dpkg --print-architecture)" = amd64 ] || die "Steam for Linux is only built for amd64"
+  in_target dpkg --add-architecture i386
+  cat > "$ROOT$CONTRIB_SOURCES" <<SRC
+# Debian's contrib section, for Steam (steam-installer), added by the Skew
+# installer's gaming choice. main and non-free-firmware are in sources.list.
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: contrib
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: contrib
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+SRC
+  cat > "$ROOT$BOOTSTRAP_SOURCES" <<SRC
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+SRC
+  cp "$play_deb" "$ROOT/tmp/"
+  apt_target update || die "could not reach Debian's mirror (Skew Play needs a network connection)"
+  apt_target install "/tmp/$(basename "$play_deb")" steam-installer mangohud
+  # sources-media-unmount runs apt-get update after sources-final.
+  rm -f "$ROOT/tmp/$(basename "$play_deb")" "$ROOT$BOOTSTRAP_SOURCES"
+  echo "skew-apply: gaming mode (skew-play, steam-installer) installed"
 fi
 
 # --- Login (greetd) ----------------------------------------------------------

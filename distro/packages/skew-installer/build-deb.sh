@@ -27,6 +27,7 @@ install -m 644 "$ROOT/branding/png/skew-lockup-dark-640.png" "$BR/skew-lockup.pn
 # packagechooser falls back to the branding directory for item images.
 install -m 644 "$BR/skew-bird.png" "$BR/shortcuts.png"
 install -m 644 "$BR/skew-bird.png" "$BR/browser.png"
+install -m 644 "$BR/skew-bird.png" "$BR/gaming.png"
 install -Dm 755 "$SRC/bin/skew-apply" "$PKG/usr/lib/skew/installer/skew-apply"
 install -Dm 755 "$SRC/bin/skew-install" "$PKG/usr/bin/skew-install"
 install -Dm 644 "$SRC/skew-install.desktop" "$PKG/usr/share/applications/skew-install.desktop"

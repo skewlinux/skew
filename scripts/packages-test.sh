@@ -134,6 +134,15 @@ $owners_bad"
     first_fs=$(sed -n 's/^availableFileSystemTypes: *\[ *"\([a-z0-9]*\)".*/\1/p' "$conf")
     [ -n "$default_fs" ] && [ "$default_fs" = "$first_fs" ] \
       || fail "partition.conf: availableFileSystemTypes must start with defaultFileSystemType ($default_fs), starts with ${first_fs:-?}"
+    # Every packagechooser step that is shown must reach skew-apply, in the
+    # order skew-apply takes its arguments (preset, browser, gaming).
+    cal="$ROOT/distro/installer/calamares"
+    for id in shortcuts browser gaming; do
+      grep -q "^  - packagechooser@$id\$" "$cal/settings.conf" || fail "settings.conf: packagechooser@$id not shown"
+    done
+    grep -q 'packagechooser_shortcuts]} ${gs\[packagechooser_browser]} ${gs\[packagechooser_gaming]}"' \
+      "$cal/modules/skew-apply.conf" || fail "skew-apply.conf: choices not passed as preset, browser, gaming"
+    grep -q '/gaming.png$' <<< "$paths" || fail "skew-installer: gaming.png missing"
   fi
   echo "   Depends: ${depends:-(none)}"
 done < <(awk 'NF == 3 && $1 !~ /^#/' "$ROOT/.github/packages.tsv")
