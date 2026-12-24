@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://mirror.skewlinux.dev
+Suites: trixie
+Components: main
+Architectures-Remove: i386
+Signed-By: /usr/share/keyrings/skew-archive-keyring.asc

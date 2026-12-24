@@ -42,7 +42,7 @@ expected_files() {
       etc/grub.d/15_skew_snapshots usr/lib/systemd/system/skew-snapshot-menu.path \
       usr/lib/skew/skew-snapshot-menu-update ;;
     skew-apt-config) printf '%s\n' etc/apt/sources.list.d/skew-backports.sources \
-      etc/apt/preferences.d/skew-backports.pref ;;
+      etc/apt/preferences.d/skew-backports.pref etc/apt/sources.list.d/skew.sources usr/share/keyrings/skew-archive-keyring.asc ;;
     skew-play) printf '%s\n' usr/lib/os-session-select usr/bin/steamos-session-select \
       usr/bin/gamescope-session-plus usr/share/gamescope-session-plus/sessions.d/steam \
       usr/bin/steamos-polkit-helpers/steamos-update ;;
@@ -71,7 +71,12 @@ while read -r name arch script; do
   [ "$arch" = any ] && want_arch=$HOST_ARCH
   outdir="$WORK/out/$name"
   echo "== $name ($arch) $script"
-  "$ROOT/$script" "$outdir" >/dev/null </dev/null
+  # Reproduce the release container where git status exits 128.
+  if [ "$name" = skew-settingsd ]; then
+    GIT_DIR="$WORK/missing.git" "$ROOT/$script" "$outdir" >/dev/null </dev/null
+  else
+    "$ROOT/$script" "$outdir" >/dev/null </dev/null
+  fi
   deb=$(ls "$outdir"/*.deb)
   "$ROOT/scripts/check-package-deb.sh" "$outdir" "$name" "$version" "$want_arch" \
     || fail "$name: check-package-deb.sh"

@@ -72,7 +72,9 @@ skew_fix_modes() {
 skew_build_deb() {
   local deb="$2/$3.deb"
   mkdir -p "$2"
-  chmod 755 "$1"  # mktemp -d makes it 0700; the archive records "./" with this mode
+  # mktemp and restrictive umasks can leave these directories private.
+  chmod 755 "$1" "$1/DEBIAN"
+  chmod 644 "$1/DEBIAN/control"
   dpkg-deb --root-owner-group --build "$1" "$deb" >/dev/null
   echo "$deb"
 }
