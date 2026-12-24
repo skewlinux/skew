@@ -308,7 +308,12 @@ def install(a, out, disk):
             if "Installation failed" in text:
                 vm.shot("failed")
                 vm.run("cp /tmp/calamares.log /tmp/c.log")
-                _, tail = vm.run("grep -vE '^$' /tmp/c.log | grep -B30 -m1 'Installation failed'", timeout=300)
+                # The last jobs before the failure, and any Python traceback
+                # (a failing Python module only says "Bad main script file").
+                _, tail = vm.run("grep -vE '^$' /tmp/c.log | grep -B30 -m1 'Installation failed'; "
+                                 "grep -n -i -B25 -A8 'traceback\\|python error\\|CalledProcessError' /tmp/c.log | head -150; "
+                                 "echo '--- file systems:'; grep -n -iE 'mkfs|btrfs|create file ?system|fstype|subvol' /tmp/c.log | head -80",
+                                 timeout=300)
                 (out / "calamares-failure.log").write_text(tail)
                 log(tail[-3000:])
                 require("install: Calamares finishes", False, "see calamares-failure.log")
