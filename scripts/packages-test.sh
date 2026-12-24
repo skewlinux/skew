@@ -125,6 +125,15 @@ $owners_bad"
       fail "skew-shell: neither LayerShellQt nor the bundled layer-shell plugin"
     fi
   fi
+  if [ "$name" = skew-installer ]; then
+    # Calamares shows the first erase-disk file system whatever the default
+    # is; the default must be first or the screen and the install disagree.
+    conf="$ROOT/distro/installer/calamares/modules/partition.conf"
+    default_fs=$(sed -n 's/^defaultFileSystemType: *"\([a-z0-9]*\)".*/\1/p' "$conf")
+    first_fs=$(sed -n 's/^availableFileSystemTypes: *\[ *"\([a-z0-9]*\)".*/\1/p' "$conf")
+    [ -n "$default_fs" ] && [ "$default_fs" = "$first_fs" ] \
+      || fail "partition.conf: availableFileSystemTypes must start with defaultFileSystemType ($default_fs), starts with ${first_fs:-?}"
+  fi
   echo "   Depends: ${depends:-(none)}"
 done < <(awk 'NF == 3 && $1 !~ /^#/' "$ROOT/.github/packages.tsv")
 
