@@ -64,12 +64,28 @@ struct Head {
     flip_pending: bool,
     /// A redraw timer is armed (used when a frame had no damage).
     timer_pending: bool,
+    /// What was on screen last frame (see `Backend::full_repaint`).
+    last_scene: Vec<SceneEntry>,
 }
+
+/// One element as drawn: identity, content version, place and opacity.
+type SceneEntry = (
+    smithay::backend::renderer::element::Id,
+    smithay::backend::renderer::utils::CommitCounter,
+    smithay::utils::Rectangle<i32, smithay::utils::Physical>,
+    u32,
+);
 
 pub struct Backend {
     session: LibSeatSession,
     /// What `render_frame` may put on display planes directly (see `frame_flags`).
     frame_flags: FrameFlags,
+    /// Repaint the whole frame whenever anything on screen changed, instead
+    /// of only the damaged parts of the reused buffer. Virtual GPUs present
+    /// by copying the buffer out asynchronously, and partial repaints of a
+    /// buffer still being copied left stale patches (artefacts) on screen.
+    /// An unchanged screen still renders nothing.
+    full_repaint: bool,
     node: DrmNode,
     renderer: GlesRenderer,
     manager: Manager,
@@ -104,7 +120,9 @@ pub fn init(
         .map(|d| d.name().to_string_lossy().into_owned())
         .unwrap_or_default();
     let frame_flags = frame_flags(&driver, std::env::var("SKEW_DRM_SCANOUT").ok().as_deref());
-    tracing::info!(%driver, scanout = !frame_flags.is_empty(), "DRM driver");
+    let full_repaint = VIRTUAL_GPU_DRIVERS.contains(&driver.as_str())
+        || std::env::var("SKEW_DRM_FULL_REPAINT").is_ok_and(|v| v == "1" || v == "on");
+    tracing::info!(%driver, scanout = !frame_flags.is_empty(), full_repaint, "DRM driver");
     let (drm, drm_events) = DrmDevice::new(fd.clone(), true)?;
     let gbm = GbmDevice::new(fd)?;
     // SAFETY: the GBM device outlives the display (both live in `Backend`).
@@ -140,6 +158,7 @@ pub fn init(
     let backend: Shared = Rc::new(RefCell::new(Backend {
         session,
         frame_flags,
+        full_repaint,
         node,
         renderer,
         manager,
@@ -237,20 +256,6 @@ fn frame_flags(driver: &str, env: Option<&str>) -> FrameFlags {
         FrameFlags::DEFAULT
     } else {
         FrameFlags::empty()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn no_plane_scanout_on_virtual_gpus() {
-        assert_eq!(frame_flags("vmwgfx", None), FrameFlags::empty());
-        assert_eq!(frame_flags("virtio_gpu", None), FrameFlags::empty());
-        assert_eq!(frame_flags("amdgpu", None), FrameFlags::DEFAULT);
-        assert_eq!(frame_flags("vmwgfx", Some("on")), FrameFlags::DEFAULT);
-        assert_eq!(frame_flags("i915", Some("off")), FrameFlags::empty());
     }
 }
 
@@ -393,6 +398,7 @@ fn connect(state: &mut Skew, b: &mut Backend, info: connector::Info, crtc: crtc:
             surface,
             flip_pending: false,
             timer_pending: false,
+            last_scene: Vec::new(),
         },
     );
     render(state, b, crtc);
@@ -414,6 +420,26 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
     let elements = output_elements(state, &mut b.renderer, &output);
 
     let background = state.theme.background();
+    if b.full_repaint {
+        use smithay::backend::renderer::element::Element;
+        let scale = output.current_scale().fractional_scale().into();
+        let scene: Vec<SceneEntry> = elements
+            .iter()
+            .map(|e| {
+                (
+                    e.id().clone(),
+                    e.current_commit(),
+                    e.geometry(scale),
+                    e.alpha().to_bits(),
+                )
+            })
+            .collect();
+        if scene != head.last_scene {
+            // Buffer ages to zero: the next render redraws every pixel.
+            head.surface.reset_buffers();
+            head.last_scene = scene;
+        }
+    }
     let queued =
         match head
             .surface
@@ -467,4 +493,18 @@ fn render(state: &mut Skew, b: &mut Backend, crtc: crtc::Handle) {
     state.sync_surface_scales();
     state.popups.cleanup();
     let _ = state.display_handle.flush_clients();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_plane_scanout_on_virtual_gpus() {
+        assert_eq!(frame_flags("vmwgfx", None), FrameFlags::empty());
+        assert_eq!(frame_flags("virtio_gpu", None), FrameFlags::empty());
+        assert_eq!(frame_flags("amdgpu", None), FrameFlags::DEFAULT);
+        assert_eq!(frame_flags("vmwgfx", Some("on")), FrameFlags::DEFAULT);
+        assert_eq!(frame_flags("i915", Some("off")), FrameFlags::empty());
+    }
 }
