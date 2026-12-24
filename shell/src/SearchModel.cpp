@@ -160,6 +160,15 @@ bool SearchModel::activate(int row)
         return m_sessionActions->statusMessage().isEmpty();
     }
 
+    if (action.startsWith(QLatin1String("install:"))) {
+        if (!m_sessionActions) {
+            return true;
+        }
+        m_sessionActions->clearStatus();
+        m_sessionActions->installExtra(action.mid(8));
+        return m_sessionActions->statusMessage().isEmpty();
+    }
+
     if (action.startsWith(QLatin1String("settings:"))) {
         if (!m_sessionActions) {
             return true;
@@ -269,6 +278,44 @@ void SearchModel::rebuildAllEntries()
         QStringLiteral("▶"),
         QStringLiteral("action:gaming-mode"),
         QStringLiteral("steam gamescope play gamepad gaming"),
+        QString(),
+        true,
+    });
+
+    // Install: optional software (skew-get) and the Packages app.
+    m_allEntries.append({
+        QStringLiteral("install:winboat"),
+        QStringLiteral("Windows Apps (WinBoat)"),
+        QStringLiteral("Run Windows apps in their own windows; installs WinBoat with Docker"),
+        QStringLiteral("install"),
+        QStringLiteral("Install"),
+        QStringLiteral("⧉"),
+        QStringLiteral("install:winboat"),
+        QStringLiteral("windows win exe office bridge winboat docker"),
+        QString(),
+        true,
+    });
+    m_allEntries.append({
+        QStringLiteral("install:packages"),
+        QStringLiteral("Packages"),
+        QStringLiteral("Find, install and remove Debian packages"),
+        QStringLiteral("install"),
+        QStringLiteral("Install"),
+        QStringLiteral("▤"),
+        QStringLiteral("install:packages"),
+        QStringLiteral("apt deb debian package manager software install remove"),
+        QString(),
+        true,
+    });
+    m_allEntries.append({
+        QStringLiteral("install:store"),
+        QStringLiteral("App Store (Bazaar)"),
+        QStringLiteral("Apps from Flathub; installs Flatpak and Bazaar on first use"),
+        QStringLiteral("install"),
+        QStringLiteral("Install"),
+        QStringLiteral("◫"),
+        QStringLiteral("install:store"),
+        QStringLiteral("store flathub flatpak apps software bazaar"),
         QString(),
         true,
     });

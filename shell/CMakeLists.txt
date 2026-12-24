@@ -159,6 +159,9 @@ else()
 endif()
 
 install(TARGETS skew-shell RUNTIME DESTINATION bin)
+# Optional installs from the Install tab of Super+Space search (pkexec, polkit).
+install(PROGRAMS data/skew-get DESTINATION lib/skew)
+install(FILES data/org.skewlinux.get.policy DESTINATION share/polkit-1/actions)
 
 # Skew Control (settings app): an ordinary Qt Quick window on the same Forma
 # components, themed over org.skewlinux.Theme1.
@@ -228,3 +231,30 @@ target_link_libraries(skew-studio PRIVATE skew-forma-qt skew-studio-output Qt6::
     Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
 install(TARGETS skew-studio RUNTIME DESTINATION bin)
 install(FILES data/skew-studio.desktop DESTINATION share/applications)
+
+# Skew Packages: find, install and remove Debian packages through PackageKit
+# (the "Packages" entry in the Install tab of Super+Space search).
+add_library(skew-packages-client STATIC src/packages/PackagesClient.h src/packages/PackagesClient.cpp)
+target_include_directories(skew-packages-client PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/packages")
+target_link_libraries(skew-packages-client PUBLIC Qt6::Core)
+if(PackageKitQt6_FOUND)
+    target_compile_definitions(skew-packages-client PRIVATE SKEW_HAVE_PACKAGEKIT=1)
+    target_link_libraries(skew-packages-client PRIVATE PK::packagekitqt6)
+endif()
+if(TARGET Qt6::Test)
+    add_executable(packages-client-test tests/PackagesClientTest.cpp)
+    target_link_libraries(packages-client-test PRIVATE skew-packages-client Qt6::Test)
+    add_test(NAME packages-client COMMAND packages-client-test)
+endif()
+
+add_executable(skew-packages
+    src/packages/main.cpp
+    src/control/ThemeClient.h
+    src/control/ThemeClient.cpp
+    packages.qrc
+)
+target_include_directories(skew-packages PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/control")
+target_link_libraries(skew-packages PRIVATE skew-forma-qt skew-packages-client Qt6::Core Qt6::Gui Qt6::Qml
+    Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+install(TARGETS skew-packages RUNTIME DESTINATION bin)
+install(FILES data/skew-packages.desktop DESTINATION share/applications)

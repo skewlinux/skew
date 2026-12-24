@@ -170,28 +170,14 @@ Item {
                 }
             }
 
-            // Skew Play section
-            ColumnLayout {
+            // Skew Play: one entry, no section heading.
+            FormaMenuItem {
                 Layout.fillWidth: true
-                spacing: Forma.space2
-
-                Text {
-                    text: "Skew Play"
-                    font.family: Forma.fontFamily
-                    font.pixelSize: Forma.labelLarge
-                    font.weight: Font.DemiBold
-                    color: Forma.onSurface
-                }
-
-                FormaMenuItem {
-                    Layout.fillWidth: true
-                    text: "Switch to Gaming Mode"
-                    subtitle: "SteamOS Gaming Mode \u00B7 gamescope session"
-                    trailingText: "Skew Play"
-                    leadingGlyph: "\u25B8"
-                    accent: true
-                    onClicked: SessionActions.switchToGamingMode()
-                }
+                text: "Switch to Gaming Mode"
+                subtitle: "Steam in gamescope \u00B7 Skew Play"
+                leadingGlyph: "\u25B8"
+                accent: true
+                onClicked: SessionActions.switchToGamingMode()
             }
 
             // Inline status banner

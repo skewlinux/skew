@@ -19,9 +19,11 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 expected_files() {
   case "$1" in
     skew-compositor) echo usr/bin/skew-compositor ;;
-    skew-shell) printf '%s\n' usr/bin/skew-shell usr/bin/skew-control usr/bin/skew-studio \
+    skew-shell) printf '%s\n' usr/bin/skew-shell usr/bin/skew-control usr/bin/skew-studio usr/bin/skew-packages \
+      usr/share/applications/skew-packages.desktop \
       usr/share/applications/org.skewlinux.Control.desktop \
-      usr/share/applications/skew-studio.desktop ;;
+      usr/share/applications/skew-studio.desktop usr/lib/skew/skew-get \
+      usr/share/polkit-1/actions/org.skewlinux.get.policy ;;
     skew-themed) printf '%s\n' usr/bin/skew-themed \
       usr/share/dbus-1/services/org.skewlinux.Theme1.service \
       usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.skew.service \

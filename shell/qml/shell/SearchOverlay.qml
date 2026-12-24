@@ -137,6 +137,7 @@ Item {
                         { label: "Apps", key: "apps" },
                         { label: "Modes", key: "modes" },
                         { label: "Settings", key: "settings" },
+                        { label: "Install", key: "install" },
                         { label: "Power", key: "power" }
                     ]
 

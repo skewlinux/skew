@@ -1,0 +1,66 @@
+#!/bin/sh
+# skew-get: optional installs offered in the Install tab of Super+Space search.
+#   pkexec /usr/lib/skew/skew-get winboat   WinBoat (Windows apps, M10/D-009) with Docker
+#   pkexec /usr/lib/skew/skew-get store     Bazaar, a Flathub store, with Flatpak
+# Runs as root through pkexec (polkit action org.skewlinux.get, admin password).
+# The calling user comes from PKEXEC_UID, never from an argument.
+#
+# WinBoat is not in Debian. Its .deb is fetched from WinBoat's GitHub release
+# over HTTPS and must match the version and SHA-256 pinned here; a new WinBoat
+# release needs a Skew update. Docker, not Podman: WinBoat 0.9 has USB
+# passthrough only with Docker. Docker Engine, Compose v2 (the docker-compose
+# package installs the `docker compose` plugin) and FreeRDP 3 (WinBoat runs
+# xfreerdp3, under Xwayland) all come from Debian.
+set -eu
+
+WINBOAT_VERSION=0.9.2
+WINBOAT_URL=https://github.com/winboat-org/winboat/releases/download/v$WINBOAT_VERSION/winboat-$WINBOAT_VERSION-amd64.deb
+WINBOAT_SHA256=c01bfbabef6c1c57895dfb3165d4ca7c6912d2f63c67f61b2c2dd3e69449f0ba
+FLATHUB_REPO=https://dl.flathub.org/repo/flathub.flatpakrepo
+BAZAAR_ID=io.github.kolunmi.Bazaar
+
+say() { echo "skew-get: $*"; }
+die() { echo "skew-get: $*" >&2; exit 1; }
+apt_install() { DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@"; }
+
+[ "$(id -u)" = 0 ] || die "run through pkexec"
+[ $# -eq 1 ] || die "usage: skew-get winboat|store"
+
+caller_name() {
+  [ -n "${PKEXEC_UID:-}" ] || die "no PKEXEC_UID: run through pkexec"
+  name=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
+  [ -n "$name" ] && [ "$PKEXEC_UID" -ge 1000 ] || die "unexpected calling user $PKEXEC_UID"
+  echo "$name"
+}
+
+case $1 in
+  winboat)
+    user=$(caller_name)
+    [ "$(dpkg --print-architecture)" = amd64 ] || die "WinBoat is only built for amd64"
+    [ -e /dev/kvm ] || say "warning: /dev/kvm is missing; enable virtualisation (VT-x/AMD-V) in the firmware settings, WinBoat needs it"
+    say "installing Docker, Docker Compose and FreeRDP 3 from Debian"
+    apt-get update -q
+    apt_install docker.io docker-compose freerdp3-x11
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    deb="$tmp/winboat-$WINBOAT_VERSION-amd64.deb"
+    say "downloading WinBoat $WINBOAT_VERSION"
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$deb" "$WINBOAT_URL" || die "download failed (no network?)"
+    echo "$WINBOAT_SHA256  $deb" | sha256sum -c --quiet - || die "WinBoat download does not match the pinned SHA-256; not installed"
+    # apt reads a local file only through a path it can see as _apt.
+    chmod 755 "$tmp"; chmod 644 "$deb"
+    apt_install "$deb"
+    usermod -aG docker "$user"
+    systemctl enable --now docker.service
+    say "WinBoat installed; log out and back in so $user is in the docker group"
+    ;;
+  store)
+    say "installing Flatpak and Bazaar from Flathub"
+    apt-get update -q
+    apt_install flatpak
+    flatpak remote-add --system --if-not-exists flathub "$FLATHUB_REPO"
+    flatpak install --system --noninteractive -y flathub "$BAZAAR_ID"
+    say "Bazaar installed"
+    ;;
+  *) die "unknown install '$1' (winboat|store)" ;;
+esac

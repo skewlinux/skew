@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Packages
+GenericName=Package Manager
+Comment=Find, install and remove Debian packages
+Exec=skew-packages %U
+Icon=system-software-install
+Categories=System;PackageManager;
+Keywords=apt;deb;debian;package;install;remove;software;
+StartupNotify=true
