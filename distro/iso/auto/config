@@ -32,11 +32,18 @@ MIRROR="${SKEW_MIRROR:-http://deb.debian.org/debian}"
 # trixie-security and trixie-updates are served by the security host, not the main mirror.
 SECURITY_MIRROR="${SKEW_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
 
+arch=${SKEW_ARCH:-$(dpkg --print-architecture)}
+case "$arch" in
+    amd64) loaders=grub-efi,syslinux ;;
+    arm64) loaders=grub-efi ;;
+    *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+esac
+
 lb config noauto \
 	--mode debian \
 	--distribution trixie \
-	--architectures amd64 \
-	--linux-flavours amd64 \
+	--architectures "$arch" \
+	--linux-flavours "$arch" \
 	--linux-packages linux-image \
 	--archive-areas "main contrib non-free-firmware" \
 	--mirror-bootstrap "$MIRROR" \
@@ -47,9 +54,9 @@ lb config noauto \
 	--security true \
 	--updates true \
 	--debian-installer none \
-	--bootloaders "grub-efi,syslinux" \
+	--bootloaders "$loaders" \
 	--binary-images iso-hybrid \
-	--image-name "skew-linux-${VERSION}-amd64" \
+	--image-name "skew-linux-${VERSION}-$arch" \
 	--iso-volume "Skew Linux" \
 	--iso-application "Skew Linux" \
 	--iso-publisher "Skew Linux" \

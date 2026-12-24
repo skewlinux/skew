@@ -1,0 +1,22 @@
+#!/bin/sh
+# Apply image-specific branding and choices after installing the shared .deb.
+# Run against a staging root in tests, or the live chroot by default.
+set -eu
+root=${SKEW_TEST_ROOT:-}
+arch=${SKEW_ARCH:-$(dpkg --print-architecture)}
+cd "$root/usr/share/skew/installer"
+# The image version is independent of the installed installer package version.
+. "$root/usr/lib/os-release"
+short=${VERSION_ID%.*}
+sed -i -E \
+  -e "s/^(    version: +).*/\\1$VERSION_ID/" \
+  -e "s/^(    shortVersion: +).*/\\1$short/" \
+  -e "s/^(    versionedName: +).*/\\1Skew Linux $short/" \
+  -e "s/^(    shortVersionedName: +).*/\\1Skew $short/" \
+  branding/skew/branding.desc
+
+if [ "$arch" = arm64 ]; then
+  sed -i '/^    - id: chrome$/,/^      screenshot:/d' modules/skew-browser.conf
+  sed -i '/^  - packagechooser@gaming$/d' settings.conf
+  sed -i 's/${gs\[packagechooser_gaming\]}/none/g' modules/skew-apply.conf
+fi

@@ -1,0 +1,87 @@
+name: Build and test Skew ISO candidates
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check native configuration and download signed packages
+        run: |
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          scripts/iso-config-test.sh
+          scripts/iso-packages-test.sh
+          distro/iso/fetch-packages.sh
+      - name: Build ISO
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap debian-archive-keyring
+          sudo distro/iso/build-iso.sh
+          cd target/iso
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skew-iso-${{ matrix.arch }}
+          path: |
+            target/iso/*.iso
+            target/iso/SHA256SUMS
+            target/iso/packages-*.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  install:
+    needs: iso
+    # Exercise amd64 even if the experimental ARM build failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - firmware: bios
+            fs: ext4
+          - firmware: uefi
+            fs: btrfs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: skew-iso-amd64
+          path: target/iso
+      - name: Prepare QEMU
+        run: |
+          (cd target/iso && sha256sum --check SHA256SUMS)
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils xorriso btrfs-progs python3-pil ovmf
+      - name: Boot live desktop and install on ext4
+        if: matrix.fs == 'ext4'
+        run: |
+          distro/iso/test-iso.sh
+          sudo distro/iso/install-test.sh --firmware bios --fs ext4
+      - name: Install on Btrfs and verify rollback
+        if: matrix.fs == 'btrfs'
+        run: sudo distro/iso/install-test.sh --firmware uefi --fs btrfs --rollback
+      - name: Boot the installed system through the snapshot menu
+        if: matrix.fs == 'btrfs'
+        run: sudo distro/iso/snapshot-boot-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/snapboot
+      - name: Check Studio and the CLI
+        if: matrix.fs == 'ext4'
+        run: sudo distro/iso/studio-test.py target/install-test/bios-ext4/disk.raw --firmware bios --out target/install-test/studio

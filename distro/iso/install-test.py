@@ -431,6 +431,15 @@ def verify_disk(a, out, disk):
         check("disk: live and installer packages removed", not left, ",".join(sorted(left)))
         check("disk: chromium not installed (browser none)", "chromium" not in installed)
         check("disk: desktop packages installed", {"skew-session", "skew-compositor", "greetd"} <= installed)
+        check("disk: update and Studio tools installed",
+              {"skew-apt-config", "skew-settingsd", "skew-shell", "skew-themed",
+               "skew-cli", "packagekit", "ca-certificates"} <= installed)
+        apt = Path(__file__).resolve().parents[1] / "apt"
+        for relative in ("etc/apt/sources.list.d/skew.sources",
+                         "usr/share/keyrings/skew-archive-keyring.asc"):
+            expected = (apt / Path(relative).name).read_bytes()
+            check(f"disk: {relative} matches the release",
+                  (r / relative).is_file() and (r / relative).read_bytes() == expected)
         grub = "grub-pc" if a.firmware == "bios" else "grub-efi-amd64"
         check(f"disk: {grub} installed", grub in installed)
         check("disk: no live user", not re.search(r"^skew:", read(r / "etc/passwd"), re.M))

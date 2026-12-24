@@ -37,6 +37,7 @@ for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
   chroot "$TARGET" dpkg-divert --local --rename --divert "$f.debian" --add "$f"
 done
 cp -r "$ROOT/distro/rootfs/." "$TARGET/"
+ln -sfn ../usr/lib/os-release "$TARGET/etc/os-release"
 
 # Branding icons (os-release LOGO=skew-linux resolves through the icon theme).
 cp -r "$ROOT/branding/icons/hicolor" "$TARGET/usr/share/icons/"
