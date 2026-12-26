@@ -4,20 +4,29 @@ use super::Rect;
 pub const DEFAULT_FLOATING_SIZE: (i32, i32) = (800, 520);
 const CASCADE_STEP: i32 = 32;
 
-/// Initial geometry for the `index`-th new floating window inside `area`.
+/// Size of a new floating window in `area`: about half the width and 60 %
+/// of the height (960x648 on 1920x1080), never below the default size, never
+/// larger than the area.
+fn default_size(area: Rect) -> (i32, i32) {
+    let w = (area.w / 2).max(DEFAULT_FLOATING_SIZE.0).min(area.w);
+    let h = (area.h * 3 / 5).max(DEFAULT_FLOATING_SIZE.1).min(area.h);
+    (w, h)
+}
+
+/// Initial geometry for a new floating window when `index` floating windows
+/// are already open in `area`.
 ///
-/// Windows cascade diagonally from the top-left so none fully covers the
-/// previous one; the cascade wraps before leaving the area.
+/// The first opens centred (like GNOME); each further one steps down-right
+/// from the centre so none fully covers the previous one, wrapping before it
+/// leaves the area. Counting open windows, not every window ever opened,
+/// means a lone new window is centred again once the others are closed.
 pub fn cascade_position(area: Rect, index: usize) -> Rect {
-    let w = DEFAULT_FLOATING_SIZE.0.min(area.w);
-    let h = DEFAULT_FLOATING_SIZE.1.min(area.h);
-    let max_steps = (((area.w - w).min(area.h - h)) / CASCADE_STEP).max(1) as usize;
-    let step = (index % max_steps) as i32 * CASCADE_STEP;
-    // Clamp the offset too: a fixed default size can be taller than an area
-    // that is not 1280x800 (e.g. a 1.5x output), and must still fit.
-    let x = area.x + (CASCADE_STEP + step).min(area.w - w);
-    let y = area.y + (CASCADE_STEP + step).min(area.h - h);
-    Rect::new(x, y, w, h)
+    let (w, h) = default_size(area);
+    let (cx, cy) = (area.x + (area.w - w) / 2, area.y + (area.h - h) / 2);
+    let room =
+        ((area.x + area.w - w - cx).min(area.y + area.h - h - cy) / CASCADE_STEP).max(0) as usize;
+    let step = (index % (room + 1)) as i32 * CASCADE_STEP;
+    Rect::new(cx + step, cy + step, w, h)
 }
 
 /// Grow a new floating window's rect to the client's minimum size
@@ -79,6 +88,16 @@ mod tests {
             assert!(r.x >= 0 && r.y >= 0, "{r:?}");
             assert!(r.x + r.w <= area.w && r.y + r.h <= area.h, "{r:?}");
         }
+    }
+
+    #[test]
+    fn first_window_is_centred_and_scaled() {
+        let area = Rect::new(0, 40, 1920, 1000);
+        let r = cascade_position(area, 0);
+        assert_eq!((r.w, r.h), (960, 600));
+        assert_eq!((r.x, r.y), (480, 240));
+        let next = cascade_position(area, 1);
+        assert_eq!((next.x, next.y), (480 + CASCADE_STEP, 240 + CASCADE_STEP));
     }
 
     #[test]

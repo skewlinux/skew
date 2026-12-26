@@ -37,7 +37,6 @@ pub struct Workspace<W> {
     focused: Option<usize>,
     pub layout: LayoutKind,
     pub tiling: TilingParams,
-    spawned: usize,
 }
 
 impl<W> Default for Workspace<W> {
@@ -47,7 +46,6 @@ impl<W> Default for Workspace<W> {
             focused: None,
             layout: LayoutKind::default(),
             tiling: TilingParams::default(),
-            spawned: 0,
         }
     }
 }
@@ -271,10 +269,17 @@ impl<W: Clone + PartialEq> Workspace<W> {
     pub fn arrange(&mut self, area: Rect) -> Vec<Placement<W>> {
         // Give every window without a floating rect a stable cascade slot now,
         // so the geometry survives later policy switches.
+        // The slot is the number of windows already open here, so windows
+        // opened after the others closed start centred again.
+        let mut open = self
+            .entries
+            .iter()
+            .filter(|e| !e.minimized && e.floating_rect.is_some())
+            .count();
         for e in self.entries.iter_mut().filter(|e| !e.minimized) {
             if e.floating_rect.is_none() {
-                e.floating_rect = Some(cascade_position(area, self.spawned));
-                self.spawned += 1;
+                e.floating_rect = Some(cascade_position(area, open));
+                open += 1;
             }
         }
 
