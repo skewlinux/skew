@@ -12,7 +12,7 @@ Window {
     width: 1040
     height: 720
     minimumWidth: 720
-    minimumHeight: 480
+    minimumHeight: 560
     title: "Skew Control"
     color: Forma.surface
 
@@ -44,9 +44,20 @@ Window {
             Layout.preferredWidth: 220
             color: Forma.surfaceContainerLow
 
-            ColumnLayout {
+            // Scrolls: with every page listed the rail is taller than the
+            // window the compositor opens it at (800x520 floating default).
+            Flickable {
+                id: rail
                 anchors.fill: parent
                 anchors.margins: Forma.space3
+                contentHeight: railColumn.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+
+            ColumnLayout {
+                id: railColumn
+                width: rail.width
                 spacing: Forma.space1
 
                 Text {
@@ -70,7 +81,7 @@ Window {
                     }
                 }
 
-                Item { Layout.fillHeight: true }
+            }
             }
         }
 

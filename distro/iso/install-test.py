@@ -288,6 +288,8 @@ def install(a, out, disk):
         vm.click(216, 86)                        # browser: none
         vm.shot("browser")
         vm.click(*NEXT)
+        vm.shot("gaming")
+        vm.click(*NEXT)                          # gaming: keep the offline default (none)
         vm.shot("summary")
         vm.click(*NEXT)                          # Install
         vm.key("ret")                            # confirm: "Install Now" is the default
@@ -319,6 +321,11 @@ def install(a, out, disk):
                 require("install: Calamares finishes", False, "see calamares-failure.log")
             if len(lines) >= 2 and lines[-2].strip() not in ("", "0") and lines[-1].strip() == "0":
                 break
+            if job is None and time.time() - started > 300:
+                vm.shot("no-job")
+                _, tail = vm.run("tail -40 /tmp/calamares.log")
+                log(tail[-2500:])
+                require("install: Calamares started a job", False)
             if time.time() - started > a.install_timeout:
                 require("install: finishes within the time limit", False)
         vm.settle(15)
@@ -431,6 +438,15 @@ def verify_disk(a, out, disk):
         check("disk: live and installer packages removed", not left, ",".join(sorted(left)))
         check("disk: chromium not installed (browser none)", "chromium" not in installed)
         check("disk: desktop packages installed", {"skew-session", "skew-compositor", "greetd"} <= installed)
+        check("disk: update and Studio tools installed",
+              {"skew-apt-config", "skew-settingsd", "skew-shell", "skew-themed",
+               "skew-cli", "packagekit", "ca-certificates"} <= installed)
+        apt = Path(__file__).resolve().parents[1] / "apt"
+        for relative in ("etc/apt/sources.list.d/skew.sources",
+                         "usr/share/keyrings/skew-archive-keyring.asc"):
+            expected = (apt / Path(relative).name).read_bytes()
+            check(f"disk: {relative} matches the release",
+                  (r / relative).is_file() and (r / relative).read_bytes() == expected)
         grub = "grub-pc" if a.firmware == "bios" else "grub-efi-amd64"
         check(f"disk: {grub} installed", grub in installed)
         check("disk: no live user", not re.search(r"^skew:", read(r / "etc/passwd"), re.M))

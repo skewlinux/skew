@@ -86,13 +86,14 @@ distro/packages/            .deb builders for Skew's components (one directory p
                            debian/control template, build-deb.sh); lib/deb.sh shared helpers;
                            build-in-trixie.sh builds them all in a Debian 13 chroot
 distro/image/              Debian 13 test-VM image builder and QEMU runner
-distro/iso/                Live ISO (live-build config, build-iso.sh, QEMU boot test)
+distro/iso/                Native live-build images, signed package downloads, QEMU install and recovery checks
+.github/workflows/iso.yml  Manual candidate builds and amd64 installation checks
 distro/installer/          Calamares settings + branding (loaded with `calamares -c`), skew-apply
-                           (applies the shortcut-preset and browser choices), skew-install launcher
+                           (applies the shortcut, browser and gaming choices), skew-install launcher
 distro/rootfs/             Files overlaid on the image (os-release, issue)
 distro/snapshots/          skew-snapshots-setup (snapper on Btrfs), skew-rollback (swap @, undo, clean),
                            GRUB snapshot menu (skew-grub-snapshots + path unit, D-028)
-distro/apt/                Skew APT config: trixie-backports source + pins (package skew-apt-config)
+distro/apt/                Skew APT config: archive key, signed source, backports and pins (package skew-apt-config)
 distro/play/               Skew Play (gaming mode, D-029): os-session-select hook, non-root
                            steamos-polkit-helpers, ChimeraOS gamescope-session files (upstream/)
 distro/session/            skew-session launcher, wayland-session entry, app defaults (xdg/),
@@ -103,6 +104,3 @@ docs/                      Architecture, decisions, roadmap, design, building
 .github/handoff.md         Current work status
 AGENTS.md                  Contributor rules and commands
 ```
-
-Planned top-level directories (create only when work starts): `services/` (Go),
-`distro/live/` (live ISO, M7).

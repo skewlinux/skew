@@ -183,6 +183,18 @@ mod tests {
         std::fs::write(home.join("gtk-3.0/gtk.css"), "/* mine */\n").unwrap();
 
         let r = export_all(&Theme::default(), &home).unwrap();
+        let settings = home.join("gtk-3.0/settings.ini");
+        std::fs::write(&settings, "[Settings]\ngtk-icon-theme-name=Mine\n").unwrap();
+        crate::icons::write_theme(&Theme::default(), &home).unwrap();
+        let tile = home.join("icons/Skew/scalable/apps/preferences-desktop.svg");
+        let first = std::fs::read_to_string(&tile).unwrap();
+        let light = Theme {
+            appearance: Appearance::Light,
+            ..Theme::default()
+        };
+        crate::icons::write_theme(&light, &home).unwrap();
+        assert!(std::fs::read_to_string(settings).unwrap().contains("Mine"));
+        assert_ne!(first, std::fs::read_to_string(tile).unwrap());
         let foot = std::fs::read_to_string(home.join("skew/exports/foot.ini")).unwrap();
         assert!(foot.contains("[colors]\nbackground=0e0e10\n"), "{foot}");
         assert_eq!(

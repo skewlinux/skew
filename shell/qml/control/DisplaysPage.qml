@@ -16,6 +16,11 @@ ControlPage {
     property var order: []          // names, left to right
     property string error: ""
     property int countdown: 0
+
+    component ChipLabel: Text {
+        Layout.topMargin: Forma.space2
+        font.family: Forma.fontFamily; font.pixelSize: Forma.bodyLarge; color: Forma.onSurface
+    }
     readonly property bool dirty: JSON.stringify(draft) !== JSON.stringify(fromOutputs(outputs)) || JSON.stringify(order) !== JSON.stringify(currentOrder(outputs))
 
     function fromOutputs(list) {
@@ -129,60 +134,57 @@ ControlPage {
                 label: "On"
                 FormaSwitch { checked: card.d.enabled === true; onToggled: (on) => page.edit(card.modelData, { enabled: on }) }
             }
-            SettingRow {
+            // Chip rows wrap to the page width: label above, chips below.
+            ChipLabel { visible: card.d.enabled === true; text: "Resolution" }
+            Flow {
                 visible: card.d.enabled === true
-                label: "Resolution"
-                ColumnLayout {
-                    width: 520
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Forma.space2
-                        Repeater {
-                            model: { const r = page.resolutions(card.out); return card.more ? r : r.slice(0, 6) }
-                            FormaChip {
-                                text: modelData.w + " × " + modelData.h + (modelData.preferred ? " (best)" : "")
-                                selected: card.d.w === modelData.w && card.d.h === modelData.h
-                                onClicked: page.edit(card.modelData, { w: modelData.w, h: modelData.h, refresh: page.rates(card.out, modelData.w, modelData.h)[0] })
-                            }
-                        }
+                Layout.fillWidth: true
+                spacing: Forma.space2
+                Repeater {
+                    // The six largest, plus always the current and the
+                    // monitor's preferred one; "More" shows every mode.
+                    model: {
+                        const r = page.resolutions(card.out)
+                        return card.more ? r : r.filter((x, i) => i < 6 || x.preferred || (x.w === card.d.w && x.h === card.d.h))
                     }
-                    FormaButton {
-                        visible: page.resolutions(card.out).length > 6
-                        variant: "text"
-                        text: card.more ? "Fewer" : "More resolutions"
-                        onClicked: card.more = !card.more
+                    FormaChip {
+                        text: modelData.w + " × " + modelData.h + (modelData.preferred ? " (recommended)" : "")
+                        selected: card.d.w === modelData.w && card.d.h === modelData.h
+                        onClicked: page.edit(card.modelData, { w: modelData.w, h: modelData.h, refresh: page.rates(card.out, modelData.w, modelData.h)[0] })
                     }
                 }
             }
-            SettingRow {
+            FormaButton {
+                visible: card.d.enabled === true && page.resolutions(card.out).length > 6
+                variant: "text"
+                text: card.more ? "Fewer resolutions" : "More resolutions"
+                onClicked: card.more = !card.more
+            }
+            ChipLabel { visible: card.d.enabled === true && page.rates(card.out, card.d.w, card.d.h).length > 1; text: "Refresh rate" }
+            Flow {
                 visible: card.d.enabled === true && page.rates(card.out, card.d.w, card.d.h).length > 1
-                label: "Refresh rate"
-                Flow {
-                    width: 520
-                    spacing: Forma.space2
-                    Repeater {
-                        model: page.rates(card.out, card.d.w, card.d.h)
-                        FormaChip {
-                            text: (modelData / 1000).toFixed(modelData % 1000 === 0 ? 0 : 2) + " Hz"
-                            selected: card.d.refresh === modelData
-                            onClicked: page.edit(card.modelData, { refresh: modelData })
-                        }
+                Layout.fillWidth: true
+                spacing: Forma.space2
+                Repeater {
+                    model: page.rates(card.out, card.d.w, card.d.h)
+                    FormaChip {
+                        text: (modelData / 1000).toFixed(Math.abs(modelData % 1000) < 50 ? 0 : 2) + " Hz"
+                        selected: card.d.refresh === modelData
+                        onClicked: page.edit(card.modelData, { refresh: modelData })
                     }
                 }
             }
-            SettingRow {
+            ChipLabel { visible: card.d.enabled === true; text: "Scale" }
+            Flow {
                 visible: card.d.enabled === true
-                label: "Scale"
-                Flow {
-                    width: 520
-                    spacing: Forma.space2
-                    Repeater {
-                        model: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
-                        FormaChip {
-                            text: Math.round(modelData * 100) + " %"
-                            selected: Math.abs(card.d.scale - modelData) < 0.01
-                            onClicked: page.edit(card.modelData, { scale: modelData })
-                        }
+                Layout.fillWidth: true
+                spacing: Forma.space2
+                Repeater {
+                    model: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+                    FormaChip {
+                        text: Math.round(modelData * 100) + " %"
+                        selected: Math.abs(card.d.scale - modelData) < 0.01
+                        onClicked: page.edit(card.modelData, { scale: modelData })
                     }
                 }
             }

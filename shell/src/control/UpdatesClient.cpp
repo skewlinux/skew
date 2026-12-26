@@ -22,6 +22,12 @@ bool UpdatesClient::snapshotEnabled() const {
     return QFileInfo::exists(QStringLiteral("/etc/snapper/configs/root"));
 }
 
+bool UpdatesClient::skewSourcePresent() const {
+    // Check only the packaged defaults. A custom mirror may use other paths.
+    return QFileInfo(QStringLiteral("/etc/apt/sources.list.d/skew.sources")).isReadable()
+        && QFileInfo(QStringLiteral("/usr/share/keyrings/skew-archive-keyring.asc")).isReadable();
+}
+
 void UpdatesClient::checkForUpdates() {
     if (!available() || busy())
         return;

@@ -339,8 +339,8 @@ the listed package IDs to `updatePackages` with the trusted-packages flag.
 The client outlives the page so changing pages preserves transaction state.
 
 **Consequences and risks.**
-- PackageKit and polkit decide authorisation. Debian allows refresh and
-  `system-update` for the active local user without a password. Requests for
+- PackageKit and polkit decide authorisation. On the installed Debian 13 VM,
+  refresh ran without a prompt and `system-update` required authentication. Requests for
   admin authentication, including installs and removals, go to the existing
   shell agent (D-023). Skew adds no polkit rules.
 - Snapper's APT hook owns snapshots (D-022). Control shows a notice when

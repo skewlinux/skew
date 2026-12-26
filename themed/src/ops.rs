@@ -194,22 +194,19 @@ fn config_home() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
 }
 
-fn data_home() -> Option<PathBuf> {
-    std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-}
-
 /// Rewrites the app exports (foot, GTK) and the Skew icon theme from the theme
 /// now in effect.
 pub fn exports() -> Result<Vec<String>, String> {
     let path = theme_path()?;
     let home = config_home().ok_or("no config directory: set HOME")?;
     let theme = current(&path)?;
-    let hints = export::export_all(&theme, &home)?.hints;
-    let data = data_home().ok_or("no data directory: set HOME")?;
-    crate::icons::write_theme(&theme, &data)?;
-    Ok(hints)
+    let report = export::export_all(&theme, &home)?;
+    // The full Skew icon theme (themed/src/icons.rs, M11); no data directory
+    // (no HOME) only skips the icons.
+    if let Some(data) = data_home() {
+        crate::icons::write_theme(&theme, &data)?;
+    }
+    Ok(report.hints)
 }
 
 /// Sort key that puts a base image before its numbered variants
@@ -235,6 +232,13 @@ pub struct Wallpaper {
     pub appearance: String,
 }
 
+fn data_home() -> Option<PathBuf> {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+}
+
 /// Directories searched for wallpapers, in order: `$SKEW_WALLPAPER_DIRS`
 /// (colon-separated) if set, else the user's own folder then the official set.
 pub fn wallpaper_dirs() -> Vec<PathBuf> {
@@ -242,10 +246,7 @@ pub fn wallpaper_dirs() -> Vec<PathBuf> {
         return std::env::split_paths(&dirs).collect();
     }
     let mut dirs = vec![];
-    if let Some(home) = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-    {
+    if let Some(home) = data_home() {
         dirs.push(home.join("backgrounds/skew"));
     }
     dirs.push(PathBuf::from("/usr/share/backgrounds/skew"));

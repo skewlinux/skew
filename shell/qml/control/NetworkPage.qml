@@ -18,6 +18,7 @@ ControlPage {
     property string connecting: ""
     property string askPassword: ""
     property bool scanning: false
+    readonly property bool hasWifi: devices.some(d => d.type === "wifi")
 
     function nm(args, cb, input) {
         Sys.run("nmcli", args, function (r) {
@@ -86,8 +87,10 @@ ControlPage {
 
     ErrorBanner { message: page.error }
 
-    SectionTitle { text: "Wi-Fi"; detail: "Networks in range. Secured networks ask for their password once; NetworkManager remembers it." }
+    // No Wi-Fi hardware (desktops on a cable, VMs): no Wi-Fi section at all.
+    SectionTitle { visible: page.hasWifi; text: "Wi-Fi"; detail: "Networks in range. Secured networks ask for their password once; NetworkManager remembers it." }
     SettingRow {
+        visible: page.hasWifi
         label: "Wi-Fi"
         FormaSwitch {
             enabled: page.available
@@ -96,6 +99,7 @@ ControlPage {
         }
     }
     SettingRow {
+        visible: page.hasWifi
         label: "Airplane mode"
         FormaSwitch {
             enabled: page.available
@@ -104,7 +108,7 @@ ControlPage {
         }
     }
     RowLayout {
-        visible: page.wifiOn
+        visible: page.hasWifi && page.wifiOn
         FormaButton {
             variant: "tonal"
             text: page.scanning ? "Searching…" : "Search again"
@@ -113,12 +117,12 @@ ControlPage {
         }
     }
     Text {
-        visible: page.wifiOn && page.networks.length === 0 && !page.scanning
+        visible: page.hasWifi && page.wifiOn && page.networks.length === 0 && !page.scanning
         text: "No Wi-Fi networks found."
         font.family: Forma.fontFamily; font.pixelSize: Forma.bodyMedium; color: Forma.onSurfaceVariant
     }
     Repeater {
-        model: page.wifiOn ? page.networks : []
+        model: page.hasWifi && page.wifiOn ? page.networks : []
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Forma.space2

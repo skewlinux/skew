@@ -117,6 +117,7 @@ arm64 (arm64 runners are free only once the repository is public). Packages in t
 | `skew-compositor` | any | `skew-compositor` (Wayland compositor) |
 | `skew-shell` | any | `skew-shell`, `skew-control`, Skew Control's desktop entry, bundled layer-shell plugin if LayerShellQt is absent |
 | `skew-themed` | any | `skew-themed`, `org.skewlinux.Theme1` and portal activation, `skew.portal`, `skew-portals.conf` |
+| `skew-apt-config` | all | Skew archive key, signed trixie source and Debian backports policy |
 | `skew-settingsd` | any | `skew-settingsd` (static Go binary), `org.skewlinux.Settings1` activation |
 | `skew-session` | all | `skew-session`, `skew.desktop`, `/etc/xdg/skew/foot/foot.ini` (foot defaults for Skew sessions); depends on the four components above and the portal and terminal packages |
 | `skew-plymouth-theme` | all | Boot splash |
@@ -198,16 +199,19 @@ the target chroot, and the X11 test stages the theme in `/run/plymouth/themes`.
 
 ## Live ISO
 
-A bootable amd64 live ISO that boots into the Skew desktop as the live user
+A native live ISO (amd64 BIOS/UEFI tested previously, arm64 UEFI experimental) that boots into the Skew desktop as the live user
 `skew` (greetd on VT7). Built with live-build inside the Debian 13 build chroot,
 so the host can be Ubuntu. Needs root, debootstrap, and network access to a
-Debian mirror over http (the default `http://deb.debian.org/debian`); the
-`.deb`s from `distro/packages/build-in-trixie.sh` must exist in
-`target/trixie-debs`.
+Debian mirror over HTTP (default `http://deb.debian.org/debian`). The builder selects
+the exact version next to each script in `.github/packages.tsv`. Use a native
+runner for each architecture. For a candidate, start with an empty output
+directory and run `distro/iso/fetch-packages.sh` as a regular user to download
+published packages through an isolated APT configuration. For source changes,
+build the packages locally as shown below.
 
 ```bash
 sudo distro/packages/build-in-trixie.sh     # the Skew .debs (once, or after changes)
-sudo distro/iso/build-iso.sh                # -> target/iso/skew-linux-<version>-amd64.iso + SHA256SUMS
+sudo distro/iso/build-iso.sh                # -> target/iso/skew-linux-<version>-<arch>.iso + SHA256SUMS
 distro/iso/test-iso.sh                      # headless QEMU boot check; screenshots in target/iso/test
 ```
 
@@ -217,3 +221,36 @@ The live-build work directory is `target/trixie-chroot/var/cache/skew/live`
 ISO is built with `SKEW_MIRROR` as the mirror for all stages; an https mirror is
 not supported yet (the build chroot trusts only the system CA store).
 `test-iso.sh` boots with TCG (no KVM) and presses Enter once at the boot menu.
+
+### Candidate verification
+
+Run `scripts/iso-config-test.sh` and `scripts/iso-packages-test.sh` without root.
+The manual **Build and test Skew ISO candidates** workflow uses the public
+Skew mirror. It produces separate ISO, SHA256SUMS and package manifest artifacts
+for each native runner. Artifact creation precedes installation testing.
+Inspect the test results before using an image. The workflow never publishes a release.
+
+The amd64 jobs check BIOS/ext4 and UEFI/Btrfs installations, the installed
+archive key and source, rollback, GRUB snapshot boot and Studio. The arm64
+job only builds the image. Boot and install it on UEFI arm64 hardware before release.
+
+## Updating an existing VM
+
+An installation with skew-apt-config 0.1.0 knows about Debian backports only.
+If the VM has a manually added Skew source, check its Signed-By path before
+enabling the packaged source. APT rejects two different keyring paths for
+the same URI and suite.
+
+For the stock image, download [skew-apt-config 0.1.1](https://github.com/skewlinux/packages/releases/download/skew-apt-config-0.1.1/skew-apt-config_0.1.1_all.deb)
+inside the guest. In the download directory run
+
+```sh
+sudo apt install ./skew-apt-config_0.1.1_all.deb
+sudo apt-get update --error-on=any
+apt-cache policy skew-apt-config skew-settingsd skew-shell skew-themed
+```
+
+Check for a mirror.skewlinux.dev trixie/main entry. Only higher candidate
+versions appear in Skew Control. Choose Check for updates, then Install
+updates and sign out and back in to load the new desktop processes.
+The archive key fingerprint is `5C2D 8B4C 73A1 837A 16CC E6DD C017 CDBC E64D 5E96`.

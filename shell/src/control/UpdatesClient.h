@@ -10,6 +10,7 @@ class UpdatesClient : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(bool snapshotEnabled READ snapshotEnabled CONSTANT)
+    Q_PROPERTY(bool skewSourcePresent READ skewSourcePresent NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool installing READ installing NOTIFY changed)
     Q_PROPERTY(bool restartRequired READ restartRequired NOTIFY changed)
@@ -22,6 +23,7 @@ class UpdatesClient : public QObject {
 public:
     bool available() const;
     bool snapshotEnabled() const;
+    bool skewSourcePresent() const;
     bool busy() const { return m_phase != Idle; }
     bool installing() const { return m_phase == Installing; }
     bool restartRequired() const { return m_restartRequired; }

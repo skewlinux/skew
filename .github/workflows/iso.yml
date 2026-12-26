@@ -1,51 +1,23 @@
-# Build the Skew packages and the live ISO, for amd64 and arm64 (each on a
-# runner of its own architecture: no cross builds), and attach each ISO to the
-# run as a download artifact (Actions → the run → Artifacts). Not a release:
-# releases of this repository come from the `deploy` branch at v1.0.
-#
-# Runs when started by hand (Actions → Build ISO → Run workflow, on any branch)
-# or on a push whose head commit message contains "[iso]", because one build
-# takes about an hour of runner time. By hand you can pick one architecture.
-# arm64 uses the ubuntu-24.04-arm standard runner, which private repositories
-# have had since January 2026 (2 vCPUs there, so it is slower).
-name: Build ISO
-
+name: Build and test Skew ISO candidates
 on:
   workflow_dispatch:
     inputs:
-      arch:
-        description: "Architecture to build"
+      candidate_run:
+        description: Existing candidate run ID for a test retry (blank builds fresh images)
+        type: string
+        required: false
+      firmware:
+        description: AMD64 test selection
         type: choice
-        options: [both, amd64, arm64]
+        options: [both, bios, uefi]
         default: both
-  push:
-    branches: ["**"]
-
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  # Every push: a package whose files changed since its release tag must be on
-  # a new VERSION, or installed systems never get the change (apt sees the
-  # same version and keeps the old build).
-  versions:
-    name: Package versions
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: scripts/check-versions.sh
-
   iso:
-    name: ISO (${{ matrix.arch }})
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iso]')
-    # Job-level, so a push without [iso] (whose job is skipped) no longer
-    # cancels a running build, as the old workflow-level group did.
-    concurrency:
-      group: build-iso-${{ github.ref }}-${{ matrix.arch }}
-      cancel-in-progress: true
+    if: inputs.candidate_run == ''
     strategy:
       fail-fast: false
       matrix:
@@ -55,69 +27,81 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 240
+    timeout-minutes: 90
     steps:
-      - name: Skip unselected architecture
-        id: want
-        run: |
-          want="${{ inputs.arch || 'both' }}"
-          if [ "$want" = both ] || [ "$want" = "${{ matrix.arch }}" ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "skipping ${{ matrix.arch }}"; fi
-
       - uses: actions/checkout@v7
-        if: steps.want.outputs.go
         with:
           persist-credentials: false
-
-      # The trixie chroot, the package builds and live-build's chroot need
-      # ~25 GB; the runner image's preinstalled SDKs take most of the disk.
-      - name: Free disk space
-        if: steps.want.outputs.go
+      - name: Check native configuration and download signed packages
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          sudo docker image prune -af >/dev/null || true
-          df -h /
-
-      - name: Host tools
-        if: steps.want.outputs.go
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q debootstrap debian-archive-keyring
-
-      # Dev versions (see build-in-trixie.sh): an installed ISO's Skew packages
-      # are then always older than the tagged releases on the mirror, so
-      # Updates offers each release as it is published.
-      - name: Build packages (Debian 13 chroot)
-        if: steps.want.outputs.go
-        run: sudo env SKEW_VERSION_SUFFIX="~dev.$(date -u +%Y%m%d%H%M).g${GITHUB_SHA::7}" distro/packages/build-in-trixie.sh
-
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          scripts/iso-config-test.sh
+          scripts/iso-packages-test.sh
+          distro/iso/fetch-packages.sh
       - name: Build ISO
-        if: steps.want.outputs.go
-        run: sudo distro/iso/build-iso.sh
-
-      - name: Checksum
-        if: steps.want.outputs.go
-        id: iso
         run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap debian-archive-keyring
+          sudo distro/iso/build-iso.sh
           cd target/iso
-          name=$(ls skew-linux-*-${{ matrix.arch }}.iso)
-          sha256sum "$name" | sudo tee SHA256SUMS-${{ matrix.arch }}
-          echo "name=${name%.iso}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-
+          sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@v7
-        if: steps.want.outputs.go
         with:
-          name: ${{ steps.iso.outputs.name }}
+          name: skew-iso-${{ matrix.arch }}
           path: |
-            target/iso/skew-linux-*-${{ matrix.arch }}.iso
-            target/iso/SHA256SUMS-${{ matrix.arch }}
-          compression-level: 0
-          retention-days: 14
+            target/iso/*.iso
+            target/iso/SHA256SUMS
+            target/iso/packages-*.txt
           if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
-      - name: Build logs on failure
+  install:
+    needs: iso
+    # Exercise amd64 even if the experimental ARM build failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: ${{ fromJSON(inputs.firmware == 'bios' && '["bios"]' || inputs.firmware == 'uefi' && '["uefi"]' || '["bios","uefi"]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run || github.run_id }}
+          name: skew-iso-amd64
+          path: target/iso
+      - name: Prepare QEMU
+        run: |
+          (cd target/iso && sha256sum --check SHA256SUMS)
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils xorriso btrfs-progs python3-pil ovmf
+      - name: Boot live desktop and install on ext4
+        if: matrix.firmware == 'bios'
+        run: |
+          distro/iso/test-iso.sh
+          sudo distro/iso/install-test.sh --firmware bios --fs ext4
+      - name: Install on Btrfs and verify rollback
+        if: matrix.firmware == 'uefi'
+        run: sudo distro/iso/install-test.sh --firmware uefi --fs btrfs --rollback
+      - name: Boot the installed system through the snapshot menu
+        if: matrix.firmware == 'uefi'
+        run: sudo distro/iso/snapshot-boot-test.py target/install-test/uefi-btrfs/disk.raw --out target/install-test/snapboot
+      - name: Check Studio and the CLI
+        if: matrix.firmware == 'bios'
+        run: sudo distro/iso/studio-test.py target/install-test/bios-ext4/disk.raw --firmware bios --out target/install-test/studio
+      - name: Save diagnostic screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-${{ matrix.arch }}
-          path: target/iso/build-iso.log
+          name: screenshots-${{ matrix.firmware }}
+          path: |
+            target/iso/test/final.png
+            target/install-test/**/*.png
+          retention-days: 3
           if-no-files-found: ignore

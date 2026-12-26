@@ -1,6 +1,6 @@
-{{template "subpage" "Try Skew in a window"}}
-<main id="main" class="wrap grid">
-  <header>
+{{template "subpage" "Guide"}}
+<main id="main" class="wrap">
+  <header class="page-head">
     <p class="kicker">Build from source</p>
     <h1>Try Skew <span>in a window.</span></h1>
     <p>Run the Skew compositor inside your current Linux session. You can move windows, try tiling and switch workspaces without replacing your desktop or partitioning a drive.</p>
@@ -8,7 +8,7 @@
   <div class="guide">
     <article>
       <h2>Get the source</h2>
-      <p>These tools are needed to compile Skew for this preview. Start in an X11 or Wayland session on Debian 13 or Ubuntu 24.04. Install Git, <a href="https://rustup.rs/">rustup</a> and the <a href="https://github.com/skewlinux/skew/blob/main/docs/BUILDING.md#dependencies-debian-13--ubuntu-2404">build dependencies</a>, including the foot terminal. The repository pins Rust 1.97.</p>
+      <p>Start in an X11 or Wayland session on Debian 13 or Ubuntu 24.04. Install Git, <a href="https://rustup.rs/">rustup</a> and the <a href="https://github.com/skewlinux/skew/blob/main/docs/BUILDING.md#dependencies-debian-13--ubuntu-2404">build dependencies</a>, including the foot terminal. The repository pins Rust 1.97.</p>
       <pre><code>git clone https://github.com/skewlinux/skew.git
 cd skew</code></pre>
       <h2>Launch a session</h2>
@@ -22,13 +22,13 @@ cd skew</code></pre>
       <pre><code>target/debug/skew-compositor msg state
 target/debug/skew-compositor msg layout floating</code></pre>
     </article>
-    <aside class="download">
-      <h3>Where’s the panel?</h3>
+    <aside class="panel">
+      <h2>Where’s the panel?</h2>
       <p>This session runs the window manager and a terminal. Skew Shell adds the panels, dock and search you see in the screenshots.</p>
-      <a href="https://github.com/skewlinux/skew/blob/main/docs/BUILDING.md#skew-shell-qt6qml">Build Skew Shell</a>
-      <h3>Already use another layout?</h3>
+      <a href="https://github.com/skewlinux/skew/blob/main/docs/BUILDING.md#skew-shell-qt6qml">Build Skew Shell {{template "external"}}</a>
+      <h2>Already use another layout?</h2>
       <p>Compare the shortcuts for Windows, macOS, Omarchy and Hyprland with Skew’s defaults.</p>
-      <a href="../#shortcuts">Compare keyboard presets</a>
+      <a href="../#shortcuts">Compare keyboard presets {{template "arrow"}}</a>
     </aside>
   </div>
 </main>

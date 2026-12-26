@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Image and update preparation
+- Candidate images select exact package versions, include the signed Skew update source and report version 0.7.1. The experimental arm64 configuration uses UEFI and omits the Chrome and Steam installer choices.
+- Skew Control warns when the packaged source or archive key is missing. Existing VMs can [install the new configuration](docs/BUILDING.md#updating-an-existing-vm) without reinstalling.
+- The launcher lists Windows app names from WinBoat history. Choosing a result opens WinBoat for app selection.
+- Skew's theme service exports ten adaptive SVG icons and preserves existing GTK settings.
+
 ### Added (M9)
 - Skew Play (`skew-play`, D-029): gaming mode is Steam's gaming UI inside gamescope, through ChimeraOS's gamescope-session files. Gaming Mode in the system menu switches to it and Steam's "Switch to Desktop" comes back, in the same login. Each login starts in the last mode used, and a gaming mode that fails at start-up falls back to the desktop. Tested with stand-ins for Steam and gamescope (`scripts/session-switch-test.sh`); not yet with real Steam on a GPU.
 - `skew-apt-config` (pulled in by skew-session): enables Debian 13 backports, as D-001 always intended, and takes gamescope from there; other backports packages are only installed when asked for.
@@ -13,7 +19,7 @@
 - A minimize button in Classic and Modern title bars; minimized windows are dimmed in the taskbar or dock and restored by clicking them. Clients' own minimize requests are honoured. `skew-shell-v1` is now version 2.
 - Ten workspaces: Super+0 is workspace 10 and Super+Shift+0 moves a window there (Ctrl+0 in the macOS preset).
 - Workspace bars show only the active workspace (highlighted) and the ones with windows; Super+1..0 still reach all ten.
-- `skew` CLI v0 (`cli/`, crate `skew-cli`, D-024): `skew init` creates `.skew/project.toml` (toolchains detected from Cargo.toml, go.mod, package.json, pyproject.toml); `skew status`; `skew trust` / `untrust` for a per-user, hash-pinned trust store; `skew services list|up|down` runs the project's Podman services only in trusted, unchanged projects. Podman gets argv arrays, never a shell. Not yet: `open`, `stop`, `export`, `restore`, packaging.
+- `skew` CLI v0 (`cli/`, crate `skew-cli`, D-024): `skew init` creates `.skew/project.toml` (toolchains detected from Cargo.toml, go.mod, package.json, pyproject.toml); `skew status`; `skew trust` / `untrust` for a per-user, hash-pinned trust store; `skew services list|up|down` runs the project's Podman services only in trusted, unchanged projects. Podman gets argv arrays, never a shell.
 
 ### Added (M7)
 - Skew Control gained an Updates page (D-025) to check for and install system updates through PackageKit, compare versions, spot security updates and follow progress and restart requests.

@@ -8,9 +8,8 @@ The only folder the website reads screenshots from. Files are served at
   number. `03-system-menu.png` becomes "System menu".
 - Keep each file under about 600 KB. Crop out any black padding from the capture.
 - Use real screenshots of the Skew UI only.
-- The first file in name order is the large image at the top of the page.
+- The first file in name order is selected by default in the gallery.
 
 Current files: `01-desktop.png` (crop of the Debian-built desktop, 1280x800),
-`02-floating-vs-tiling.png` (docs/images/m1-floating-vs-tiling.png),
-`03-system-menu.png`, `04-tiling.png`, `05-component-gallery.png`,
-`06-live-theme-light.png` (captures from the development session).
+`02-skew-control.png`, `03-system-menu.png`, `04-tiling.png`,
+`05-component-gallery.png`, `06-keyboard-settings.png`.

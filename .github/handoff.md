@@ -1,8 +1,17 @@
 # Handoff
 
-_Last updated: 2026-12-24 15:05 UTC (M12 settings built; greeter, updates/versioning, clock fixes; 7 release tags waiting for the owner to push)_
+_Last updated: 2026-12-26 (merged `main` into the branch; boot test of ISO 9521229 passed; Control layout fixes; 7 release tags waiting for the owner)_
 
-Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew`. `main` = `bfb3e64` (M7 docs); everything below from M10 on lives on branch **`claude/gallant-turing-rmsu6s`** (19 commits ahead, head `ab2a755`), not merged yet. Before every push check `git remote -v` is `https://github.com/skewlinux/skew` (the container has reset it to an old fork before).
+Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew`. Work from M10 on lives on branch **`claude/gallant-turing-rmsu6s`**, which now **contains `main` up to `dbc7d57`** (merged 2026-12-26; `main` had moved on in another session: signed-package candidate ISOs, install tests, the 0.7.1 releases). Not merged back to `main` yet. Before every push check `git remote -v` is `https://github.com/skewlinux/skew` (the container has reset it to an old fork before).
+
+## Two ISO workflows (since the merge)
+- **`iso.yml`** (from `main`, "Build and test Skew ISO candidates", dispatch only): release candidates. `distro/iso/fetch-packages.sh` downloads the exact signed packages of each VERSION from the mirror, builds both ISOs, then installs amd64 in QEMU (BIOS+ext4, UEFI+Btrfs+rollback, snapshot boot, Studio). Only works once every VERSION in the tree is on the mirror (i.e. after the owner pushes the tags). Retry one test job: `gh workflow run iso.yml --ref main -f candidate_run=<run> -f firmware=uefi|bios`.
+- **`iso-dev.yml`** (this branch, "Build development ISO", `[iso]` in the head commit or dispatch): builds every package **from source** as `<VERSION>~dev.<time>.g<sha>` (`SKEW_VERSION_SUFFIX`, also given to `distro/iso/packages.sh`) and ISOs for amd64 + arm64. For trying unreleased work; a dev install upgrades to the release of the same VERSION.
+- **`versions.yml`**: `scripts/check-versions.sh` on every push.
+- Merge notes: themed keeps the full M11 icon theme (`icons.rs`); `main`'s 10-icon `export_icons` was dropped (themed 0.7.2). ISO scripts, apt source and apt-config packaging are `main`'s; skew-apt-config/settingsd keep the dev suffix line.
+
+## Boot test of ISO 9521229 (2026-12-26, QEMU, scratchpad `livecheck2/check.py`)
+PASS: greeter renders and logs in to a Modern session; every skew-* package is `~dev.202612241454.g9521229`; timesyncd enabled (NTP=yes); open-vm-tools installed (inactive outside VMware); IPC `outputs` lists Virtual-1 with 24 modes; Displays, Network, Sound, Power, Users, Region, About open without QML errors; Super+Space mode switch reaches settingsd. Found and fixed after: Displays chips overflowed the window and hid the current resolution (now wrapping rows, current + recommended always shown); Network showed Wi-Fi controls without Wi-Fi hardware (hidden now); the sidebar did not scroll, so Region/Date & Time/Updates/About were unreachable at the default 800×520 window (scrolls now, min height 560). Fixes verified under Xvfb with a fake compositor reporting the same 24 modes; **not yet on a rebuilt ISO**.
 
 ## Current milestone
 - **M0–M4**: **Done**.
@@ -48,8 +57,8 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 - Installed systems get Skew updates only from the mirror `https://mirror.skewlinux.dev` (skewlinux/skew-mirror, signed, `distro/apt/skew.sources` in skew-apt-config). The mirror is fed only by **tags** `<package>-<version>` → `.github/workflows/packages.yml` → release in skewlinux/packages → mirror re-index. This session cannot push tags (HTTP 403); the owner pushes them.
 - ISO builds now version packages `<VERSION>~dev.<UTC time>.g<sha>` (`SKEW_VERSION_SUFFIX`, set in iso.yml, passed by build-in-trixie.sh), so every tagged release of the same VERSION upgrades a dev install. Release builds are exact.
 - `scripts/check-versions.sh` (CI job "Package versions" on every push) fails if a package's files changed since its tag but VERSION didn't; `--tags` prints tags to push. **Bump VERSION whenever you change a package.**
-- Mirror today: compositor 0.7.0, shell 0.7.0, themed 0.7.0, session 0.8.0, installer 0.7.0, apt-config 0.1.0, others unchanged; skew-settingsd is missing (0.7.0 release build failed, never re-released).
-- **Waiting on the owner** (approved, all 7 incl. apt-config): push `skew-compositor-0.8.0 skew-shell-0.8.1 skew-themed-0.7.1 skew-settingsd-0.8.0 skew-session-0.11.0 skew-installer-0.7.1 skew-apt-config-0.2.0`, all at `ab2a755` (one-liner given to owner). Then watch the 7 runs and the mirror's Packages.
+- Released (mirror, 2026-12-26): compositor 0.7.0, shell 0.7.1, themed 0.7.1, settingsd 0.7.1, session 0.8.0, installer 0.7.0, apt-config 0.1.1, plymouth 0.1.0, wallpapers 1.0.0, snapshots 0.8.0, play 0.1.0, cli 0.1.0 (the 0.7.1/0.1.1 tags came from `main` 14aff08/392acc3).
+- **Waiting on the owner** (approved): push `skew-compositor-0.8.0 skew-shell-0.8.1 skew-themed-0.7.2 skew-settingsd-0.8.0 skew-session-0.11.0 skew-installer-0.7.1 skew-apt-config-0.2.0` at the branch head. `scripts/check-versions.sh --tags` prints the current list; always re-run it before giving the owner tags. Then watch the 7 runs and the mirror's Packages. Never reuse a tag.
 - Earlier "push skew-apt-config only on the owner's word" rule was not the owner's; ignore it.
 
 ## Open issues (owner-reported, not fixed)
@@ -101,7 +110,7 @@ Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/s
 
 ## Exact next action
 1. When the owner says the tags are pushed: watch `gh api "repos/skewlinux/skew/actions/runs?event=push&per_page=10"` for the 7 "Release package" runs, then `curl -s https://mirror.skewlinux.dev/dists/trixie/main/binary-amd64/Packages | grep -E '^(Package|Version):'` shows the new versions. Fix and re-tag (new version) any that fail.
-2. ISO run `51608727206` (head `9521229`, dev-versioned packages, greeter/clock/displays fixes): amd64 + arm64 ISOs **built** (artifacts on the run; its red mark is only the old version check, fixed in `ab2a755`). Next: boot it in QEMU (scratchpad `livecheck/check.py` pattern: greeter shows, login, Skew Control pages open, Displays lists outputs, `timedatectl` synced, `apt-cache policy skew-shell` shows a `~dev` version below the mirror's) before handing it to the owner. Owner asked to be told only after verification.
+2. (Done 2026-12-26, see "Boot test" above; next: boot the iso-dev ISO of the merge commit with the same script.) ISO run `51608727206` (head `9521229`, dev-versioned packages, greeter/clock/displays fixes): amd64 + arm64 ISOs **built** (artifacts on the run; its red mark is only the old version check, fixed in `ab2a755`). Next: boot it in QEMU (scratchpad `livecheck/check.py` pattern: greeter shows, login, Skew Control pages open, Displays lists outputs, `timedatectl` synced, `apt-cache policy skew-shell` shows a `~dev` version below the mirror's) before handing it to the owner. Owner asked to be told only after verification.
 3. Owner's current VMware VM: needs `sudo apt install -y systemd-timesyncd open-vm-tools` (told), greeter fix applies via skew-shell 0.8.1 from the mirror once tagged (its config still has the old cage command: owner can edit `/etc/greetd/config.toml` to `command = "/usr/bin/skew-greeter-session"`).
 4. M12 remaining: Notifications page, group C, Power screen-blank/suspend/lid; verify every page on a booted ISO (real NetworkManager, BlueZ, PipeWire).
 5. Tiling answer from the owner, then implement.

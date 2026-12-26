@@ -3,3 +3,9 @@
 .claude/worktrees/
 /shell/build
 __pycache__/
+*.py[cod]
+*.deb
+*.iso
+*.qcow2
+*.raw
+.DS_Store
