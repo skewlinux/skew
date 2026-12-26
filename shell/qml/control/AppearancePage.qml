@@ -83,7 +83,10 @@ Item {
 
             SettingRow {
                 label: "Accent"
-                RowLayout {
+                // Wraps: nine swatches and the hex field are wider than the
+                // window Skew Control opens at.
+                Flow {
+                    width: parent.width
                     spacing: Forma.space2
                     enabled: Theme.available
                     FormaChip {
@@ -105,7 +108,7 @@ Item {
                     }
                     FormaTextField {
                         id: hexField
-                        Layout.preferredWidth: 120
+                        width: 120
                         placeholderText: "#RRGGBB"
                         onAccepted: {
                             if (/^#?[0-9a-fA-F]{6}$/.test(text))
@@ -117,11 +120,20 @@ Item {
 
             SettingRow {
                 label: "Style"
-                FormaSegmentedControl {
+                // Chips, not a segmented bar: five segments don't fit the
+                // default window and a Flow can wrap.
+                Flow {
+                    width: parent.width
+                    spacing: Forma.space2
                     enabled: Theme.available
-                    model: ["Tonal", "Vibrant", "Expressive", "Mono", "Fidelity"]
-                    currentIndex: Math.max(0, page.variantKeys.indexOf(Theme.variant))
-                    onActivated: function(i) { Theme.setVariant(page.variantKeys[i]) }
+                    Repeater {
+                        model: ["Tonal", "Vibrant", "Expressive", "Mono", "Fidelity"]
+                        FormaChip {
+                            text: modelData
+                            selected: Math.max(0, page.variantKeys.indexOf(Theme.variant)) === index
+                            onClicked: Theme.setVariant(page.variantKeys[index])
+                        }
+                    }
                 }
             }
 

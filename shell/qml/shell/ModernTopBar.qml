@@ -8,7 +8,7 @@ Item {
 
     property date now: new Date()
     readonly property string _birdHex: Forma.primary.toString().replace("#", "").slice(-6)
-    readonly property string _focusedLabel: Shell.focusedAppId !== "" ? Shell.focusedAppId : Shell.focusedTitle
+    readonly property string _focusedLabel: Shell.focusedTitle !== "" ? Shell.focusedTitle : Shell.focusedAppId
 
     Timer {
         interval: 1000

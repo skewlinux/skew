@@ -27,6 +27,7 @@ ControlPage {
     SettingRow {
         label: "Desktop mode"
         ColumnLayout {
+            width: parent.width
             spacing: Forma.space2
             FormaSegmentedControl {
                 id: modeSeg
@@ -37,6 +38,8 @@ ControlPage {
             }
             Text {
                 text: page.modeInfo[modeSeg.currentIndex]
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 font.family: Forma.fontFamily
                 font.pixelSize: Forma.bodySmall
                 color: Forma.onSurfaceVariant

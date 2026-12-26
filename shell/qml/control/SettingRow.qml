@@ -22,6 +22,8 @@ RowLayout {
         id: holder
         Layout.fillWidth: true
         implicitHeight: childrenRect.height
-        implicitWidth: childrenRect.width
+        // Not childrenRect.width: the row must follow the window, so a wide
+        // control wraps (Flow, width: parent.width) instead of being cut off.
+        implicitWidth: 0
     }
 }
