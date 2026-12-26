@@ -264,15 +264,17 @@ def install(a, out, disk):
         vm.run("SKEW_SOCKET=$(ls /run/user/1000/skew-*.sock | head -1) skew-compositor msg toggle-maximize")
         vm.settle()
         require("live: installer maximised", installer_size()[0] >= 1200)
+        # Positions on the maximised 1280x800 installer with the Forma
+        # stylesheet (measured on ISO d79f10f; the padding moved them).
         NEXT = (1127, 710)
         vm.click(*NEXT)                          # welcome
         vm.click(*NEXT)                          # location
         vm.click(*NEXT)                          # keyboard
-        vm.click(192, 104)                       # erase disk
+        vm.click(195, 113)                       # erase disk
         # Always pick the file system by name, whatever partition.conf makes
         # the default: typing the first letter in the Qt list selects "ext4"
         # or "btrfs". The disk checks fail if the other one was installed.
-        vm.click(459, 155)                       # file system list
+        vm.click(515, 168)                       # file system list
         vm.key(a.fs[0])
         vm.key("ret")
         vm.settle()
@@ -286,18 +288,18 @@ def install(a, out, disk):
             vm.type(text)
             time.sleep(2)
 
-        fill(284, 88, USER)
-        fill(284, 144, USER)
-        fill(284, 200, HOST)
-        fill(284, 256, PASSWORD)
-        fill(490, 256, PASSWORD)
+        fill(284, 99, USER)
+        fill(284, 171, USER)
+        fill(284, 243, HOST)
+        fill(284, 315, PASSWORD)
+        fill(490, 315, PASSWORD)
         vm.settle()
         vm.shot("users")
         vm.click(*NEXT)
-        vm.click(216, 72)                        # shortcuts: Omarchy
+        vm.click(216, 92)                        # shortcuts: Omarchy
         vm.shot("shortcuts")
         vm.click(*NEXT)
-        vm.click(216, 86)                        # browser: none
+        vm.click(216, 119)                       # browser: none
         vm.shot("browser")
         vm.click(*NEXT)
         vm.shot("gaming")

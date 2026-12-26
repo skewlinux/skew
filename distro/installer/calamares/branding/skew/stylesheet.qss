@@ -38,6 +38,10 @@ QLabel:disabled { color: #8F887C; }
     color: #CFC6B8;
     background: transparent;
     border: none;
+    /* Not the general button padding: the sidebar is too narrow for it and
+       "About"/"Debug" were cut off. */
+    padding: 4px 6px;
+    min-height: 0;
 }
 
 /* Buttons: tonal by default, amber for the step forward. */
@@ -151,3 +155,11 @@ QToolTip {
     padding: 4px 8px;
 }
 QSplitter::handle { background-color: #232326; }
+
+/* The partition legend ("Skew 30 GiB Btrfs") is drawn by Calamares with
+   hard-coded black and grey text (PartitionLabelsView::drawLabel), which no
+   stylesheet can recolour: give it Forma's inverse surface so it reads. */
+PartitionLabelsView {
+    background-color: #EDE0D4;
+    border-radius: 8px;
+}
