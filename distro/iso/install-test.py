@@ -239,19 +239,31 @@ def install(a, out, disk):
         vm.settle(20)
         vm.run("export WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland")
         vm.run("setsid -f skew-install -d </dev/null >/tmp/calamares.log 2>&1")
-        light = lambda p: min(vm.screen().getpixel(p)) > 200
+        # Ask the compositor for the installer window rather than looking for
+        # its colours (the installer follows Forma's dark theme).
+        def installer_size():
+            rc, text = vm.run(
+                "SKEW_SOCKET=$(ls /run/user/1000/skew-*.sock | head -1) skew-compositor msg state | "
+                "python3 -c \"import json,sys; d=json.load(sys.stdin); "
+                "r=[w['actual'] for ws in d['workspaces'] for w in ws['windows'] "
+                "if 'Installer' in (w.get('title') or '') and w.get('actual')]; "
+                "print('SIZE', *(r[0]['w'], r[0]['h']) if r else (0, 0))\"")
+            for line in text.splitlines():
+                if line.startswith("SIZE "):
+                    return tuple(int(v) for v in line.split()[1:3])
+            return (0, 0)
         for _ in range(60):
             time.sleep(5)
-            if light((600, 400)):
+            if installer_size()[0] > 0:
                 break
         vm.settle()
         vm.shot("welcome")
-        require("live: installer window opens", light((600, 400)), "see /tmp/calamares.log on the live system")
+        require("live: installer window opens", installer_size()[0] > 0, "see /tmp/calamares.log on the live system")
         # Maximise through the compositor, not the title bar button: where
         # the button is depends on the size the window opened at.
         vm.run("SKEW_SOCKET=$(ls /run/user/1000/skew-*.sock | head -1) skew-compositor msg toggle-maximize")
         vm.settle()
-        require("live: installer maximised", light((1240, 100)))
+        require("live: installer maximised", installer_size()[0] >= 1200)
         NEXT = (1127, 710)
         vm.click(*NEXT)                          # welcome
         vm.click(*NEXT)                          # location
