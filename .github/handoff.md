@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-26 (merged `main` into the branch; boot test of ISO 9521229 passed; Control layout fixes; 7 release tags waiting for the owner)_
+_Last updated: 2026-12-26 (V1 prep: boot test of ISO 8f85647 passed; window placement; installer restyle; 7 release tags waiting for the owner)_
 
 Project name: **Skew Linux** (renamed from Veyra OS, D-013). Repo: `github.com/skewlinux/skew`. Work from M10 on lives on branch **`claude/gallant-turing-rmsu6s`**, which now **contains `main` up to `dbc7d57`** (merged 2026-12-26; `main` had moved on in another session: signed-package candidate ISOs, install tests, the 0.7.1 releases). Not merged back to `main` yet. Before every push check `git remote -v` is `https://github.com/skewlinux/skew` (the container has reset it to an old fork before).
 
@@ -61,10 +61,14 @@ PASS: greeter renders and logs in to a Modern session; every skew-* package is `
 - **Waiting on the owner** (approved): push `skew-compositor-0.8.0 skew-shell-0.8.1 skew-themed-0.7.2 skew-settingsd-0.8.0 skew-session-0.11.0 skew-installer-0.7.1 skew-apt-config-0.2.0` at the branch head. `scripts/check-versions.sh --tags` prints the current list; always re-run it before giving the owner tags. Then watch the 7 runs and the mirror's Packages. Never reuse a tag.
 - Earlier "push skew-apt-config only on the owner's word" rule was not the owner's; ignore it.
 
+## V1 prep (2026-12-26)
+- Boot test of ISO `8f85647` (scratchpad `livecheck3/check.py`) passed, incl. the Displays/Network fixes above. V1 screenshot tour: `livecheck3/shots.py` (1920x1080 via `-global virtio-vga.xres/yres`).
+- Floating windows now open **centred**, sized max(half the area, 800) x max(3/5, 520), and each further open window cascades 32 px down-right; closing all resets it (`layout/floating.rs` `default_size`/`cascade_position`, test `first_window_is_centred_and_scaled`). Verified with 3 foot windows in the nested compositor.
+- Installer follows Forma dark (`branding/skew/stylesheet.qss`, Inter, amber Next). Names use `${NAME} ${VERSION_ID}` from os-release; the ISO hook writes only `version`. The partition legend gets a light surface because Calamares paints its text black/grey in code. Every page up to Summary checked on ISO `d79f10f` with a blank 30 GB disk (scratchpad `livecheck3/drive.py`, an interactive driver: append commands to `<out>/cmd`). `install-test.py` now finds the installer via `msg state`, click positions re-measured; **full install run not yet done**.
+
 ## Open issues (owner-reported, not fixed)
 - Tiling: owner wants Hyprland-style (dwindle). Asked "replace with dwindle vs keep both layouts", **no answer yet**.
 - GRUB theme with the bird (task open); installer card-style chooser for Gaming/browser; `forma/src/theme.rs:319` still defaults to a nonexistent `dusk.png`.
-- `distro/iso/install-test.py` is outdated (expects agreety and the old installer pages; no Gaming page, no greeter).
 
 ## Verified working
 - **Unit 1 (`5a0c886`, Rust workspace + protocols + session)**:
