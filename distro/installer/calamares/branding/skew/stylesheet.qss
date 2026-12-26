@@ -1,13 +1,153 @@
 /*
  * Skew Linux: Calamares stylesheet (loaded from the branding directory).
- * The sidebar is dark (#0E0E10, branding.desc), but its About and Debug
- * buttons keep the light application palette's dark text and vanish into
- * it. Give them the sidebar text colour. Object names from Calamares 3.3
- * (sidebarMenuApp, aboutButton, debugButton).
+ *
+ * Calamares is a Qt Widgets application, so without this its pages keep the
+ * light default palette and look like a different product next to the
+ * desktop. These are Forma's dark tokens (Skew Amber, the same values the
+ * shell uses; forma/src/theme.rs):
+ *   surface #0E0E10, surface-container #19191C, container-high #232326,
+ *   container-highest #2E2D31, on-surface #FFF4DF, on-surface-variant
+ *   #CFC6B8, outline #8F887C, outline-variant #45423D, primary #FFB547,
+ *   on-primary #2E1A00, primary-container #633F00, error #FFB4AB.
+ * Object names are Calamares 3.3's (sidebarMenuApp, aboutButton, ...).
  */
+
+QWidget {
+    font-family: "Inter", sans-serif;
+    background-color: #0E0E10;
+    color: #FFF4DF;
+    font-size: 11pt;
+    selection-background-color: #633F00;
+    selection-color: #FFF4DF;
+}
+
+QLabel { background: transparent; }
+QLabel:disabled { color: #8F887C; }
+
+/* Sidebar (its colours also come from branding.desc). */
+#sidebarApp, #sidebarMenuApp { background-color: #09090B; }
+#sidebarApp QListView, #sidebarMenuApp QListView {
+    background-color: #09090B;
+    border: none;
+    border-radius: 0;
+}
 #sidebarMenuApp QPushButton,
 #sidebarMenuApp QToolButton,
 #aboutButton,
 #debugButton {
-    color: #E8E6E3;
+    color: #CFC6B8;
+    background: transparent;
+    border: none;
 }
+
+/* Buttons: tonal by default, amber for the step forward. */
+QPushButton {
+    background-color: #232326;
+    color: #FFF4DF;
+    border: 1px solid #45423D;
+    border-radius: 18px;
+    padding: 8px 20px;
+    min-height: 20px;
+}
+QPushButton:hover { background-color: #2E2D31; }
+QPushButton:pressed { background-color: #633F00; }
+QPushButton:disabled { color: #8F887C; background-color: #151517; border-color: #232326; }
+QPushButton:default,
+#view-button-next {
+    background-color: #FFB547;
+    color: #2E1A00;
+    border: none;
+    font-weight: 600;
+}
+QPushButton:default:hover, #view-button-next:hover { background-color: #FFC46B; }
+QPushButton:default:disabled, #view-button-next:disabled { background-color: #45423D; color: #8F887C; }
+QToolButton { background: transparent; border: none; border-radius: 8px; padding: 4px; }
+QToolButton:hover { background-color: #232326; }
+
+/* Text entry. */
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox {
+    background-color: #19191C;
+    color: #FFF4DF;
+    border: 1px solid #45423D;
+    border-radius: 10px;
+    padding: 6px 10px;
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus { border: 2px solid #FFB547; }
+
+QComboBox {
+    background-color: #19191C;
+    border: 1px solid #45423D;
+    border-radius: 10px;
+    padding: 6px 10px;
+}
+QComboBox:focus { border: 2px solid #FFB547; }
+QComboBox::drop-down { border: none; width: 24px; }
+QComboBox QAbstractItemView {
+    background-color: #232326;
+    border: 1px solid #45423D;
+    selection-background-color: #633F00;
+    outline: none;
+}
+
+/* Lists, trees and tables (locations, keyboard layouts, partitions). */
+QListView, QTreeView, QTableView, QListWidget, QTreeWidget {
+    background-color: #151517;
+    alternate-background-color: #19191C;
+    border: 1px solid #232326;
+    border-radius: 12px;
+    outline: none;
+}
+QListView::item, QTreeView::item { padding: 4px; border-radius: 6px; }
+QListView::item:hover, QTreeView::item:hover { background-color: #232326; }
+QListView::item:selected, QTreeView::item:selected { background-color: #633F00; color: #FFF4DF; }
+QHeaderView::section {
+    background-color: #19191C;
+    color: #CFC6B8;
+    border: none;
+    padding: 6px;
+}
+
+QCheckBox, QRadioButton { background: transparent; spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 16px; height: 16px;
+    border: 2px solid #8F887C;
+    background-color: #0E0E10;
+}
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 9px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    border-color: #FFB547;
+    background-color: #FFB547;
+}
+
+QGroupBox {
+    border: 1px solid #232326;
+    border-radius: 12px;
+    margin-top: 14px;
+    padding-top: 8px;
+}
+QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; color: #CFC6B8; }
+
+QProgressBar {
+    background-color: #232326;
+    border: none;
+    border-radius: 6px;
+    height: 12px;
+    text-align: center;
+    color: #FFF4DF;
+}
+QProgressBar::chunk { background-color: #FFB547; border-radius: 6px; }
+
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle { background-color: #45423D; border-radius: 4px; min-height: 24px; min-width: 24px; }
+QScrollBar::handle:hover { background-color: #8F887C; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; }
+
+QToolTip {
+    background-color: #2E2D31;
+    color: #FFF4DF;
+    border: 1px solid #45423D;
+    padding: 4px 8px;
+}
+QSplitter::handle { background-color: #232326; }

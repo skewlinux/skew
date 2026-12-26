@@ -8,13 +8,16 @@ welcomeExpandingLogo: true
 windowExpanding: normal
 windowSize: 960px,640px
 windowPlacement: center
+# Version strings come from /etc/os-release (${NAME}, ${VERSION_ID}; Calamares
+# substitutes os-release keys in strings), so the installer always shows the
+# version of the system it installs instead of a second copy to bump.
 strings:
     productName:         Skew Linux
     shortProductName:    Skew
-    version:             0.7.0
-    shortVersion:        0.7
-    versionedName:       Skew Linux 0.7
-    shortVersionedName:  Skew 0.7
+    version:             "${VERSION_ID}"
+    shortVersion:        "${VERSION_ID}"
+    versionedName:       "${NAME} ${VERSION_ID}"
+    shortVersionedName:  "Skew ${VERSION_ID}"
     bootloaderEntryName: Skew
     productUrl:          https://github.com/skewlinux/skew
     supportUrl:          https://github.com/skewlinux/skew/issues
@@ -29,7 +32,7 @@ images:
 slideshow:    "show.qml"
 slideshowAPI: 2
 style:
-    SidebarBackground:        "#0E0E10"
-    SidebarText:              "#E8E6E3"
+    SidebarBackground:        "#09090B"
+    SidebarText:              "#CFC6B8"
     SidebarTextCurrent:       "#0E0E10"
     SidebarBackgroundCurrent: "#FFB547"
