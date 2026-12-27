@@ -7,7 +7,7 @@
 //! floating <-> tiling switch untouched.
 
 use crate::layout::{
-    cascade_position, master_stack, neighbor, Direction, LayoutKind, Rect, TilingParams,
+    cascade_position, neighbor, Direction, Dwindle, LayoutKind, Rect, TilingParams,
 };
 
 #[derive(Debug, Clone)]
@@ -37,6 +37,13 @@ pub struct Workspace<W> {
     focused: Option<usize>,
     pub layout: LayoutKind,
     pub tiling: TilingParams,
+    /// Tiled windows as Hyprland's dwindle tree. Kept in step with
+    /// `entries` in [`Self::arrange`], so floating, minimized and layout
+    /// switches only take windows out of it and put new ones back.
+    tree: Dwindle<W>,
+    /// The tiled window that had focus when a window was last added: the
+    /// new window splits it at the next arrange, as in Hyprland.
+    split_target: Option<W>,
 }
 
 impl<W> Default for Workspace<W> {
@@ -46,6 +53,8 @@ impl<W> Default for Workspace<W> {
             focused: None,
             layout: LayoutKind::default(),
             tiling: TilingParams::default(),
+            tree: Dwindle::default(),
+            split_target: None,
         }
     }
 }
@@ -91,6 +100,10 @@ impl<W: Clone + PartialEq> Workspace<W> {
         if self.contains(&window) {
             return;
         }
+        // Several windows added before one arrange chain off each other.
+        if let Some(f) = self.focused().filter(|f| self.tree.contains(f)) {
+            self.split_target = Some(f.clone());
+        }
         self.entries.push(Entry {
             window,
             floating_rect: None,
@@ -105,7 +118,17 @@ impl<W: Clone + PartialEq> Workspace<W> {
         let Some(i) = self.index_of(w) else {
             return false;
         };
+        // Tiled: focus goes to the window that takes the space, as in
+        // Hyprland, not to the next one in the list order.
+        let heir = (self.focused == Some(i) && self.layout == LayoutKind::Tiling)
+            .then(|| self.tree.heir(w).cloned())
+            .flatten();
+        self.tree.remove(w);
         self.entries.remove(i);
+        if let Some(h) = heir.and_then(|h| self.index_of(&h)) {
+            self.focused = Some(h);
+            return true;
+        }
         self.focused = match self.focused {
             _ if self.entries.is_empty() => None,
             Some(f) if f > i => Some(f - 1),
@@ -200,8 +223,15 @@ impl<W: Clone + PartialEq> Workspace<W> {
         if other == cur {
             return;
         }
-        self.entries.swap(cur, other);
+        self.swap_entries(cur, other);
         self.focused = Some(other);
+    }
+
+    /// Swap two entries in the list order and in the tiling tree.
+    fn swap_entries(&mut self, i: usize, j: usize) {
+        self.tree
+            .swap(&self.entries[i].window, &self.entries[j].window);
+        self.entries.swap(i, j);
     }
 
     /// Focus the window nearest in `dir`, using the on-screen `placed` rects.
@@ -217,7 +247,7 @@ impl<W: Clone + PartialEq> Workspace<W> {
             return;
         };
         if let Some(other) = self.index_of(&target) {
-            self.entries.swap(cur, other);
+            self.swap_entries(cur, other);
             self.focused = Some(other);
         }
     }
@@ -235,7 +265,7 @@ impl<W: Clone + PartialEq> Workspace<W> {
         let (Some(i), Some(j)) = (self.index_of(a), self.index_of(b)) else {
             return;
         };
-        self.entries.swap(i, j);
+        self.swap_entries(i, j);
         self.focused = Some(j);
     }
 
@@ -258,8 +288,12 @@ impl<W: Clone + PartialEq> Workspace<W> {
         }
     }
 
-    pub fn adjust_master_ratio(&mut self, delta: f32) {
-        self.tiling.master_ratio = (self.tiling.master_ratio + delta).clamp(0.1, 0.9);
+    /// Grow the focused tiled window by `delta` of its split (shrink if
+    /// negative), like Hyprland's `splitratio`.
+    pub fn grow_focused(&mut self, delta: f32) {
+        if let Some(w) = self.focused().cloned() {
+            self.tree.grow(&w, delta);
+        }
     }
 
     /// Compute placements for every window in `area`.
@@ -302,12 +336,15 @@ impl<W: Clone + PartialEq> Workspace<W> {
                     .iter()
                     .filter(|e| !e.force_floating && !e.minimized)
                     .collect();
-                let rects = master_stack(tiled.len(), area, &self.tiling);
-                let mut out: Vec<Placement<W>> = tiled
+                let tiled: Vec<W> = tiled.into_iter().map(|e| e.window.clone()).collect();
+                self.tree
+                    .reconcile(&tiled, self.split_target.as_ref(), self.tiling.split_ratio);
+                let mut out: Vec<Placement<W>> = self
+                    .tree
+                    .layout(area, self.tiling.outer_gap, self.tiling.inner_gap)
                     .into_iter()
-                    .zip(rects)
-                    .map(|(e, rect)| Placement {
-                        window: e.window.clone(),
+                    .map(|(window, rect)| Placement {
+                        window,
                         rect,
                         tiled: true,
                     })
@@ -351,6 +388,57 @@ mod tests {
         let mut w = Workspace::default();
         (1..=n).for_each(|i| w.add(i));
         w
+    }
+
+    fn tiles(w: &mut Workspace<u32>) -> Vec<(u32, Rect)> {
+        let area = Rect::new(0, 0, 1000, 600);
+        let mut p: Vec<(u32, Rect)> = w
+            .arrange(area)
+            .into_iter()
+            .filter(|p| p.tiled)
+            .map(|p| (p.window, p.rect.inset(-4)))
+            .collect();
+        p.sort_by_key(|(w, _)| *w);
+        p
+    }
+
+    #[test]
+    fn dwindle_splits_the_focused_window_and_heals_on_close() {
+        let mut w = Workspace {
+            layout: LayoutKind::Tiling,
+            tiling: TilingParams {
+                outer_gap: 4,
+                inner_gap: 8,
+                split_ratio: 0.5,
+            },
+            ..Default::default()
+        };
+        for i in 1..=3 {
+            w.add(i);
+            tiles(&mut w); // the shell arranges after every map
+        }
+        // 1 | (2 / 3)
+        assert_eq!(tiles(&mut w)[0].1, Rect::new(0, 0, 500, 600));
+        w.focus(&1);
+        w.add(4);
+        let t = tiles(&mut w);
+        assert_eq!(t[0].1, Rect::new(0, 0, 500, 300), "4 split 1, not 3");
+        assert_eq!(t[3].1, Rect::new(0, 300, 500, 300));
+        // Super+Equal on 4 grows it into 1's half.
+        w.grow_focused(0.1);
+        // 584 px after the gap; 4 gets 60% = 350, plus the 8 px tiles() adds back.
+        assert_eq!(tiles(&mut w)[3].1.h, 358);
+        w.remove(&4);
+        assert_eq!(
+            tiles(&mut w)[0].1,
+            Rect::new(0, 0, 500, 600),
+            "1 takes its space back"
+        );
+        // Floating a window leaves the tree; un-floating puts it back.
+        w.toggle_force_floating(&2);
+        assert_eq!(tiles(&mut w).len(), 2);
+        w.toggle_force_floating(&2);
+        assert_eq!(tiles(&mut w).len(), 3);
     }
 
     #[test]

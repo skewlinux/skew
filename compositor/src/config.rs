@@ -178,7 +178,9 @@ struct LayoutSection {
     default: Option<LayoutKind>,
     outer_gap: Option<i32>,
     inner_gap: Option<i32>,
-    master_ratio: Option<f32>,
+    /// `master_ratio` was its name with the master/stack layout.
+    #[serde(alias = "master_ratio")]
+    split_ratio: Option<f32>,
     border_width: Option<i32>,
 }
 
@@ -424,13 +426,13 @@ pub fn resolve(text: Option<&str>, path: Option<&Path>, cli: &CliArgs) -> Result
     }
     c.tiling.outer_gap = l.outer_gap.unwrap_or(c.tiling.outer_gap);
     c.tiling.inner_gap = l.inner_gap.unwrap_or(c.tiling.inner_gap);
-    if let Some(r) = l.master_ratio {
+    if let Some(r) = l.split_ratio {
         if !(0.1..=0.9).contains(&r) {
             return Err(format!(
-                "{where_}: layout.master_ratio must be 0.1..=0.9, got {r}"
+                "{where_}: layout.split_ratio must be 0.1..=0.9, got {r}"
             ));
         }
-        c.tiling.master_ratio = r;
+        c.tiling.split_ratio = r;
     }
 
     if let Some(bw) = l.border_width {
@@ -624,11 +626,7 @@ mod tests {
         assert_eq!(c.startup, vec!["waybar", "foot"]);
         assert_eq!(c.default_layout, LayoutKind::Tiling);
         assert_eq!(
-            (
-                c.tiling.outer_gap,
-                c.tiling.inner_gap,
-                c.tiling.master_ratio
-            ),
+            (c.tiling.outer_gap, c.tiling.inner_gap, c.tiling.split_ratio),
             (12, 8, 0.6)
         );
         assert_eq!(c.border_width, 3);
@@ -680,7 +678,8 @@ mod tests {
             "[general]\nterminl = \"foot\"",                 // typo
             "[layout]\nouter_gap = -3",                      // range
             "[layout]\nborder_width = 40",                   // range
-            "[layout]\nmaster_ratio = 2.0",                  // range
+            "[layout]\nmaster_ratio = 2.0",                  // range (old name)
+            "[layout]\nsplit_ratio = 0.05",                  // range
             "[layout]\ndefault = \"spiral\"",                // enum
             "[keybindings]\npreset = \"amiga\"",             // preset
             "[keybindings.bind]\n\"Super+X\" = 3",           // type

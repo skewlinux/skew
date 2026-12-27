@@ -73,7 +73,7 @@ Object `/org/skewlinux/Settings1` on the session bus, served by `skew-settingsd`
   (1 s poll).
 - Keys: `general.mode|terminal|browser|scale`, `keybindings.preset`,
   `input.keyboard.layout|variant|options|repeat_rate|repeat_delay`,
-  `layout.outer_gap|inner_gap|border_width|master_ratio`; ranges match
+  `layout.outer_gap|inner_gap|border_width|split_ratio` (`master_ratio` accepted as the old name); ranges match
   `compositor/src/config.rs`. Invalid values fail with `InvalidArgs`.
 - A write changes one line (or adds one) and must parse back to the new value
   before it replaces the file; otherwise it is refused and the file is untouched.
@@ -103,7 +103,7 @@ implemented; 3 visual polish issues remain in screenshot verification.
 ### 3.2 Window model **[impl]**
 
 - `layout/` — pure functions: `(windows, area, params) -> rects`. No Wayland types.
-  Floating: remembered geometry, cascade for new windows. Tiling: master/stack with gaps.
+  Floating: remembered geometry, new windows centred then cascaded. Tiling: Hyprland-style dwindle (`layout/dwindle.rs`): a binary tree per workspace; a new window splits the focused one (side by side if wider than tall, else stacked, recomputed on every layout; new on the right/bottom); a closed window's sibling takes its space and the focus.
 - `workspace.rs` — `Workspace<W>`: ordered windows, focus, layout kind, floating
   exceptions, remembered floating geometry. Generic, unit-tested.
 - `state.rs` — maps placements onto Smithay's `Space`, sends configures, manages focus.

@@ -142,11 +142,13 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 Direction::parse(d).ok_or("swap must be next|prev|left|right|up|down")?,
             ),
         },
-        "master-ratio" => Action::MasterRatio(
+        // master-ratio: the name from the master/stack layout, kept for
+        // old configs and scripts.
+        "split-ratio" | "master-ratio" => Action::SplitRatio(
             arg.parse::<f32>()
                 .ok()
                 .filter(|v| v.is_finite() && v.abs() <= 0.5)
-                .ok_or("master-ratio needs a delta between -0.5 and 0.5")?,
+                .ok_or("split-ratio needs a delta between -0.5 and 0.5")?,
         ),
         "spawn-terminal" => Action::SpawnTerminal,
         "spawn-browser" => Action::SpawnBrowser,

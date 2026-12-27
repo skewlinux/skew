@@ -71,7 +71,7 @@ pub enum Action {
     SwapStep(isize),
     FocusDir(Direction),
     SwapDir(Direction),
-    MasterRatio(f32),
+    SplitRatio(f32),
     /// 1-based workspace number.
     Workspace(usize),
     /// Next/previous workspace, wrapping.
@@ -1026,8 +1026,8 @@ impl Skew {
                 self.ws_mut().swap_step(d);
                 self.apply_layout();
             }
-            Action::MasterRatio(d) => {
-                self.ws_mut().adjust_master_ratio(d);
+            Action::SplitRatio(d) => {
+                self.ws_mut().grow_focused(d);
                 self.apply_layout();
             }
             Action::Workspace(i) => self.switch_workspace(check_ws(i)?),

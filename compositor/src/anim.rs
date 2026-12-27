@@ -1,5 +1,5 @@
 //! Window motion (M4): tiled windows glide to their new place with Forma
-//! springs when the layout changes (a window opens or closes, master ratio,
+//! springs when the layout changes (a window opens or closes, a split moves,
 //! swaps, gaps), instead of jumping; new windows fade in and closed ones fade
 //! out (from a snapshot of their last frame, since the client's buffers are gone).
 //!

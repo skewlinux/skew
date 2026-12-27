@@ -64,10 +64,10 @@ PASS: greeter renders and logs in to a Modern session; every skew-* package is `
 ## V1 prep (2026-12-26)
 - Boot test of ISO `8f85647` (scratchpad `livecheck3/check.py`) passed, incl. the Displays/Network fixes above. V1 screenshot tour: `livecheck3/shots.py` (1920x1080 via `-global virtio-vga.xres/yres`).
 - Floating windows now open **centred**, sized max(half the area, 800) x max(3/5, 520), and each further open window cascades 32 px down-right; closing all resets it (`layout/floating.rs` `default_size`/`cascade_position`, test `first_window_is_centred_and_scaled`). Verified with 3 foot windows in the nested compositor.
+- **Tiling replaced by dwindle** (owner's choice over keeping master/stack, 2026-12-27; Hyprland wiki `hyprwm/hyprland-wiki` content/configuring/layouts/dwindle-layout.md): `layout/dwindle.rs` tree per workspace, reconciled with the window list in `Workspace::arrange`. New window splits the window focused when it was added (`split_target`), direction from the node's shape (W >= H side by side), new on right/bottom (Hyprland `force_split = 2`, Omarchy's choice). Close: sibling takes the space and the focus. Swaps exchange leaves. `split-ratio DELTA` (Super+Minus/Equal) moves the focused window's split; `master-ratio` and config `master_ratio` still accepted as aliases (settingsd's schema still says `layout.master_ratio`, which works through the alias). Not done: Hyprland's togglesplit/preselect/mouse resize of splits. Verified: 82 compositor tests, nested compositor with 4 foot windows (scratchpad flow: chroot `/tmp/dw/run.sh`).
 - Installer follows Forma dark (`branding/skew/stylesheet.qss`, Inter, amber Next). Names use `${NAME} ${VERSION_ID}` from os-release; the ISO hook writes only `version`. The partition legend gets a light surface because Calamares paints its text black/grey in code. Every page up to Summary checked on ISO `d79f10f` with a blank 30 GB disk (scratchpad `livecheck3/drive.py`, an interactive driver: append commands to `<out>/cmd`). `install-test.py` now finds the installer via `msg state`, click positions re-measured; **full install run not yet done**.
 
 ## Open issues (owner-reported, not fixed)
-- Tiling: owner wants Hyprland-style (dwindle). Asked "replace with dwindle vs keep both layouts", **no answer yet**.
 - GRUB theme with the bird (task open); installer card-style chooser for Gaming/browser; `forma/src/theme.rs:319` still defaults to a nonexistent `dusk.png`.
 
 ## Verified working
@@ -117,7 +117,7 @@ PASS: greeter renders and logs in to a Modern session; every skew-* package is `
 2. (Done 2026-12-26, see "Boot test" above; next: boot the iso-dev ISO of the merge commit with the same script.) ISO run `51608727206` (head `9521229`, dev-versioned packages, greeter/clock/displays fixes): amd64 + arm64 ISOs **built** (artifacts on the run; its red mark is only the old version check, fixed in `ab2a755`). Next: boot it in QEMU (scratchpad `livecheck/check.py` pattern: greeter shows, login, Skew Control pages open, Displays lists outputs, `timedatectl` synced, `apt-cache policy skew-shell` shows a `~dev` version below the mirror's) before handing it to the owner. Owner asked to be told only after verification.
 3. Owner's current VMware VM: needs `sudo apt install -y systemd-timesyncd open-vm-tools` (told), greeter fix applies via skew-shell 0.8.1 from the mirror once tagged (its config still has the old cage command: owner can edit `/etc/greetd/config.toml` to `command = "/usr/bin/skew-greeter-session"`).
 4. M12 remaining: Notifications page, group C, Power screen-blank/suspend/lid; verify every page on a booted ISO (real NetworkManager, BlueZ, PipeWire).
-5. Tiling answer from the owner, then implement.
+5. (Done 2026-12-27) Tiling is dwindle now, see "V1 prep".
 6. Older: at M10 run the install/snapshot-boot/studio tests (commands in git history of this file, `distro/iso/install-test.sh`), fix `distro/image/build-vm-image.sh` (bare `agreety`, missing `/etc/os-release` symlink). Site (`site/`) is the owner's: leave it alone. Tell the owner before the first v1 deploy.
 
 ## Commands

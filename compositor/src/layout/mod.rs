@@ -5,11 +5,13 @@
 //! unit-testable and lets the same window set be re-arranged by a different
 //! policy at any time without touching the clients themselves.
 
+pub mod dwindle;
 mod floating;
 mod tiling;
 
+pub use dwindle::Dwindle;
 pub use floating::{cascade_position, fit_min_size};
-pub use tiling::{master_stack, TilingParams};
+pub use tiling::TilingParams;
 
 use serde::{Deserialize, Serialize};
 
@@ -150,9 +152,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn neighbor_in_master_stack() {
-        // master on the left, two stacked on the right
-        let r = master_stack(3, Rect::new(0, 0, 1000, 600), &TilingParams::default());
+    fn neighbor_in_dwindle() {
+        // one on the left, two stacked on the right
+        let mut t = Dwindle::default();
+        t.insert(&0, None, 0.5);
+        t.insert(&1, Some(&0), 0.5);
+        t.insert(&2, Some(&1), 0.5);
+        let r: Vec<Rect> = t
+            .layout(Rect::new(0, 0, 1000, 600), 8, 8)
+            .into_iter()
+            .map(|(_, r)| r)
+            .collect();
         assert_eq!(neighbor(&r, 0, Direction::Right), Some(1));
         assert_eq!(neighbor(&r, 1, Direction::Down), Some(2));
         assert_eq!(neighbor(&r, 2, Direction::Up), Some(1));

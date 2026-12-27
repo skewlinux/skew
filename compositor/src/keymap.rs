@@ -157,10 +157,10 @@ const OMARCHY: &[(&str, &str)] = &[
     ("Super+Ctrl+Tab", "workspace back"),
     ("Alt+Tab", "focus next"),
     ("Alt+Shift+Tab", "focus prev"),
-    // Omarchy resizes the active window with Super+Minus/Equal; in a
-    // master/stack layout the equivalent is moving the split.
-    ("Super+Minus", "master-ratio -0.05"),
-    ("Super+Equal", "master-ratio 0.05"),
+    // Omarchy resizes the active window with Super+Minus/Equal: here that
+    // moves the split it shares with its dwindle sibling.
+    ("Super+Minus", "split-ratio -0.05"),
+    ("Super+Equal", "split-ratio 0.05"),
 ];
 
 /// Skew-only additions, all on keys Omarchy leaves unbound.

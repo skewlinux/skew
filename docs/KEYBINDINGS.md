@@ -51,7 +51,7 @@ Source: basecamp/omarchy `default/hypr/bindings/tiling.conf`, `config/hypr/bindi
 | Alt+Tab / Alt+Shift+Tab | cycle windows |
 | Super+Left-drag | move a floating window; in tiling, drop a tile on another to swap them |
 | Super+Right-drag | resize a floating window from the nearest corner |
-| Super+Minus / Super+Equal | shrink / grow master column (Omarchy: resize active window) |
+| Super+Minus / Super+Equal | shrink / grow the active tiled window (moves the split it shares with its neighbour, as Omarchy's resize) |
 
 Gaming mode deliberately has no direct shortcut, so it is never entered by accident; it is entered only from the Super+Escape system menu or Super+Space search.
 

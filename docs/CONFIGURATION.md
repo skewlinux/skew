@@ -10,7 +10,7 @@ defaults is [data/compositor.toml](../data/compositor.toml).
 - **Validation:** unknown keys, wrong types, out-of-range values, unknown key
   names and unknown commands are errors with the file and key in the message.
 - **Live reload:** the file is checked once a second (mtime), or immediately with
-  `skew-compositor msg reload-config`. Bindings, gaps, master ratio, keyboard layout
+  `skew-compositor msg reload-config`. Bindings, gaps, split ratio, keyboard layout
   and repeat apply at once. `layout.default` applies only to empty workspaces, so
   arranged workspaces aren't rearranged under you. `startup` runs only at launch.
 - **Scale:** `general.scale` (0.5..=4.0, default 1.0; fractional values such as 1.5
