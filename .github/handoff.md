@@ -20,8 +20,8 @@ skew-snapshots 0.8.1 is on mirror.skewlinux.dev and tagged skew-snapshots-0.8.1.
 - PR #6: website v1.0 copy, demo icons from the OS set, sprite fix.
   Reviewed: Review passed at 7e3e626 (comment). Claims "v1.0 is out" and must
   wait for the release page.
-- PR #7: glass disc behind the bird on 15 geometry and horizon wallpapers.
-  Positions were read by eye. Needs a full-size check on a real display.
+- PR #7 (wallpaper disc and orbit) was dropped. It is closed and its branch is
+  deleted. Wallpapers stay as on main.
 
 ## Open items, in order
 
