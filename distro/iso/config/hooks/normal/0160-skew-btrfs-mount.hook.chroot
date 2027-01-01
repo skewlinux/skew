@@ -1,0 +1,22 @@
+#!/bin/sh
+# Stage the Calamares mount workaround only for the Skew live installer.
+# Leave Debian's module untouched. Refuse to build on an incompatible source.
+set -eu
+root=${SKEW_TEST_ROOT:-}
+installer="$root/usr/share/skew/installer"
+override=/usr/share/skew/installer/module-overrides
+stock_search='modules-search: [ local, /usr/lib/calamares/modules ]'
+
+set -- "$root"/usr/lib/*/calamares/modules/mount
+if [ "$#" -ne 1 ] || [ ! -f "$1/main.py" ] || [ ! -f "$1/module.desc" ]; then
+    echo 'Could not identify the packaged Calamares mount module' >&2
+    exit 1
+fi
+grep -Fxq "$stock_search" "$installer/settings.conf"
+
+mkdir -p "$root$override/mount"
+install -m 644 "$1/main.py" "$1/module.desc" "$root$override/mount/"
+patch --batch --forward --fuzz=0 "$root$override/mount/main.py" < "$installer/btrfs-mount.patch"
+# Calamares takes the first descriptor for each module name.
+sed -i "s|^modules-search:.*|modules-search: [ $override, local, /usr/lib/calamares/modules ]|" \
+    "$installer/settings.conf"

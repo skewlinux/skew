@@ -1,0 +1,74 @@
+--- main.py
++++ main.py
+@@ -18,4 +18,5 @@
+ import os
+ import re
++import time
+
+ import libcalamares
+@@ -222,4 +223,24 @@
+
+
++class BtrfsMountError(Exception):
++    pass
++
++
++def mount_btrfs(device, mount_point, options):
++    # Calamares 3.3's libcalamares.utils.mount has a fixed 10-second limit.
++    timeout = 60
++    started = time.monotonic()
++    try:
++        os.makedirs(mount_point, exist_ok=True)
++        subprocess.run(["mount", "-t", "btrfs", "-o", options, "--", device, mount_point],
++                       check=True, timeout=timeout)
++    except (OSError, subprocess.SubprocessError) as error:
++        raise BtrfsMountError(
++            _("Cannot mount Btrfs device {device} at {path}: {error}").format(
++                device=device, path=mount_point, error=error)) from error
++    libcalamares.utils.debug(f"Skew Btrfs mount: {device} {options} -> {mount_point} "
++                            f"in {time.monotonic() - started:.2f} s (limit {timeout} s)")
++
++
+ def mount_partition(root_mount_point, partition, partitions, mount_options, mount_options_list, efi_location):
+     """
+@@ -271,8 +292,10 @@
+     else:  # fstype == "zfs"
+         mount_options_string = get_mount_options(fstype, mount_options, partition, efi_location)
+-        if libcalamares.utils.mount(device,
+-                                    mount_point,
+-                                    fstype,
+-                                    mount_options_string) != 0:
++        if fstype == "btrfs":
++            mount_btrfs(device, mount_point, mount_options_string)
++        elif libcalamares.utils.mount(device,
++                                      mount_point,
++                                      fstype,
++                                      mount_options_string) != 0:
+             libcalamares.utils.warning("Cannot mount {}".format(device))
+         mount_options_list.append({"mountpoint": raw_mount_point, "option_string": mount_options_string})
+@@ -317,9 +340,5 @@
+             subvolume_mountpoint = mount_point[:-1] + s['mountPoint']
+             mount_options_list.append({"mountpoint": s['mountPoint'], "option_string": mount_option_no_subvol})
+-            if libcalamares.utils.mount(device,
+-                                        subvolume_mountpoint,
+-                                        fstype,
+-                                        mount_option) != 0:
+-                libcalamares.utils.warning("Cannot mount {}".format(device))
++            mount_btrfs(device, subvolume_mountpoint, mount_option)
+
+
+@@ -385,4 +404,14 @@
+     except ZfsException as ze:
+         return _("zfs mounting error"), ze.message
++    except BtrfsMountError as error:
++        # rootMountPoint has not been published; the later umount job cannot
++        # clean up a partly mounted target if this job fails.
++        if os.path.ismount(root_mount_point):
++            try:
++                subprocess.run(["umount", "--recursive", "--", root_mount_point],
++                               check=True, timeout=60)
++            except (OSError, subprocess.SubprocessError) as cleanup_error:
++                libcalamares.utils.warning(f"Cannot clean up {root_mount_point}: {cleanup_error}")
++        return _("Btrfs mounting error"), str(error)
+
+     if not mount_options_list:

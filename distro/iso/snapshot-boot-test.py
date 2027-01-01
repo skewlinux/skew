@@ -32,9 +32,12 @@ SUDO = f"echo {it.PASSWORD} | sudo -S -p ''"
 
 def wait_for_grub(vm, timeout=300):
     """Return once GRUB's menu is on screen (the blue box of the Debian theme)."""
-    end = time.time() + timeout
-    while time.time() < end:
-        r, g, b = vm.screen().getpixel((640, 300))[:3]
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        frame = vm.screen()
+        # Firmware starts at 640x480 and GRUB can change the video mode. Keep
+        # the same relative probe as (640, 300) on a 1280x800 frame.
+        r, g, b = frame.getpixel((frame.width // 2, frame.height * 3 // 8))[:3]
         if b > 120 and r < 60 and g < 60:
             return True
         time.sleep(0.5)
@@ -113,7 +116,9 @@ def main():
                   f"subvol=@snapshots/{snap}/snapshot" in text and "overlayroot=tmpfs" in text)
             check("snapshot: / is overlayroot's layer", re.search(r"^overlay\s", text, re.M) is not None)
             check("snapshot: state is from before the snapshot",
-                  "skew-mark-before\n" in text and "/etc/skew-mark-after: No such file" in text)
+                  "skew-mark-before\n" in text
+                  # GNU ls may quote the name: "cannot access '/etc/skew-mark-after': No such file".
+                  and re.search(r"/etc/skew-mark-after'?: No such file", text) is not None)
             check("snapshot: skew-compositor and skew-shell running",
                   "skew-compositor" in text and "skew-shell" in text)
             vm.run("echo kept > ~/skew-saved-in-snapshot")
