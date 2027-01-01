@@ -103,7 +103,7 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
             String::new()
         } else {
             format!(
-                r##"<rect x="1" y="1" width="22" height="22" rx="6" fill="#{bg}"/><path d="M4 5h5" stroke="#{accent}" stroke-width="2" stroke-linecap="round"/>"##
+                r##"<rect x="1" y="1" width="22" height="22" rx="6" fill="#{bg}"/><path d="M5 21h4" stroke="#{accent}" stroke-width="1.2" stroke-linecap="round"/>"##
             )
         };
         let ink = if tile.is_empty() {
@@ -276,6 +276,10 @@ mod tests {
         export_icons(&Theme::default().scheme(), &home, &home).unwrap();
         let tile = home.join("icons/Skew/scalable/preferences-desktop.svg");
         let first = std::fs::read_to_string(&tile).unwrap();
+        assert!(
+            first.contains("M5 21h4"),
+            "accent must sit below the glyph: {first}"
+        );
         let light = Theme {
             appearance: Appearance::Light,
             ..Theme::default()

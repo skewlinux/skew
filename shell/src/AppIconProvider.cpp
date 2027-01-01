@@ -53,11 +53,41 @@ QIcon iconNamed(const QString& name)
 AppIconProvider::AppIconProvider() : QQuickImageProvider(QQuickImageProvider::Image)
 {
     useUserIconTheme();
+    m_themeDirectory = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+        + QStringLiteral("/icons/Skew");
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this]() {
+        watchTheme();
+        // Changing the name invalidates Qt's icon-engine pixmap cache. Skew
+        // writes index.theme last, after atomically replacing the SVG files.
+        const QString theme = QIcon::themeName();
+        QIcon::setThemeName(QStringLiteral("__skew_icon_refresh__"));
+        QIcon::setThemeName(theme);
+        ++m_revision;
+        emit iconsChanged();
+    });
+    watchTheme();
+}
+
+void AppIconProvider::watchTheme()
+{
+    // Watch the nearest existing parent until Skew's theme directory appears.
+    QDir dir(m_themeDirectory);
+    while (!dir.exists() && dir.cdUp()) {}
+    const QString path = dir.absolutePath();
+    const QStringList previous = m_watcher.directories();
+    if (!previous.contains(path) && !m_watcher.addPath(path)) {
+        return;
+    }
+    for (const QString& old : previous) {
+        if (old != path) {
+            m_watcher.removePath(old);
+        }
+    }
 }
 
 QImage AppIconProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize)
 {
-    const QString appId = QUrl::fromPercentEncoding(id.toUtf8());
+    const QString appId = QUrl::fromPercentEncoding(id.section(QLatin1Char('?'), 0, 0).toUtf8());
     const QString declared = desktopIconName(appId);
     // An app_id comes from the client: only a desktop file may name a path.
     QIcon icon;

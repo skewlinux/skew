@@ -301,9 +301,34 @@ pub struct Decor {
     lookup: Option<Lookup>,
     /// Icons by (app_id, pixel size), including "has none".
     icons: std::collections::HashMap<(String, i32), Option<Texture>>,
+    /// Identity of the atomically replaced generated icon-theme index.
+    icon_stamp: Option<Option<(u64, u64, i64, i64)>>,
 }
 
 impl Decor {
+    fn invalidate_icon_theme(&mut self, index: &std::path::Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let stamp = std::fs::metadata(index)
+            .ok()
+            .map(|m| (m.dev(), m.ino(), m.mtime(), m.mtime_nsec()));
+        if self.icon_stamp.as_ref() == Some(&stamp) {
+            return false;
+        }
+        self.icon_stamp = Some(stamp);
+        self.icons.clear();
+        true
+    }
+
+    /// The generated index is replaced after all SVGs have been written.
+    pub fn poll_icons(&mut self) {
+        let lookup = Lookup::from_env();
+        if let Some(data_home) = lookup.data_dirs.first() {
+            if self.invalidate_icon_theme(&data_home.join("icons/Skew/index.theme")) {
+                self.lookup = None;
+            }
+        }
+    }
+
     pub fn forget(&mut self, window: &Window) {
         self.entries.retain(|e| &e.window != window);
         self.clear_pointer_state(window);
@@ -761,6 +786,51 @@ fn render_title(font: &fontdue::Font, key: &TitleKey) -> Option<Texture> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn regenerated_icon_theme_invalidates_titlebar_textures() {
+        let dir = std::env::temp_dir().join(format!("skew-decor-icons-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("icons/Skew/scalable")).unwrap();
+        let theme = dir.join("icons/Skew");
+        let index = theme.join("index.theme");
+        let index_text = "[Icon Theme]\nDirectories=scalable\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n";
+        std::fs::write(&index, index_text).unwrap();
+        let icon = theme.join("scalable/demo.svg");
+        let svg = |color: &str| {
+            format!("<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='{color}'/></svg>")
+        };
+        std::fs::write(&icon, svg("red")).unwrap();
+        let mut decor = Decor {
+            lookup: Some(Lookup {
+                data_dirs: vec![dir.clone()],
+                home_icons: None,
+                theme: Some("Skew".into()),
+            }),
+            ..Default::default()
+        };
+        decor.invalidate_icon_theme(&index);
+        let pixel = |decor: &mut Decor| {
+            let mut texture = decor.icon("demo", 32, 1.0).unwrap();
+            let mut color = [0; 4];
+            texture
+                .buffer
+                .render()
+                .draw::<_, ()>(|bytes| {
+                    color.copy_from_slice(&bytes[..4]);
+                    Ok(vec![])
+                })
+                .unwrap();
+            color
+        };
+        assert_eq!(pixel(&mut decor), [0, 0, 255, 255]);
+        std::fs::write(&icon, svg("blue")).unwrap();
+        let replacement = theme.join("index.new");
+        std::fs::write(&replacement, index_text).unwrap();
+        std::fs::rename(replacement, &index).unwrap();
+        decor.invalidate_icon_theme(&index);
+        assert_eq!(pixel(&mut decor), [255, 0, 0, 255]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn bar_sits_above_content_and_buttons_inside_it() {

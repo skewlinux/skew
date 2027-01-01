@@ -85,6 +85,7 @@ impl ThemeState {
 impl Skew {
     /// Called from the 1 s config poll timer.
     pub fn poll_theme(&mut self) {
+        self.decor.poll_icons();
         if self.theme.reload() {
             // Border colours are part of the layout's decorations.
             self.apply_layout();

@@ -117,7 +117,7 @@ private:
         if (!self->m_configured) {
             self->m_configured = true;
             self->window()->resizeFromApplyConfigure(self->m_pendingSize);
-            self->window()->handleExpose(QRect(QPoint(0, 0), self->m_pendingSize));
+            self->window()->sendRecursiveExposeEvent();
         } else {
             self->applyConfigureWhenPossible();
         }

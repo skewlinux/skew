@@ -44,7 +44,8 @@ done
 SHLIBS=$(skew_shlibs_depends skew-shell "${BINARIES[@]}")
 # QML modules are loaded by name at run time, so shlibdeps cannot see them.
 # Skew.Forma is registered from C++ inside skew-shell and needs no package.
-DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-wayland, layer-shell-qt, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qt-labs-folderlistmodel, pkexec, curl")
+# SVG image/icon engines are runtime plugins and are invisible to shlibdeps.
+DEPENDS=$(skew_join_depends "$SHLIBS" "qt6-svg-plugins, qt6-wayland, layer-shell-qt, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qt-labs-folderlistmodel, pkexec, curl")
 # Debian's Qt binding only suggests the daemon. Require it for the Updates page.
 if [[ $SHLIBS == *libpackagekitqt6-* ]]; then
   DEPENDS=$(skew_join_depends "$DEPENDS" "packagekit")

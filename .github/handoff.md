@@ -11,6 +11,21 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
   resolve live icon refresh in cached title bars or the dock.
 - Local Rust 1.97 checks: `cargo test -p skew-themed` (10 passed),
   `cargo clippy -p skew-themed --all-targets -- -D warnings` (passed).
+- Generated icon themes now invalidate compositor title-bar textures when the
+  completed theme index is replaced. The shell watches the theme directory,
+  invalidates Qt's icon cache and reloads QML dock/panel images. Qt offscreen
+  regression tests cover regenerated icons; real desktop validation remains open.
+  Moved the icon tile accent below the glyph to avoid overlapping its artwork.
+- `skew-shell` package metadata now requires `qt6-svg-plugins`, because Qt loads
+  the SVG icon engine as a runtime plugin that shlibdeps cannot detect.
+- The bundled layer-shell fallback now compiles with Debian Qt 6.8; its
+  first-expose behavior still needs a nested Wayland runtime check. The
+  packages-client tests cover the unavailable-backend configuration without
+  trying to exercise a disabled PackageKit backend.
+- Verification: `cargo test --workspace` passed, including the headless security
+  context test; compositor Clippy passed. PackageKit-enabled Qt build and all
+  five CTest suites passed. The fallback plugin built and the PackageKit-absent
+  packages-client test passed in isolated build trees.
 - GitHub Actions targeted retries: BIOS/Studio run 51644067757 succeeded;
   UEFI recovery run 51643234697 failed at the Btrfs install/rollback step.
   Investigate its logs before drawing a conclusion about root cause.
