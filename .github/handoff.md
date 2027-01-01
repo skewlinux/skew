@@ -18,10 +18,10 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
   Moved the icon tile accent below the glyph to avoid overlapping its artwork.
 - `skew-shell` package metadata now requires `qt6-svg-plugins`, because Qt loads
   the SVG icon engine as a runtime plugin that shlibdeps cannot detect.
-- The bundled layer-shell fallback now compiles with Debian Qt 6.8; its
-  first-expose behavior still needs a nested Wayland runtime check. The
-  packages-client tests cover the unavailable-backend configuration without
-  trying to exercise a disabled PackageKit backend.
+- The bundled layer-shell fallback now compiles with Debian Qt 6.8 and maps the
+  wallpaper and panel against the headless compositor. There was no session bus
+  or installed wallpaper in that isolated smoke test; graphical validation remains
+  open. Packages-client tests cover both available and unavailable PackageKit.
 - Verification: `cargo test --workspace` passed, including the headless security
   context test; compositor Clippy passed. PackageKit-enabled Qt build and all
   five CTest suites passed. The fallback plugin built and the PackageKit-absent
