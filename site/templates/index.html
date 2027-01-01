@@ -149,11 +149,12 @@
         </ul>
       </div>
       <div>
-        <h3>Still in development</h3>
+        <h3>Known limits in v1.0</h3>
         <ul>
-          <li>Hardware testing, including Steam Gaming Mode on a GPU</li>
-          <li>Windows app setup and launcher integration through Skew Bridge</li>
-          <li>The first public release, with amd64 and arm64 installer images</li>
+          <li>Steam Gaming Mode has not yet been tested on a real GPU</li>
+          <li>Windows apps open in WinBoat to choose the app; launching a single Windows app directly is not yet available</li>
+          <li>Hardware support varies; test on your own machine before relying on it</li>
+          <li>The arm64 image is experimental: it omits Chrome and Steam, and its boot and installation have not been tested</li>
         </ul>
       </div>
     </div>
@@ -162,11 +163,11 @@
 
 <section class="section dark" id="download" aria-labelledby="download-title">
   <div class="wrap">
-    <h2 id="download-title">Try Skew before v1.0</h2>
-    <p>There’s no public ISO yet. You can run Skew in a window on your current Linux desktop by building the compositor from source.</p>
+    <h2 id="download-title">Download Skew v1.0</h2>
+    <p>Installer images for amd64 and arm64 are on the release page, with SHA-256 checksums. Installed systems update from Skew’s signed APT archive.</p>
     <div class="actions">
-      <a class="button primary" href="guide/">Try Skew from source {{template "arrow"}}</a>
-      <a class="button" href="https://github.com/skewlinux/skew/releases">Check releases {{template "external"}}</a>
+      <a class="button primary" href="https://github.com/skewlinux/skew/releases">Download v1.0 {{template "external"}}</a>
+      <a class="button" href="guide/">Try from source {{template "arrow"}}</a>
     </div>
   </div>
 </section>
