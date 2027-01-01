@@ -32,6 +32,12 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
   Installation stopped before rollback was exercised. The underlying reason
   for the slow mount is not established; TCG slowness is a possibility, not a
   confirmed cause. Job 159630822534's log contains the diagnostics.
+- The live ISO now stages a Skew-only override of Debian Calamares 3.3.14's
+  mount module. Btrfs mounts use a bounded 60-second timeout and abort the
+  installer on failure rather than proceeding to create subvolumes on an
+  unmounted path. Other filesystems and Debian's stock module are unchanged.
+  Four focused tests passed against the patched Debian module, plus ISO
+  configuration and package-staging tests. UEFI QEMU verification is pending.
 
 ## Next action
 
@@ -52,8 +58,12 @@ Check the targeted retries before deciding release readiness.
 - [BIOS and Studio](https://github.com/skewlinux/skew/actions/runs/51644067757)
   fixes duplicate services declarations in the test project. The corrected
   CLI checks passed locally with the published binary.
-- Build new images with `gh workflow run iso.yml --ref main -f firmware=uefi`;
-  to retry against a retained candidate, supply its run ID as `candidate_run`.
+- Validate the mount mitigation with a fresh branch image:
+  `gh workflow run iso.yml --ref docs/uefi-recovery-findings -f firmware=uefi`.
+  Do not reuse an old `candidate_run`: the override is staged in the ISO.
+  Require install, rollback, and snapshot boot, and confirm the override's
+  mount timing in the job log. On failure the install test prints installer,
+  guest kernel, and partition diagnostics to the job log.
 
 - Candidate builds use `distro/iso/fetch-packages.sh` with isolated APT settings.
   `distro/iso/packages.sh` selects the exact versions in the repository and

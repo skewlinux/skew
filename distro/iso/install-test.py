@@ -314,10 +314,13 @@ def install(a, out, disk):
                 # (a failing Python module only says "Bad main script file").
                 _, tail = vm.run("grep -vE '^$' /tmp/c.log | grep -B30 -m1 'Installation failed'; "
                                  "grep -n -i -B25 -A8 'traceback\\|python error\\|CalledProcessError' /tmp/c.log | head -150; "
-                                 "echo '--- file systems:'; grep -n -iE 'mkfs|btrfs|create file ?system|fstype|subvol' /tmp/c.log | head -80",
+                                 "echo '--- file systems:'; grep -n -iE 'mkfs|btrfs|create file ?system|fstype|subvol' /tmp/c.log | head -80; "
+                                 "echo '--- guest kernel:'; sudo dmesg | tail -100; "
+                                 "echo '--- target partitions:'; lsblk -f /dev/vda; "
+                                 "echo '--- installer mounts:'; grep calamares-root /proc/self/mountinfo",
                                  timeout=300)
                 (out / "calamares-failure.log").write_text(tail)
-                log(tail[-3000:])
+                log(tail)
                 require("install: Calamares finishes", False, "see calamares-failure.log")
             if len(lines) >= 2 and lines[-2].strip() not in ("", "0") and lines[-1].strip() == "0":
                 break
@@ -333,6 +336,13 @@ def install(a, out, disk):
         check("install: Calamares finishes", True, f"{int(time.time() - started)} s")
         _, text = vm.run("sudo cat /tmp/calamares.log", timeout=900)
         (out / "calamares.log").write_text(text)
+        if a.fs == "btrfs":
+            timings = [line.strip() for line in text.splitlines() if "Skew Btrfs mount:" in line]
+            rc, _ = vm.run("test -f /usr/share/skew/installer/module-overrides/mount/main.py")
+            if rc == 0:
+                require("install: Skew Btrfs mount override ran", timings)
+            for line in timings:
+                log(line)
         vm.send("sudo sync; sudo poweroff")
         try:
             vm.proc.wait(180)

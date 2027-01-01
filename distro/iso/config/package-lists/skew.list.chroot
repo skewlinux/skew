@@ -51,6 +51,8 @@ fonts-inter
 
 # Installer (Calamares helper, offline install) and the browser choice it offers.
 skew-installer
+# Apply the Skew-only Calamares mount module patch at image build time.
+patch
 # Tools Calamares runs on the live system; none is pulled in without
 # recommends: unpackfs needs unsquashfs, the partition step needs mkfs for the
 # EFI system partition (FAT) and for XFS.
