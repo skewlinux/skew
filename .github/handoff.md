@@ -37,7 +37,12 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
   installer on failure rather than proceeding to create subvolumes on an
   unmounted path. Other filesystems and Debian's stock module are unchanged.
   Four focused tests passed against the patched Debian module, plus ISO
-  configuration and package-staging tests. UEFI QEMU verification is pending.
+  configuration and package-staging tests. UEFI run 53120280382 built both
+  images and passed install and rollback on amd64 with the override active.
+  The first mount took 9.73 seconds; the original mount delay remains unexplained.
+  Snapshot creation and GRUB menu regeneration passed, then the test harness
+  crashed sampling x=640 in a 640x480 firmware frame. The probe now scales
+  to the frame size; local regression tests pass. Snapshot boot is unverified.
 
 ## Next action
 
@@ -58,12 +63,10 @@ Check the targeted retries before deciding release readiness.
 - [BIOS and Studio](https://github.com/skewlinux/skew/actions/runs/51644067757)
   fixes duplicate services declarations in the test project. The corrected
   CLI checks passed locally with the published binary.
-- Validate the mount mitigation with a fresh branch image:
-  `gh workflow run iso.yml --ref docs/uefi-recovery-findings -f firmware=uefi`.
-  Do not reuse an old `candidate_run`: the override is staged in the ISO.
-  Require install, rollback, and snapshot boot, and confirm the override's
-  mount timing in the job log. On failure the install test prints installer,
-  guest kernel, and partition diagnostics to the job log.
+- Retry the corrected test on the candidate already built with the override:
+  `gh workflow run iso.yml --ref docs/uefi-recovery-findings -f firmware=uefi -f candidate_run=53120280382`.
+  Build fresh if the candidate artifact expires or ISO inputs change. Require
+  install, rollback, and snapshot boot, with the override timing in the job log.
 
 - Candidate builds use `distro/iso/fetch-packages.sh` with isolated APT settings.
   `distro/iso/packages.sh` selects the exact versions in the repository and
