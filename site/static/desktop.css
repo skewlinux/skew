@@ -162,11 +162,13 @@ button { font: inherit; color: inherit; padding: 0; border: 0; background: none;
   --icon-tertiary-container: #584419; --icon-on-tertiary-container: #fedea6;
   --icon-surface: #3d3231; --icon-on-surface: #f1dedc;
 }
-.app-icon { display: block; width: 100%; aspect-ratio: 1; fill: var(--icon-primary); color: var(--icon-on-primary); }
-.app-desktop, .app-guide { fill: var(--icon-secondary-container); color: var(--icon-on-secondary-container); }
-.app-terminal { fill: var(--icon-surface); color: var(--icon-on-surface); }
-.app-photos { fill: var(--icon-tertiary-container); color: var(--icon-on-tertiary-container); }
-.app-settings { fill: var(--icon-primary-container); color: var(--icon-on-primary-container); }
+/* Same colours as the OS icon theme (themed/src/export.rs): tile = primary
+   container, glyph = on primary container, accent line = primary. */
+.app-icon {
+  --icon-accent: var(--icon-primary);
+  display: block; width: 100%; aspect-ratio: 1;
+  fill: var(--icon-primary-container); color: var(--icon-on-primary-container);
+}
 
 /* Launcher */
 .shelf {

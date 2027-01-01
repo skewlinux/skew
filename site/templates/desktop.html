@@ -1,4 +1,4 @@
-{{define "app-icon"}}<svg class="app-icon app-{{.}}" viewBox="0 0 48 48" aria-hidden="true"><use href="static/dock/skew.svg#{{.}}"/></svg>{{end}}
+{{define "app-icon"}}<svg class="app-icon app-{{.}}" viewBox="0 0 24 24" aria-hidden="true"><use href="static/dock/skew.svg#{{.}}"/></svg>{{end}}
 {{define "symbol"}}<svg class="symbol" viewBox="0 0 16 16" aria-hidden="true"><use href="static/dock/skew.svg#{{.}}"/></svg>{{end}}
 
 {{define "hero"}}
@@ -28,7 +28,7 @@
   </div>
   <div class="wrap hero-wrap">
     <div class="intro">
-      <a class="release" href="#download">v1.0 in development {{template "arrow"}}</a>
+      <a class="release" href="#download">v1.0 is out {{template "arrow"}}</a>
       <h1 id="headline">Skew Linux<span>.</span></h1>
       <p class="lede">One desktop for work, code, and play. Built on Debian 13 with an adaptive Wayland shell.</p>
       <div class="actions">
@@ -42,12 +42,12 @@
     <div class="shelf">
       <a class="scroll-hint" href="#modes">{{template "arrow"}} Explore</a>
       <nav class="dock" aria-label="Skew desktop preview">
-        <a href="#modes" data-launch="desktop">{{template "app-icon" "desktop"}}<span>Desktop</span></a>
-        <a href="guide/" data-launch="terminal">{{template "app-icon" "terminal"}}<span>Terminal</span></a>
-        <a href="#screenshots" data-launch="photos">{{template "app-icon" "photos"}}<span>Screenshots</span></a>
-        <a href="wallpapers/" data-launch="wallpaper">{{template "app-icon" "pictures"}}<span>Wallpapers</span></a>
-        <a href="#shortcuts" data-launch="settings">{{template "app-icon" "settings"}}<span>Skew Control</span></a>
-        <a href="guide/">{{template "app-icon" "guide"}}<span>Guide</span></a>
+        <a href="#modes" data-launch="desktop">{{template "app-icon" "preferences-desktop"}}<span>Desktop</span></a>
+        <a href="guide/" data-launch="terminal">{{template "app-icon" "utilities-terminal"}}<span>Terminal</span></a>
+        <a href="#screenshots" data-launch="photos">{{template "app-icon" "application-x-executable"}}<span>Screenshots</span></a>
+        <a href="wallpapers/" data-launch="wallpaper">{{template "app-icon" "folder"}}<span>Wallpapers</span></a>
+        <a href="#shortcuts" data-launch="settings">{{template "app-icon" "applications-development"}}<span>Skew Control</span></a>
+        <a href="guide/">{{template "app-icon" "text-x-generic"}}<span>Guide</span></a>
       </nav>
       <a class="wall-label" href="wallpapers/" data-launch="wallpaper">
         <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/></svg>
@@ -132,7 +132,7 @@
     <div class="panel-bar"><img src="static/brand/skew-bird.svg" alt=""> <b>1</b> 2　3　4 <span>09:41</span></div>
     <div class="mini files">
       <div>Files</div>
-      <ul><li>{{template "app-icon" "projects"}}Projects</li><li>{{template "app-icon" "pictures"}}Pictures</li><li>{{template "app-icon" "music"}}Music</li></ul>
+      <ul><li>{{template "app-icon" "folder"}}Projects</li><li>{{template "app-icon" "folder"}}Pictures</li><li>{{template "app-icon" "folder"}}Music</li></ul>
     </div>
     <div class="mini shell">
       <div>Terminal</div>
@@ -140,8 +140,8 @@
       <div class="distro"><img src="static/brand/skew-bird.svg" alt=""><code>Skew Linux<br>Debian 13<br>Wayland</code></div>
     </div>
     <div class="mini-dock">
-      {{template "app-icon" "desktop"}}{{template "app-icon" "terminal"}}
-      {{template "app-icon" "photos"}}{{template "app-icon" "settings"}}
+      {{template "app-icon" "preferences-desktop"}}{{template "app-icon" "utilities-terminal"}}
+      {{template "app-icon" "application-x-executable"}}{{template "app-icon" "applications-development"}}
     </div>
   </div>
   <div class="mode-summary" aria-live="polite">
