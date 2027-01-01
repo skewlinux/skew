@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
   <!-- App and folder icons: the geometry the OS writes to ~/.local/share/icons/Skew
        (themed/src/export.rs, export_icons). Tile fill comes from the host (fill),
-       glyph from the host (color), accent from --icon-accent. Viewbox 0 0 24 24.
+       glyph from the host (color), accent from the icon accent variable. Viewbox 0 0 24 24.
        Control glyphs follow on a 16 x 16 viewbox and are unchanged. -->
   <g id="preferences-desktop">
     <rect x="1" y="1" width="22" height="22" rx="6"/>
