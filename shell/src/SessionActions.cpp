@@ -117,7 +117,11 @@ namespace {
 const QString kWinBoat = QStringLiteral("/opt/winboat/winboat");
 const QString kBazaarId = QStringLiteral("io.github.kolunmi.Bazaar");
 const QString kBazaarExport = QStringLiteral("/var/lib/flatpak/exports/bin/io.github.kolunmi.Bazaar");
+#ifdef SKEW_TEST_GET_PATH
+const QString kSkewGet = QStringLiteral(SKEW_TEST_GET_PATH);
+#else
 const QString kSkewGet = QStringLiteral("/usr/lib/skew/skew-get");
+#endif
 } // namespace
 
 void SessionActions::installExtra(const QString& what)
@@ -170,6 +174,17 @@ void SessionActions::installExtra(const QString& what)
     proc->setProcessChannelMode(QProcess::MergedChannels);
     m_installing = true;
     setStatusMessage(QStringLiteral("Installing %1… this downloads several hundred MB.").arg(name));
+    connect(proc, &QProcess::errorOccurred, this, [this, proc, name](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) {
+            return;
+        }
+        m_installing = false;
+        const QString message = QStringLiteral("%1 was not installed: failed to start pkexec: %2")
+                                    .arg(name, proc->errorString());
+        proc->deleteLater();
+        setStatusMessage(message);
+        notify(name, message);
+    });
     connect(proc, &QProcess::finished, this, [this, proc, name, what](int code, QProcess::ExitStatus status) {
         m_installing = false;
         const QStringList lines = QString::fromUtf8(proc->readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);

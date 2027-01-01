@@ -5,6 +5,12 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
 
 ## Current development work
 
+- Fixed two package UI failure paths: an optional install whose `pkexec` fails
+  to start now reports the error and releases the install lock, and a failed
+  PackageKit refresh no longer leaks an old success notice into later searches.
+  Both have regressions that failed before the fixes; the Qt build and all six
+  CTest suites pass, as does `cargo fmt --all --check && cargo test --workspace`.
+
 - Icon export now creates missing GTK config directories before writing new
   settings files, while leaving existing settings untouched. Direct export on a
   fresh configuration is covered by a regression test; this alone does not
