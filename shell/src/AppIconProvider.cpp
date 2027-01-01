@@ -12,7 +12,7 @@ namespace {
 
 // Without a platform theme Qt only knows hicolor: take the user's GTK icon
 // theme, and keep Adwaita for the generic application icon.
-void useUserIconTheme()
+QString userIconTheme()
 {
     const QStringList files = {
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
@@ -26,11 +26,10 @@ void useUserIconTheme()
         const QSettings ini(path, QSettings::IniFormat);
         const QString theme = ini.value(QStringLiteral("Settings/gtk-icon-theme-name")).toString();
         if (!theme.isEmpty()) {
-            QIcon::setThemeName(theme);
-            break;
+            return theme;
         }
     }
-    QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
+    return {};
 }
 
 QIcon iconNamed(const QString& name)
@@ -52,15 +51,23 @@ QIcon iconNamed(const QString& name)
 
 AppIconProvider::AppIconProvider() : QQuickImageProvider(QQuickImageProvider::Image)
 {
-    useUserIconTheme();
+    const QString theme = userIconTheme();
+    if (!theme.isEmpty()) {
+        QIcon::setThemeName(theme);
+    }
+    QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     m_themeDirectory = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
         + QStringLiteral("/icons/Skew");
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this]() {
         watchTheme();
-        // Changing the name invalidates Qt's icon-engine pixmap cache. Skew
-        // writes index.theme last, after atomically replacing the SVG files.
-        const QString theme = QIcon::themeName();
-        QIcon::setThemeName(QStringLiteral("__skew_icon_refresh__"));
+        // A first export may have selected Skew since the provider started.
+        // Changing the name also invalidates Qt's cached icon engines.
+        const QString current = QIcon::themeName();
+        const QString configured = userIconTheme();
+        const QString theme = configured.isEmpty() ? current : configured;
+        if (theme == current) {
+            QIcon::setThemeName(QStringLiteral("__skew_icon_refresh__"));
+        }
         QIcon::setThemeName(theme);
         ++m_revision;
         emit iconsChanged();
@@ -70,18 +77,32 @@ AppIconProvider::AppIconProvider() : QQuickImageProvider(QQuickImageProvider::Im
 
 void AppIconProvider::watchTheme()
 {
-    // Watch the nearest existing parent until Skew's theme directory appears.
-    QDir dir(m_themeDirectory);
-    while (!dir.exists() && dir.cdUp()) {}
-    const QString path = dir.absolutePath();
-    const QStringList previous = m_watcher.directories();
-    if (!previous.contains(path) && !m_watcher.addPath(path)) {
-        return;
-    }
-    for (const QString& old : previous) {
-        if (old != path) {
-            m_watcher.removePath(old);
+    for (;;) {
+        // Unlike QDir::cdUp(), a lexical walk can cross missing directories.
+        QString path = m_themeDirectory;
+        while (!QDir(path).exists()) {
+            const QString parent = QFileInfo(path).absolutePath();
+            if (parent == path) {
+                return;
+            }
+            path = parent;
         }
+
+        const QStringList watched = m_watcher.directories();
+        if (!watched.contains(path)) {
+            if (!m_watcher.addPath(path)) {
+                return;
+            }
+            // Recheck after arming the watch: more directories may have
+            // appeared between finding this ancestor and watching it.
+            continue;
+        }
+        for (const QString& old : watched) {
+            if (old != path) {
+                m_watcher.removePath(old);
+            }
+        }
+        return;
     }
 }
 

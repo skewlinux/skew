@@ -116,10 +116,6 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
         );
         write_atomic(&scalable.join(format!("{name}.svg")), &svg)?;
     }
-    write_atomic(
-        &dir.join("index.theme"),
-        "[Icon Theme]\nName=Skew\nInherits=Adwaita,hicolor\nDirectories=scalable\n\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n",
-    )?;
     // Like the GTK CSS hook, preserve user settings, even on a later export.
     for gtk in ["gtk-3.0", "gtk-4.0"] {
         let parent = config_home.join(gtk);
@@ -135,7 +131,11 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
             Err(e) => return Err(format!("{}: {e}", path.display())),
         }
     }
-    Ok(())
+    // Publish the refresh marker only after both the icons and settings exist.
+    write_atomic(
+        &dir.join("index.theme"),
+        "[Icon Theme]\nName=Skew\nInherits=Adwaita,hicolor\nDirectories=scalable\n\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n",
+    )
 }
 
 /// foot wants hex without '#'.
@@ -261,6 +261,21 @@ mod tests {
             assert!(settings.contains("gtk-icon-theme-name=Skew"));
         }
         std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn icon_export_does_not_publish_index_if_gtk_settings_fail() {
+        let home = std::env::temp_dir().join(format!("skew-icons-blocked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let config = home.join("config");
+        let data = home.join("data");
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(config.join("gtk-3.0"), "not a directory").unwrap();
+        let result = export_icons(&Theme::default().scheme(), &data, &config);
+        let published = data.join("icons/Skew/index.theme").exists();
+        std::fs::remove_dir_all(&home).unwrap();
+        assert!(result.is_err());
+        assert!(!published, "the refresh marker must be published last");
     }
 
     #[test]

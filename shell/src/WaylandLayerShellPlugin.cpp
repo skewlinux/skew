@@ -1,6 +1,7 @@
 #include <QMargins>
 #include <QObject>
 #include <QRect>
+#include <QRegion>
 #include <QSize>
 #include <QString>
 #include <QWindow>
@@ -117,7 +118,11 @@ private:
         if (!self->m_configured) {
             self->m_configured = true;
             self->window()->resizeFromApplyConfigure(self->m_pendingSize);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
             self->window()->sendRecursiveExposeEvent();
+#else
+            self->window()->handleExpose(QRegion(QRect(QPoint(0, 0), self->m_pendingSize)));
+#endif
         } else {
             self->applyConfigureWhenPossible();
         }

@@ -15,6 +15,7 @@
 class AppIconProviderTest : public QObject {
     Q_OBJECT
 private slots:
+    void loadsFirstExportWithNoIconDirectoryOrGtkSettings();
     void refreshesAnExistingIconAfterTheThemeIsRegenerated();
     void qmlImageReloadsAfterThemeChanges();
 };
@@ -23,6 +24,34 @@ static bool writeFile(const QString& path, const QByteArray& data)
 {
     QSaveFile file(path);
     return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
+}
+
+void AppIconProviderTest::loadsFirstExportWithNoIconDirectoryOrGtkSettings()
+{
+    QTemporaryDir home;
+    QVERIFY(home.isValid());
+    const QString icons = home.path() + "/data/icons";
+    const QString theme = icons + "/Skew";
+    const QString gtk = home.path() + "/config/gtk-3.0";
+    qputenv("XDG_DATA_HOME", (home.path() + "/data").toUtf8());
+    qputenv("XDG_CONFIG_HOME", (home.path() + "/config").toUtf8());
+    QIcon::setThemeSearchPaths({icons});
+    QIcon::setThemeName(QStringLiteral("hicolor"));
+    AppIconProvider provider;
+    const auto pixel = [&provider]() {
+        const QImage image = provider.requestImage(QStringLiteral("demo"), nullptr, QSize(32, 32));
+        return image.isNull() ? QColor() : image.pixelColor(16, 16);
+    };
+    QVERIFY(pixel() != QColor("red"));
+
+    QVERIFY(QDir().mkpath(theme + "/scalable"));
+    QVERIFY(writeFile(theme + "/scalable/demo.svg", "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='red'/></svg>"));
+    QVERIFY(QDir().mkpath(gtk));
+    QVERIFY(writeFile(gtk + "/settings.ini", "[Settings]\ngtk-icon-theme-name=Skew\n"));
+    QVERIFY(writeFile(theme + "/index.theme", "[Icon Theme]\nName=Skew\nDirectories=scalable\n"
+                                             "[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n"));
+    QTRY_VERIFY_WITH_TIMEOUT(provider.revision() > 0, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(pixel(), QColor("red"), 3000);
 }
 
 void AppIconProviderTest::refreshesAnExistingIconAfterTheThemeIsRegenerated()
