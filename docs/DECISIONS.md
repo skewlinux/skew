@@ -503,7 +503,7 @@ as on SteamOS.
 **Context.** In CI, Calamares 3.3.14's `mount` module gave `/dev/vda2` a fixed
 10-second limit under QEMU TCG. The mount did not finish, the Btrfs
 subvolume step then ran on an unmounted path, and the install stopped
-(run 51643234697). Debian's `libcalamares.utils.mount` hard-codes that limit.
+(run 51643234697). Calamares' `libcalamares.utils.mount` hard-codes that limit.
 
 **Decision.**
 - The live ISO stages a Skew-only override of Debian's mount module for
@@ -516,8 +516,9 @@ subvolume step then ran on an unmounted path, and the install stopped
 
 **Consequences and risks.** The cause of the slow mount is not known. The
 timeout is a mitigation. Run 53134417591 passed Btrfs install, rollback and
-snapshot boot with a 9.73-second first mount. Whether slow real disks or
-hosts need the longer limit is a test question, not yet answered.
+snapshot boot; its first two mounts took 9.53 and 8.00 seconds, just under
+the old limit. Whether slow real disks or hosts need the longer limit is a
+test question, not yet answered.
 
 ## D-031 snapper-boot is skipped under overlayroot — Accepted
 
@@ -529,7 +530,8 @@ create a snapshot there, and `snapper-boot.service` failed in CI.
 with `ConditionKernelCommandLine=!overlayroot`, matching the condition the
 snapshot-menu units already use. Normal boots still take the boot snapshot.
 
-**Consequences.** The drop-in reaches a machine only in a skew-snapshots
-version that is published to the mirror. `grub-common.service` and
+**Consequences.** The drop-in ships in skew-snapshots 0.8.1, published to the
+mirror on 2027-01-01, and affects only snapshots taken after the upgrade.
+A snapshot boot has not yet confirmed it. `grub-common.service` and
 `systemd-remount-fs.service` also failed in the snapshot boot; their cause is
 not yet known and needs a journal from a snapshot boot.
