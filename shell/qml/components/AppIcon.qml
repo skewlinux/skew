@@ -19,7 +19,8 @@ Item {
     Image {
         id: image
         anchors.fill: parent
-        source: root.appId !== "" ? "image://appicon/" + encodeURIComponent(root.appId) : ""
+        source: root.appId !== "" ? "image://appicon/" + encodeURIComponent(root.appId)
+                                      + "?revision=" + appIcons.revision : ""
         sourceSize: Qt.size(root.size * Screen.devicePixelRatio, root.size * Screen.devicePixelRatio)
         fillMode: Image.PreserveAspectFit
         smooth: true

@@ -54,7 +54,7 @@ expected_files() {
 # Depends that must be present, beyond "non-empty" (compiled and meta packages).
 required_depends() {
   case "$1" in
-    skew-shell) echo "qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel" ;;
+    skew-shell) echo "qt6-svg-plugins qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel" ;;
     skew-compositor) echo "libgl1-mesa-dri xkb-data" ;;
     skew-session) echo "skew-compositor skew-shell skew-themed skew-settingsd" ;;
     *) echo "" ;;

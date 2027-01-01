@@ -103,7 +103,7 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
             String::new()
         } else {
             format!(
-                r##"<rect x="1" y="1" width="22" height="22" rx="6" fill="#{bg}"/><path d="M4 5h5" stroke="#{accent}" stroke-width="2" stroke-linecap="round"/>"##
+                r##"<rect x="1" y="1" width="22" height="22" rx="6" fill="#{bg}"/><path d="M5 21h4" stroke="#{accent}" stroke-width="1.2" stroke-linecap="round"/>"##
             )
         };
         let ink = if tile.is_empty() {
@@ -116,13 +116,11 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
         );
         write_atomic(&scalable.join(format!("{name}.svg")), &svg)?;
     }
-    write_atomic(
-        &dir.join("index.theme"),
-        "[Icon Theme]\nName=Skew\nInherits=Adwaita,hicolor\nDirectories=scalable\n\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n",
-    )?;
     // Like the GTK CSS hook, preserve user settings, even on a later export.
     for gtk in ["gtk-3.0", "gtk-4.0"] {
-        let path = config_home.join(gtk).join("settings.ini");
+        let parent = config_home.join(gtk);
+        std::fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        let path = parent.join("settings.ini");
         match std::fs::File::create_new(&path) {
             Ok(mut file) => {
                 use std::io::Write;
@@ -133,7 +131,11 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
             Err(e) => return Err(format!("{}: {e}", path.display())),
         }
     }
-    Ok(())
+    // Publish the refresh marker only after both the icons and settings exist.
+    write_atomic(
+        &dir.join("index.theme"),
+        "[Icon Theme]\nName=Skew\nInherits=Adwaita,hicolor\nDirectories=scalable\n\n[scalable]\nSize=48\nType=Scalable\nMinSize=8\nMaxSize=512\n",
+    )
 }
 
 /// foot wants hex without '#'.
@@ -242,6 +244,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn icon_export_creates_gtk_settings_on_a_fresh_config() {
+        let home = std::env::temp_dir().join(format!("skew-icons-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        export_icons(
+            &Theme::default().scheme(),
+            &home.join("data"),
+            &home.join("config"),
+        )
+        .unwrap();
+        for gtk in ["gtk-3.0", "gtk-4.0"] {
+            let settings =
+                std::fs::read_to_string(home.join("config").join(gtk).join("settings.ini"))
+                    .unwrap();
+            assert!(settings.contains("gtk-icon-theme-name=Skew"));
+        }
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn icon_export_does_not_publish_index_if_gtk_settings_fail() {
+        let home = std::env::temp_dir().join(format!("skew-icons-blocked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let config = home.join("config");
+        let data = home.join("data");
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(config.join("gtk-3.0"), "not a directory").unwrap();
+        let result = export_icons(&Theme::default().scheme(), &data, &config);
+        let published = data.join("icons/Skew/index.theme").exists();
+        std::fs::remove_dir_all(&home).unwrap();
+        assert!(result.is_err());
+        assert!(!published, "the refresh marker must be published last");
+    }
+
+    #[test]
     fn exports_hook_new_files_but_never_touch_existing_ones() {
         let home = std::env::temp_dir().join(format!("skew-export-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
@@ -254,6 +291,10 @@ mod tests {
         export_icons(&Theme::default().scheme(), &home, &home).unwrap();
         let tile = home.join("icons/Skew/scalable/preferences-desktop.svg");
         let first = std::fs::read_to_string(&tile).unwrap();
+        assert!(
+            first.contains("M5 21h4"),
+            "accent must sit below the glyph: {first}"
+        );
         let light = Theme {
             appearance: Appearance::Light,
             ..Theme::default()

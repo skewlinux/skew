@@ -475,7 +475,9 @@ int main(int argc, char* argv[]) {
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("skew"), new SkewSvgProvider());
-    engine.addImageProvider(QStringLiteral("appicon"), new AppIconProvider());
+    auto* appIcons = new AppIconProvider();
+    engine.addImageProvider(QStringLiteral("appicon"), appIcons);
+    engine.rootContext()->setContextProperty(QStringLiteral("appIcons"), appIcons);
     engine.addImportPath(QStringLiteral("qrc:/qml"));
 
     if (parser.isSet(galleryOpt)) {

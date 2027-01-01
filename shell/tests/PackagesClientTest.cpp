@@ -31,6 +31,7 @@ private:
     static QVariantMap row(const QVariantList& results, int i) { return results.at(i).toMap(); }
 
 private slots:
+#ifdef SKEW_HAVE_PACKAGEKIT
     void shortQueryDoesNotSearch() {
         FakeClient c;
         c.search(QStringLiteral(" v "), false);
@@ -129,6 +130,16 @@ private slots:
         c.remove(QStringLiteral("x;1;amd64;main"));
         QCOMPARE(c.calls.size(), 1);
     }
+#else
+    void unavailableWithoutPackageKit() {
+        PackagesClient c;
+        QVERIFY(!c.available());
+        c.search(QStringLiteral("test"), false);
+        c.install(QStringLiteral("test;1;amd64;repo"));
+        QVERIFY(!c.busy());
+        QVERIFY(c.results().isEmpty());
+    }
+#endif
 };
 
 QTEST_GUILESS_MAIN(PackagesClientTest)

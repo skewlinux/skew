@@ -3,6 +3,33 @@
 Updated 2026-12-24. M0–M9 are built. M10 and M11 are partial. The first
 public ISO will be v1.0. Candidate 0.7.1 is for validation only.
 
+## Current development work
+
+- Icon export now creates missing GTK config directories before writing new
+  settings files, while leaving existing settings untouched. Direct export on a
+  fresh configuration is covered by a regression test; this alone does not
+  resolve live icon refresh in cached title bars or the dock.
+- Local Rust 1.97 checks: `cargo test -p skew-themed` (10 passed),
+  `cargo clippy -p skew-themed --all-targets -- -D warnings` (passed).
+- Generated icon themes now invalidate compositor title-bar textures when the
+  completed theme index is replaced. The shell watches the theme directory,
+  invalidates Qt's icon cache and reloads QML dock/panel images. Qt offscreen
+  regression tests cover regenerated icons; real desktop validation remains open.
+  Moved the icon tile accent below the glyph to avoid overlapping its artwork.
+- `skew-shell` package metadata now requires `qt6-svg-plugins`, because Qt loads
+  the SVG icon engine as a runtime plugin that shlibdeps cannot detect.
+- The bundled layer-shell fallback now compiles with Debian Qt 6.8 and maps the
+  wallpaper and panel against the headless compositor. There was no session bus
+  or installed wallpaper in that isolated smoke test; graphical validation remains
+  open. Packages-client tests cover both available and unavailable PackageKit.
+- Verification: `cargo test --workspace` passed, including the headless security
+  context test; compositor Clippy passed. PackageKit-enabled Qt build and all
+  five CTest suites passed. The fallback plugin built and the PackageKit-absent
+  packages-client test passed in isolated build trees.
+- GitHub Actions targeted retries: BIOS/Studio run 51644067757 succeeded;
+  UEFI recovery run 51643234697 failed at the Btrfs install/rollback step.
+  Investigate its logs before drawing a conclusion about root cause.
+
 ## Next action
 
 Candidate [run 51621770343](https://github.com/skewlinux/skew/actions/runs/51621770343)

@@ -25,11 +25,12 @@ qt6-base-dev
 qt6-base-private-dev
 qt6-declarative-dev
 qt6-svg-dev
+# The app-icon CTest loads SVGs through Qt's runtime icon engine.
+qt6-svg-plugins
 qt6-wayland-dev
 qt6-wayland-private-dev
 qml6-module-qtquick-controls
-# Upstream LayerShellQt (KDE); without it CMake builds the bundled fallback
-# plugin, which targets Qt 6.4 private API and does not compile on trixie.
+# Upstream LayerShellQt (KDE); without it CMake builds the bundled fallback.
 liblayershellqtinterface-dev
 # polkit authentication agent in skew-shell (PolkitQt6-1). Without it the shell
 # builds without the agent (the Ubuntu host has no package).
