@@ -40,7 +40,7 @@ expected_files() {
       usr/share/skew/installer/branding/skew/skew-lockup.png ;;
     skew-snapshots) printf '%s\n' usr/sbin/skew-snapshots-setup usr/sbin/skew-rollback \
       etc/grub.d/15_skew_snapshots usr/lib/systemd/system/skew-snapshot-menu.path \
-      usr/lib/skew/skew-snapshot-menu-update ;;
+      usr/lib/skew/skew-snapshot-menu-update usr/lib/systemd/system/snapper-boot.service.d/overlayroot.conf ;;
     skew-apt-config) printf '%s\n' etc/apt/sources.list.d/skew-backports.sources \
       etc/apt/preferences.d/skew-backports.pref etc/apt/sources.list.d/skew.sources usr/share/keyrings/skew-archive-keyring.asc ;;
     skew-play) printf '%s\n' usr/lib/os-session-select usr/bin/steamos-session-select \
