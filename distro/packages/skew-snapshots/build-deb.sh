@@ -16,6 +16,8 @@ install -Dm 755 "$ROOT/distro/snapshots/skew-grub-snapshots" "$PKG/etc/grub.d/15
 install -Dm 644 "$ROOT/distro/snapshots/skew-snapshot-menu.path" "$PKG/usr/lib/systemd/system/skew-snapshot-menu.path"
 install -Dm 755 "$ROOT/distro/snapshots/skew-snapshot-menu-update" "$PKG/usr/lib/skew/skew-snapshot-menu-update"
 install -Dm 644 "$ROOT/distro/snapshots/skew-snapshot-menu.service" "$PKG/usr/lib/systemd/system/skew-snapshot-menu.service"
+install -Dm 644 "$ROOT/distro/snapshots/snapper-boot.service.d/overlayroot.conf" \
+  "$PKG/usr/lib/systemd/system/snapper-boot.service.d/overlayroot.conf"
 skew_fix_modes "$PKG"
 chmod 755 "$PKG/usr/sbin/skew-snapshots-setup" "$PKG/usr/sbin/skew-rollback" "$PKG/etc/grub.d/15_skew_snapshots" \
   "$PKG/usr/lib/skew/skew-snapshot-menu-update"
