@@ -42,7 +42,10 @@ public ISO will be v1.0. Candidate 0.7.1 is for validation only.
   The first mount took 9.73 seconds; the original mount delay remains unexplained.
   Snapshot creation and GRUB menu regeneration passed, then the test harness
   crashed sampling x=640 in a 640x480 firmware frame. The probe now scales
-  to the frame size; local regression tests pass. Snapshot boot is unverified.
+  to the frame size. Run 53126823199 then booted snapshot 6 and returned to @;
+  only the test's ls-message match failed (GNU ls quotes the path), now fixed.
+  Follow-up: grub-common, snapper-boot and systemd-remount-fs fail in the
+  read-only snapshot boot under overlayroot; likely expected, not yet triaged.
 
 ## Next action
 

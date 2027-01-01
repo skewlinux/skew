@@ -116,7 +116,9 @@ def main():
                   f"subvol=@snapshots/{snap}/snapshot" in text and "overlayroot=tmpfs" in text)
             check("snapshot: / is overlayroot's layer", re.search(r"^overlay\s", text, re.M) is not None)
             check("snapshot: state is from before the snapshot",
-                  "skew-mark-before\n" in text and "/etc/skew-mark-after: No such file" in text)
+                  "skew-mark-before\n" in text
+                  # GNU ls may quote the name: "cannot access '/etc/skew-mark-after': No such file".
+                  and re.search(r"/etc/skew-mark-after'?: No such file", text) is not None)
             check("snapshot: skew-compositor and skew-shell running",
                   "skew-compositor" in text and "skew-shell" in text)
             vm.run("echo kept > ~/skew-saved-in-snapshot")
