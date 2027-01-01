@@ -152,6 +152,7 @@ void PackagesClient::finished(bool success) {
     m_phase = Idle;
     m_percentage = -1;
     if (!success || !m_error.isEmpty()) {
+        m_notice.clear();
         if (m_error.isEmpty())
             m_error = QStringLiteral("The PackageKit transaction did not complete.");
         m_message.clear();

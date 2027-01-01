@@ -112,6 +112,19 @@ private slots:
         QVERIFY(row(c.results(), 0).value(QStringLiteral("installed")).toBool());
     }
 
+    void failedRefreshDoesNotLeakOldSuccessNotice() {
+        FakeClient c;
+        c.search(QStringLiteral("htop"), false);
+        c.finished(true);
+        c.install(QStringLiteral("htop;3.4;amd64;main"));
+        c.finished(true);
+        c.error(QStringLiteral("repository unavailable"));
+        c.finished(false);
+        c.search(QStringLiteral("vim"), false);
+        c.finished(true);
+        QCOMPARE(c.message(), QStringLiteral("No packages found."));
+    }
+
     void errorStopsAndIsShown() {
         FakeClient c;
         c.remove(QStringLiteral("libc6;2.41;amd64;installed"));
