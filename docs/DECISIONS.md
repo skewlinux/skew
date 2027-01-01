@@ -497,3 +497,39 @@ skew-session): it enables trixie-backports, as D-001 requires, and pins only
 gamescope there at 500. Debian's own gamescope 3.11 would win otherwise. Gaming mode has not yet run
 with real Steam on a GPU. Switching ends every app of the mode being left,
 as on SteamOS.
+
+## D-030 Btrfs mounts in the Skew installer are bounded — Accepted
+
+**Context.** In CI, Calamares 3.3.14's `mount` module gave `/dev/vda2` a fixed
+10-second limit under QEMU TCG. The mount did not finish, the Btrfs
+subvolume step then ran on an unmounted path, and the install stopped
+(run 51643234697). Debian's `libcalamares.utils.mount` hard-codes that limit.
+
+**Decision.**
+- The live ISO stages a Skew-only override of Debian's mount module for
+  Btrfs mounts. The timeout is 60 seconds. On failure the installer stops
+  with a mount error instead of continuing.
+- Other filesystems and Debian's stock module are unchanged. The override
+  is applied only in the Skew live image; the hook refuses to build if the
+  Calamares layout is not the expected one.
+- The install test prints mount timings and guest diagnostics on failure.
+
+**Consequences and risks.** The cause of the slow mount is not known. The
+timeout is a mitigation. Run 53134417591 passed Btrfs install, rollback and
+snapshot boot with a 9.73-second first mount. Whether slow real disks or
+hosts need the longer limit is a test question, not yet answered.
+
+## D-031 snapper-boot is skipped under overlayroot — Accepted
+
+**Context.** A snapshot booted from GRUB runs with `overlayroot=tmpfs`
+(D-028), so `/` is a RAM layer over a read-only snapshot. snapper cannot
+create a snapshot there, and `snapper-boot.service` failed in CI.
+
+**Decision.** `skew-snapshots` ships a drop-in for `snapper-boot.service`
+with `ConditionKernelCommandLine=!overlayroot`, matching the condition the
+snapshot-menu units already use. Normal boots still take the boot snapshot.
+
+**Consequences.** The drop-in reaches a machine only in a skew-snapshots
+version that is published to the mirror. `grub-common.service` and
+`systemd-remount-fs.service` also failed in the snapshot boot; their cause is
+not yet known and needs a journal from a snapshot boot.
