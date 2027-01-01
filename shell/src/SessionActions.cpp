@@ -114,13 +114,16 @@ void SessionActions::openSettings(const QString& section)
 namespace {
 // Where each optional install puts its program (checked before offering to
 // install it again).
-const QString kWinBoat = QStringLiteral("/opt/winboat/winboat");
 const QString kBazaarId = QStringLiteral("io.github.kolunmi.Bazaar");
 const QString kBazaarExport = QStringLiteral("/var/lib/flatpak/exports/bin/io.github.kolunmi.Bazaar");
 #ifdef SKEW_TEST_GET_PATH
 const QString kSkewGet = QStringLiteral(SKEW_TEST_GET_PATH);
+// The test must try installing even on a host with WinBoat in /opt.
+// The test helper is a regular file, so this path cannot exist.
+const QString kWinBoat = kSkewGet + QStringLiteral("/winboat");
 #else
 const QString kSkewGet = QStringLiteral("/usr/lib/skew/skew-get");
+const QString kWinBoat = QStringLiteral("/opt/winboat/winboat");
 #endif
 } // namespace
 
