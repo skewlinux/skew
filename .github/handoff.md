@@ -3,6 +3,18 @@
 Updated 2026-12-24. M0–M9 are built. M10 and M11 are partial. The first
 public ISO will be v1.0. Candidate 0.7.1 is for validation only.
 
+## Current development work
+
+- Icon export now creates missing GTK config directories before writing new
+  settings files, while leaving existing settings untouched. Direct export on a
+  fresh configuration is covered by a regression test; this alone does not
+  resolve live icon refresh in cached title bars or the dock.
+- Local Rust 1.97 checks: `cargo test -p skew-themed` (10 passed),
+  `cargo clippy -p skew-themed --all-targets -- -D warnings` (passed).
+- GitHub Actions targeted retries: BIOS/Studio run 51644067757 succeeded;
+  UEFI recovery run 51643234697 failed at the Btrfs install/rollback step.
+  Investigate its logs before drawing a conclusion about root cause.
+
 ## Next action
 
 Candidate [run 51621770343](https://github.com/skewlinux/skew/actions/runs/51621770343)

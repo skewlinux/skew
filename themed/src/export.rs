@@ -122,7 +122,9 @@ pub fn export_icons(s: &Scheme, data_home: &Path, config_home: &Path) -> Result<
     )?;
     // Like the GTK CSS hook, preserve user settings, even on a later export.
     for gtk in ["gtk-3.0", "gtk-4.0"] {
-        let path = config_home.join(gtk).join("settings.ini");
+        let parent = config_home.join(gtk);
+        std::fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        let path = parent.join("settings.ini");
         match std::fs::File::create_new(&path) {
             Ok(mut file) => {
                 use std::io::Write;
@@ -240,6 +242,26 @@ fn gtk3(s: &Scheme) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icon_export_creates_gtk_settings_on_a_fresh_config() {
+        let home = std::env::temp_dir().join(format!("skew-icons-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        export_icons(
+            &Theme::default().scheme(),
+            &home.join("data"),
+            &home.join("config"),
+        )
+        .unwrap();
+        for gtk in ["gtk-3.0", "gtk-4.0"] {
+            let settings =
+                std::fs::read_to_string(home.join("config").join(gtk).join("settings.ini"))
+                    .unwrap();
+            assert!(settings.contains("gtk-icon-theme-name=Skew"));
+        }
+        std::fs::remove_dir_all(&home).unwrap();
+    }
 
     #[test]
     fn exports_hook_new_files_but_never_touch_existing_ones() {
